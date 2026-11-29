@@ -78,6 +78,24 @@ run on rather than a mock of one. |#
                              #:got (definition-source '(cleanlib documented)
                                                        'not-a-name)))))
 
+(define module-dependencies-suite
+  (suite "The modules a module draws on"
+         (test "a dependency the chapter documents is kept"
+               (assert-equal
+                #:expect '((depslib base))
+                #:got (module-dependencies '(depslib uses)
+                                           '((depslib uses) (depslib base)))))
+         (test "a module outside the chapter is not a dependency to draw"
+               (assert-equal
+                #:expect '()
+                #:got (module-dependencies '(depslib uses)
+                                           '((depslib uses)))))
+         (test "a module is not its own dependency"
+               (assert-false
+                (member '(depslib uses)
+                        (module-dependencies '(depslib uses)
+                                             '((depslib uses) (depslib base))))))))
+
 (define undocumented-symbols-suite
   (suite "The exported names that are documented nowhere"
          (test "the gaps are named"
@@ -89,7 +107,8 @@ run on rather than a mock of one. |#
                                    (resolve-interface '(boguslibs objects)))))))
 
 (define (spec)
-  (veritas-run file-path-suite
+  (veritas-run module-dependencies-suite
+               file-path-suite
                group-api-objects-suite
                definition-source-suite
                undocumented-symbols-suite))

@@ -6,6 +6,21 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.14.0 — 2026-11-29
+
+** Added
+
+- Every module section opens with a dependency graph: a Mermaid diagram of
+  the module and the modules it imports, drawn in the page by the bundled
+  renderer and left as source for a reader without JavaScript.  Only the
+  modules the chapter documents are drawn, so every arrow leads to a section
+  a reader can open; a module that imports none of them gets no graph.  It
+  reads what Guile reports the module was loaded against, not a second
+  reading of its source.
+- New ~module-dependencies~ in ~(dokgen data)~ and ~module-dependency-graph~
+  in ~(dokgen templates stexi)~; ~module-section~ takes the documented
+  modules as an optional argument.
+
 * 0.13.0 — 2026-11-29
 
 ** Added

@@ -160,7 +160,12 @@ graph LR
       (save (stexi->texi
              (stexi:api-chapter
               module-names
-              (map stexi:module-section module-names)))
+              ;; Every section is told which modules the chapter
+              ;; documents, so that a dependency graph points at pages
+              ;; that are there.
+              (map (lambda (module-name)
+                     (stexi:module-section module-name module-names))
+                   module-names)))
             api-file-path)
       ;; The chapter is readable as it is; these two make it pleasant to
       ;; read in a browser, beside the Texinfo a manual can copy.

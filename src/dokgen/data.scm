@@ -31,6 +31,7 @@ formats. See, for example, the templates used to work with the
             file-path->module-name
             get-file-paths
             group-api-objects
+            module-dependencies
             record-field
             undocumented-symbols))
 
@@ -261,6 +262,48 @@ formats. See, for example, the templates used to work with the
                             (open (or (string-index text #\() 0))]
                        (string-trim-both (substring text open)))]
                     [else (loop)]))))))))
+
+(define (interface-module-name interface)
+  "Return the name of the module @var{interface} belongs to.
+
+  @strong{interface} (interface):
+    One element of what @code{module-uses} returns.
+
+  @strong{Return value} (list of symbols):
+    For example, @code{(dokgen data)}.  The procedure is here because
+    @code{module-dependencies} takes a module name as an argument, and
+    Guile's own @code{module-name} would be shadowed by it."
+  (module-name interface))
+
+(define (module-name-precedes? first second)
+  "Return @code{#t} when the module name FIRST sorts before SECOND."
+  (string<? (string-join (map symbol->string first) " ")
+            (string-join (map symbol->string second) " ")))
+
+(define (module-dependencies module-name documented)
+  "Return the modules @var{module-name} draws on, among @var{documented}.
+
+  @strong{module-name} (list of symbols):
+    The module to read, for example @code{'(dokgen templates stexi)}.
+
+  @strong{documented} (list of lists of symbols):
+    The modules the chapter documents.  A dependency outside them has no
+    section to point at, so drawing it would be an arrow to nowhere.
+
+  @strong{Return value} (list of lists of symbols):
+    The modules the module was loaded against, sorted by name, without
+    itself.  Guile answers with the interfaces the module was compiled
+    against, which is the set a reader meets on the page: a dependency
+    that arrived through a re-export counts where it is used, and one
+    this module renames or prefixes counts as the module it is."
+  (resolve-interface module-name)
+  (let* [(module (resolve-module module-name))
+         (used (map interface-module-name (module-uses module)))]
+    (sort (filter (lambda (name)
+                    (and (not (equal? name module-name))
+                         (member name documented)))
+                  (delete-duplicates used))
+          module-name-precedes?)))
 
 (define (record-field record field)
   "Get the value of @var{field} from @var{record}.

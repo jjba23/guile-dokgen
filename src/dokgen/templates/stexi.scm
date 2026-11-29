@@ -19,12 +19,14 @@ of the Texinfo documentation of a given software project. |#
   #:use-module (ice-9 format)
   #:use-module (ice-9 regex)
   #:use-module (ice-9 session)
+  #:use-module (ice-9 string-fun)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-13)
   #:use-module (texinfo)
   #:use-module (texinfo reflection)
   #:export (api-binding
             api-chapter
+            module-dependency-graph
             module-description
             module-overview
             module-section
@@ -428,9 +430,10 @@ definition; the index filters all of them.")))
     (enumerate
      (item "Every module has a section of its own; open it in the index, or
 with the menu button on a phone.\n")
-     (item "A module section opens with its exported names and a one-line
-summary of each.  Follow a name to its definition, where its signature, its
-category and the docstring sit together.\n")
+     (item "A module section opens with a graph of the modules it draws on,
+then its exported names and a one-line summary of each.  Follow a name to
+its definition, where its signature, its category and the docstring sit
+together.\n")
      (item "A definition can show the code it is written with: open " (code "Source")
 " under the docstring to read the form the module holds, coloured like the
 Scheme it is.\n")
@@ -442,6 +445,65 @@ it.  To correct a definition, change the source or its docstring and rebuild
 the manual; an edit to this page is lost.")
     ,@sections))
 
+
+(define (mermaid-label text)
+  "Return @var{text} as a Mermaid label between quotes.
+
+  A module name carries the parentheses and dashes Mermaid reads as
+  syntax, so every label is quoted; a quote of its own is written as the
+  entity Mermaid understands."
+  (string-append "\""
+                 (string-replace-substring
+                  (string-replace-substring text "\\" "\\\\")
+                  "\"" "&quot;")
+                 "\""))
+
+(define (module-dependency-graph module-name dependencies)
+  "Return a Mermaid graph of @var{module-name} and what it draws on.
+
+  @strong{module-name} (list of symbols):
+    The module the graph is about.
+
+  @strong{dependencies} (list of lists of symbols):
+    The modules it draws on, as @code{module-dependencies} returns them.
+
+  @strong{Return value} (string):
+    A @code{graph LR} whose first node is the module and whose edges
+    point at its dependencies, so a reader follows the page to the
+    modules it is built from and back again in the text."
+  (let* [(nodes (cons module-name dependencies))
+         (ids (map (lambda (index) (format #f "m~a" index))
+                   (iota (length nodes))))
+         (definitions (map (lambda (id node)
+                             (format #f "  ~a[~a]" id
+                                     (mermaid-label (format #f "~a" node))))
+                           ids nodes))
+         (edges (map (lambda (index) (format #f "  m0 --> m~a" index))
+                     (iota (length dependencies) 1)))]
+    (string-join (append (list "graph LR") definitions edges) "\n")))
+
+(define (module-dependency-stexi module-name documented)
+  "Return the stexi that draws what @var{module-name} draws on.
+
+  @strong{module-name} (list of symbols):
+    The module whose dependencies are drawn.
+
+  @strong{documented} (list of lists of symbols):
+    The modules the chapter documents, so that the graph points at
+    sections a reader can open.
+
+  @strong{Return value} (list of stexi):
+    The diagram, or the empty list when the module draws on no other
+    module of the chapter: a leaf that announces it has no leaves is
+    noise, and a graph of one node is not a graph."
+  (let [(dependencies (module-dependencies module-name documented))]
+    (if (null? dependencies)
+        '()
+        (append
+         (list '(para "This module draws on the modules below."))
+         (diagram-stexi "mermaid"
+                        (module-dependency-graph module-name dependencies)
+                        (module-id module-name))))))
 
 (define (module-description module-name)
   "Return the module's commentary or description as stexi.
@@ -464,14 +526,21 @@ the manual; an edit to this page is lost.")
     `(*fragment* ,@(docstring->stexi text (module-id module-name)))))
 
 
-(define (module-section module-name)
+(define* (module-section module-name #:optional (documented (list module-name)))
   "Return the module documentation as an stexi section.
 
   @strong{module-name} (list of symbols):
     For example: @code{'(mylib amodule)}.
 
+  @strong{documented} (list of lists of symbols):
+    The modules the chapter documents, which is what the dependency
+    graph may point at.  It holds @var{module-name} alone by default, so
+    a section rendered on its own draws no graph rather than arrows to
+    sections that do not exist.
+
   @strong{Return value} (stexi):
-    A section documenting a module's API."
+    A section documenting a module's API: its description, the modules it
+    draws on, an overview of the names it exports and their definitions."
   (let* [(module-api (resolve-interface module-name))
          (grouped-api-objects (group-api-objects module-api))
          (node-name (module-id module-name))]
@@ -480,6 +549,7 @@ the manual; an edit to this page is lost.")
       (node (% (name ,node-name)))
       (section ,(format #f "~a" module-name))
       ,(module-description module-name)
+      ,@(module-dependency-stexi module-name documented)
       ,(module-overview grouped-api-objects module-name)
 
       ,@(map

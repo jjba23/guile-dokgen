@@ -129,6 +129,16 @@ truthy as it is, would fail the assertion it satisfies."
                          nodes)))
     (apply string-append (filter string? paragraph))))
 
+(define (any-text? nodes text)
+  "Return @code{#t} when TEXT appears in a string anywhere in NODES."
+  (and (any (lambda (node)
+              (and (string? node) (string-contains node text)))
+            (let walk [(node nodes)]
+              (cond [(pair? node) (append-map walk node)]
+                    [(null? node) '()]
+                    [else (list node)])))
+       #true))
+
 (define (placeholder-arguments? procedure)
   "Return @code{#t} when reflection answered placeholders, not the names.
 
@@ -541,6 +551,36 @@ into the @code{@@anchor} of the chapter."
                  (assert-contains #:expect text
                                   #:got "2 procedures and 1 macro")))))
 
+(define module-dependencies-suite
+  (suite "The modules a module draws on, drawn"
+         (test "a graph names the module and every module it uses"
+               (let ((source (module-dependency-graph '(depslib uses)
+                                                      '((depslib base)))))
+                 (assert-contains #:expect source #:got "graph LR")
+                 (assert-contains #:expect source
+                                  #:got "m0[\"(depslib uses)\"]"
+                                  #:name "the module is the first node")
+                 (assert-contains #:expect source
+                                  #:got "m1[\"(depslib base)\"]"
+                                  #:name "its dependency is the next")
+                 (assert-contains #:expect source
+                                  #:got "m0 --> m1"
+                                  #:name "the graph points at what it uses")))
+         (test "a module section that has dependencies draws them"
+               (assert-true
+                (any-text?
+                 (module-section '(depslib uses)
+                                 '((depslib uses) (depslib base)))
+                 "graph LR")
+                #:name "the diagram is in the section"))
+         (test "a module that draws on nothing gets no graph"
+               (assert-false
+                (any-text?
+                 (module-section '(depslib base)
+                                 '((depslib uses) (depslib base)))
+                 "graph LR")
+                #:name "a leaf module says nothing it does not have"))))
+
 (define procedure-parameters-suite
   (suite "The parameters of a procedure, as its signature shows them"
          (test "a procedure with no parameter shows none"
@@ -622,6 +662,7 @@ into the @code{@@anchor} of the chapter."
 (define (spec)
   (veritas-run api-binding-suite
                source-suite
+               module-dependencies-suite
                module-overview-suite
                api-chapter-suite
                counted-kinds-suite
