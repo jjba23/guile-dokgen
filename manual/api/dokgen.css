@@ -1348,7 +1348,8 @@ img.image {
     padding: 0.75rem 1rem;
     overflow-x: auto;
     text-align: center;
-    background: #ffffff;
+    color: var(--dk-fg);
+    background: var(--dk-card);
     border: 1px solid var(--dk-border);
     border-radius: var(--dk-radius);
 }

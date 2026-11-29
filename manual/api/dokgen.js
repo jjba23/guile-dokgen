@@ -1238,6 +1238,7 @@
 
         theme.addEventListener("click", function () {
             applyTheme(root.getAttribute("data-dk-theme") === "dark" ? "light" : "dark");
+            redrawDiagrams();
         });
         top.addEventListener("click", function () {
             window.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" });
@@ -1372,6 +1373,99 @@
         document.head.appendChild(script);
     }
 
+    /* --- diagrams ----------------------------------------------------- */
+
+    /* The diagrams are drawn in the page's own palette: the card colour
+       behind them, the accent on their edges, the text colour in their
+       labels.  Reading the stylesheet instead of repeating its hex values
+       is what keeps the two in step, and what lets a theme change redraw
+       them rather than leave a white plate at night. */
+    var drawnDiagrams = [];
+
+    function diagramTheme() {
+        var style = window.getComputedStyle(document.documentElement);
+        var colour = function (name, fallback) {
+            var value = style.getPropertyValue(name).trim();
+            return value || fallback;
+        };
+        var plate = colour("--dk-card", "#fffdf9");
+        var node = colour("--dk-signature", "#f3ece1");
+        var text = colour("--dk-fg", "#232019");
+        var border = colour("--dk-border", "#e3d8c8");
+        var accent = colour("--dk-accent", "#a86a3c");
+        return {
+            darkMode: root.getAttribute("data-dk-theme") === "dark",
+            background: plate,
+            fontFamily: colour("--dk-sans", "system-ui, sans-serif"),
+            fontSize: "15px",
+            primaryColor: node,
+            primaryTextColor: text,
+            primaryBorderColor: border,
+            secondaryColor: plate,
+            secondaryTextColor: text,
+            secondaryBorderColor: border,
+            tertiaryColor: plate,
+            tertiaryTextColor: text,
+            tertiaryBorderColor: border,
+            mainBkg: node,
+            nodeBorder: border,
+            nodeTextColor: text,
+            lineColor: accent,
+            arrowheadColor: accent,
+            textColor: text,
+            titleColor: text,
+            edgeLabelBackground: plate,
+            clusterBkg: plate,
+            clusterBorder: border
+        };
+    }
+
+    function drawDiagrams(pending) {
+        var boxes = [];
+        var restore = function () {
+            each(pending, function (item) {
+                item.pre.hidden = false;
+                item.box = null;
+            });
+            each(boxes, function (box) {
+                box.remove();
+            });
+        };
+        try {
+            window.mermaid.initialize({
+                startOnLoad: false,
+                securityLevel: "strict",
+                theme: "base",
+                themeVariables: diagramTheme()
+            });
+        } catch (error) {
+            restore();
+            return;
+        }
+        each(pending, function (item) {
+            var box = document.createElement("div");
+            box.className = "mermaid dk-diagram";
+            if (item.source.indexOf("%% dokgen-map") !== -1) {
+                box.className += " dk-map";
+            }
+            box.textContent = item.source;
+            item.pre.parentNode.insertBefore(box, item.pre.nextSibling);
+            item.pre.hidden = true;
+            item.box = box;
+            boxes.push(box);
+        });
+        var drawing;
+        try {
+            drawing = window.mermaid.run({ nodes: boxes });
+        } catch (error) {
+            restore();
+            return;
+        }
+        if (drawing && drawing.catch) {
+            drawing.catch(restore);
+        }
+    }
+
     function renderDiagrams() {
         var pending = [];
         each(document.querySelectorAll("pre"), function (pre) {
@@ -1383,48 +1477,27 @@
         if (!pending.length) {
             return;
         }
+        drawnDiagrams = pending;
         loadMermaid(function () {
-            var boxes = [];
-            var restore = function () {
-                each(pending, function (item) {
-                    item.pre.hidden = false;
-                });
-                each(boxes, function (box) {
-                    box.remove();
-                });
-            };
-            try {
-                window.mermaid.initialize({
-                    startOnLoad: false,
-                    securityLevel: "strict",
-                    theme: "neutral"
-                });
-            } catch (error) {
-                restore();
-                return;
-            }
-            each(pending, function (item) {
-                var box = document.createElement("div");
-                box.className = "mermaid dk-diagram";
-                if (item.source.indexOf("%% dokgen-map") !== -1) {
-                    box.className += " dk-map";
-                }
-                box.textContent = item.source;
-                item.pre.parentNode.insertBefore(box, item.pre.nextSibling);
-                item.pre.hidden = true;
-                boxes.push(box);
-            });
-            var drawing;
-            try {
-                drawing = window.mermaid.run({ nodes: boxes });
-            } catch (error) {
-                restore();
-                return;
-            }
-            if (drawing && drawing.catch) {
-                drawing.catch(restore);
-            }
+            drawDiagrams(pending);
         });
+    }
+
+    /* A theme change re-initializes the renderer and draws the same sources
+       again, so the diagrams are made of the new palette rather than left in
+       the old one's colours. */
+    function redrawDiagrams() {
+        if (!drawnDiagrams.length || !window.mermaid) {
+            return;
+        }
+        each(drawnDiagrams, function (item) {
+            if (item.box && item.box.parentNode) {
+                item.box.parentNode.removeChild(item.box);
+            }
+            item.box = null;
+            item.pre.hidden = false;
+        });
+        drawDiagrams(drawnDiagrams);
     }
 
     /* --- start -------------------------------------------------------- */

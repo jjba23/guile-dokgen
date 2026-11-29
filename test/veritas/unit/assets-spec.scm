@@ -115,6 +115,30 @@ something read off the tree. |#
                (assert-contains #:expect SCRIPT
                                 #:got "visible + \" of \""
                                 #:name "the index says how much of it matched"))
+         (test "a diagram is drawn in the page's own colours"
+               (assert-contains #:expect SCRIPT
+                                #:got "themeVariables"
+                                #:name "mermaid is given variables, not a stock theme")
+               (assert-contains #:expect SCRIPT
+                                #:got "function diagramTheme"
+                                #:name "one place decides what a diagram is made of")
+               (assert-contains #:expect SCRIPT
+                                #:got "\"--dk-accent\""
+                                #:name "the colours are read from the stylesheet"))
+         (test "a diagram follows the page between light and dark"
+               (assert-contains #:expect SCRIPT
+                                #:got "function redrawDiagrams"
+                                #:name "the toggle draws what it drew again")
+               (assert-contains #:expect SCRIPT
+                                #:got "redrawDiagrams();"
+                                #:name "the theme button calls it"))
+         (test "the plate under a diagram is a surface, not a sheet of white"
+               (assert-contains #:expect STYLESHEET
+                                #:got "background: var(--dk-card);"
+                                #:name "it is the page's card colour")
+               (assert-false (string-contains STYLESHEET
+                                              "text-align: center;\n    background: #ffffff;")
+                             #:name "the old white plate is gone"))
          (test "a map too wide for the page is scrolled, not shrunk"
                (assert-contains #:expect STYLESHEET
                                 #:got ".dk-map svg"
