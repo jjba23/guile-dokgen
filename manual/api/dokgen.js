@@ -271,8 +271,19 @@
             panel.appendChild(summary);
             panel.appendChild(copyButton("Copy the source of this definition",
                                          pre.textContent));
+            /* The caption the chapter writes under the form, naming the
+               file and line it came from, belongs to the panel too.  It
+               is read before the block moves, because moving it is what
+               takes the caption out of reach. */
+            var caption = block.nextElementSibling;
             block.parentNode.insertBefore(panel, block);
             panel.appendChild(block);
+            if (caption && caption.tagName === "P" &&
+                /^Source: /.test(caption.textContent)) {
+                caption.className = "dk-source-file";
+                panel.appendChild(caption);
+                linkSourceCaption(caption);
+            }
             pre.innerHTML = colourise(pre.textContent);
         });
     }
@@ -512,6 +523,200 @@
         return block;
     }
 
+    /* --- the whole manual -------------------------------------------- */
+
+    /* The chapter's index, written beside it: every module, section and
+       name, so that the filter on a module page can reach the rest of the
+       manual without going home first. */
+    var manualIndex = null;
+
+    function manualBase() {
+        var base = "";
+        each(document.scripts, function (tag) {
+            if (tag.src && /dokgen\.js(?:\?|$)/.test(tag.src)) {
+                base = tag.src.replace(/[^\/]*$/, "");
+            }
+        });
+        return base;
+    }
+
+    function loadManual(done) {
+        if (manualIndex) {
+            done(manualIndex);
+            return;
+        }
+        if (!window.fetch || !window.JSON) {
+            done(null);
+            return;
+        }
+        window.fetch(manualBase() + "dokgen-index.json")
+            .then(function (response) {
+                return response.ok ? response.json() : null;
+            })
+            .then(function (data) {
+                manualIndex = data || false;
+                done(manualIndex || null);
+            })
+            .catch(function () {
+                manualIndex = false;
+                done(null);
+            });
+    }
+
+    /* texi2any names a page or an anchor after its node, escaping every
+       character it cannot put in a URL: an underscore is _005f, a hyphen
+       _002d.  A link the page builds has to speak the same language. */
+    function htmlTarget(name) {
+        return String(name).replace(/[^A-Za-z0-9]/g, function (character) {
+            var code = character.charCodeAt(0).toString(16);
+            while (code.length < 4) {
+                code = "0" + code;
+            }
+            return "_" + code;
+        });
+    }
+
+    function entryHref(entry) {
+        var anchor = entry.anchor ? "#" + htmlTarget(entry.anchor) : "";
+        if (document.body.classList.contains("dk-flat")) {
+            return anchor || "#" + htmlTarget(entry.node);
+        }
+        return htmlTarget(entry.node) + ".html" + anchor;
+    }
+
+    function moduleEntry(data, entry) {
+        var found = null;
+        each(data.entries, function (candidate) {
+            if (candidate.kind === "section" && candidate.node === entry.node) {
+                found = candidate;
+            }
+        });
+        return found;
+    }
+
+    /* The module whose page this is, or null on the chapter page and in a
+       manual that is one page. */
+    function pageModule(data) {
+        if (!data || !data.entries || document.body.classList.contains("dk-flat")) {
+            return null;
+        }
+        var heading = document.querySelector("h3.section, h2.section, h4.subsection");
+        if (!heading) {
+            return null;
+        }
+        var label = tidy(heading.textContent);
+        var found = null;
+        each(data.entries, function (entry) {
+            if (entry.kind === "section" && entry.label === label) {
+                found = entry;
+            }
+        });
+        return found;
+    }
+
+    /* Where this page sits in the chapter, and the modules either side of
+       it: a split manual's module page otherwise says nothing about its
+       place, and reading in order means going home between modules. */
+    function wireTrail() {
+        loadManual(function (data) {
+            var here = pageModule(data);
+            if (!here) {
+                return;
+            }
+            var modules = [];
+            each(data.entries, function (entry) {
+                if (entry.kind === "section") {
+                    modules.push(entry);
+                }
+            });
+            var at = -1;
+            each(modules, function (entry, position) {
+                if (entry.node === here.node) {
+                    at = position;
+                }
+            });
+            var chapter = null;
+            each(data.entries, function (entry) {
+                if (entry.kind === "chapter") {
+                    chapter = entry;
+                }
+            });
+
+            var heading = document.querySelector("h3.section, h2.section, h4.subsection");
+            var trail = document.createElement("nav");
+            trail.className = "dk-trail";
+            trail.setAttribute("aria-label", "You are here");
+            if (chapter) {
+                var home = document.createElement("a");
+                home.href = htmlTarget(chapter.node) + ".html";
+                home.textContent = chapter.label;
+                trail.appendChild(home);
+                var slash = document.createElement("span");
+                slash.textContent = "/";
+                trail.appendChild(slash);
+            }
+            var itself = document.createElement("span");
+            itself.className = "dk-trail-here";
+            itself.textContent = here.label;
+            trail.appendChild(itself);
+            heading.parentNode.insertBefore(trail, heading);
+
+            if (at === -1 || modules.length < 2) {
+                return;
+            }
+            var pager = document.createElement("nav");
+            pager.className = "dk-pager";
+            pager.setAttribute("aria-label", "Modules");
+            var step = function (entry, relation, side) {
+                var box = document.createElement("div");
+                box.className = "dk-pager-" + side;
+                var label = document.createElement("span");
+                label.textContent = relation;
+                var link = document.createElement("a");
+                link.href = entryHref(entry);
+                link.textContent = entry.label;
+                box.appendChild(label);
+                box.appendChild(link);
+                pager.appendChild(box);
+            };
+            if (at > 0) {
+                step(modules[at - 1], "Previous", "prev");
+            }
+            if (at < modules.length - 1) {
+                step(modules[at + 1], "Next", "next");
+            }
+            if (pager.children.length) {
+                heading.parentNode.appendChild(pager);
+            }
+        });
+    }
+
+    /* "Source: src/dokgen/data.scm:231", linked when the chapter was built
+       with the repository its source paths hang from. */
+    function linkSourceCaption(caption) {
+        var text = caption.textContent.replace(/^Source: /, "").trim();
+        var colon = text.lastIndexOf(":");
+        if (colon === -1) {
+            return;
+        }
+        var path = text.slice(0, colon);
+        var line = text.slice(colon + 1);
+        if (!/^[0-9]+$/.test(line) || !path) {
+            return;
+        }
+        loadManual(function (data) {
+            if (!data || !data.repository) {
+                return;
+            }
+            var link = document.createElement("a");
+            link.href = data.repository.replace(/\/+$/, "") + "/" + path +
+                "#L" + line;
+            link.textContent = text;
+            caption.textContent = "Source: ";
+            caption.appendChild(link);
+        });
+    }
+
     function buildIndex() {
         var toc = document.querySelector("ul.mini-toc");
         var blocks = definitions();
@@ -571,6 +776,15 @@
         empty.hidden = true;
         scroll.appendChild(list);
         scroll.appendChild(empty);
+        var elsewhere = document.createElement("section");
+        elsewhere.className = "dk-elsewhere";
+        elsewhere.hidden = true;
+        var elsewhereTitle = document.createElement("h3");
+        elsewhereTitle.textContent = "Elsewhere in the manual";
+        var elsewhereList = document.createElement("ul");
+        elsewhere.appendChild(elsewhereTitle);
+        elsewhere.appendChild(elsewhereList);
+        scroll.appendChild(elsewhere);
         nav.appendChild(scroll);
 
         var groups = [];
@@ -1051,6 +1265,7 @@
                 : visible + " of " + entries.length +
                     (entries.length === 1 ? " name" : " names");
             empty.hidden = !(needle !== "" && found === 0);
+            showElsewhere(needle);
             /* Clearing the filter should not hide the reader's place. */
             if (needle === "" && active && active.group) {
                 openGroup(active.group, true);
@@ -1086,6 +1301,58 @@
                 : Math.max(at - 1, 0);
             links[next].focus();
         });
+
+        /* A result on another page, so the filter on a module page can
+           reach the whole chapter: the index it reads is written beside
+           the chapter by the build. */
+        function showElsewhere(needle) {
+            if (needle.length < 2 || document.body.classList.contains("dk-flat")) {
+                elsewhere.hidden = true;
+                return;
+            }
+            loadManual(function (data) {
+                var here = pageModule(data);
+                var rows = [];
+                if (data && data.entries) {
+                    each(data.entries, function (entry) {
+                        if (rows.length >= 12 || entry.kind === "chapter") {
+                            return;
+                        }
+                        /* What this page already lists is in the index
+                           above; the point of this list is the rest. */
+                        if (here && entry.node === here.node) {
+                            return;
+                        }
+                        var haystack = entry.label.toLowerCase();
+                        if (matches(haystack, needle) ||
+                            (entry.category &&
+                             matches(entry.category.toLowerCase(), needle))) {
+                            rows.push(entry);
+                        }
+                    });
+                }
+                elsewhereList.textContent = "";
+                each(rows, function (entry) {
+                    var item = document.createElement("li");
+                    var link = document.createElement("a");
+                    link.href = entryHref(entry);
+                    link.textContent = entry.label;
+                    item.appendChild(link);
+                    var where = document.createElement("small");
+                    var module = moduleEntry(data, entry);
+                    where.textContent = entry.kind === "section"
+                        ? "module"
+                        : shortKind(entry.category) +
+                          (module ? " in " + module.label : "");
+                    item.appendChild(where);
+                    elsewhereList.appendChild(item);
+                });
+                elsewhere.hidden = rows.length === 0;
+                elsewhereTitle.textContent = rows.length === 1
+                    ? "One match elsewhere in the manual"
+                    : rows.length + " matches elsewhere in the manual";
+            });
+        }
 
         meta.textContent = (groups.length
             ? groups.length + (groups.length === 1 ? " section · " : " sections · ")
@@ -1533,5 +1800,6 @@
         index.remeasure();
         window.dispatchEvent(new Event("scroll"));
         wireKeys(index.entries);
+        wireTrail();
     }
 }());

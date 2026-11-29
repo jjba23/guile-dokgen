@@ -57,6 +57,9 @@ graph LR
 (define DEFAULT_API_FILE_INDEX "index.texi")
 ;; Name of the file, inside the destination, that holds the statistics.
 (define DEFAULT_STATS_FILE_INDEX "stats.texi")
+;; Name of the file, inside the destination, that holds the index of the
+;; whole manual: every module, section and name, for the page to search.
+(define DEFAULT_MANUAL_INDEX_FILE "dokgen-index.json")
 
 
 ;;; COMMANDS
@@ -109,7 +112,8 @@ graph LR
 (define* (api sources
               #:optional (destination DEFAULT_DOC_PATH)
               (mermaid-command diagrams:DEFAULT_MERMAID_COMMAND)
-              (gnuplot-command diagrams:DEFAULT_GNUPLOT_COMMAND))
+              (gnuplot-command diagrams:DEFAULT_GNUPLOT_COMMAND)
+              #:key (repository #false))
   "Extract the API documentation of the given set of Guile Scheme
    modules.
 
@@ -144,12 +148,24 @@ graph LR
     @code{%o} for the path to write its image to.  An empty command draws
     nothing and uses the images already in the destination.
 
+  @strong{repository} (string or @code{#false}):
+    Base URL the recorded source paths hang from, such as
+    @samp{https://github.com/owner/repo/blob/trunk}, so that the page can
+    link a definition to the file it is written in.  Omitted, the page
+    shows the path and the line without a link.
+
   @strong{Result}:
-    The API documentation is saved to the @var{destination} directory."
+    The API documentation is saved to the @var{destination} directory,
+    with an index of every module, section and name in
+    @file{dokgen-index.json} beside it, so that a page of a split manual
+    can search the whole chapter rather than only itself."
   (let* [(module-names (module-names-of sources))
          (api-file-path (string-append destination
                                        file-name-separator-string
-                                       DEFAULT_API_FILE_INDEX))]
+                                       DEFAULT_API_FILE_INDEX))
+         (index-file-path (string-append destination
+                                         file-name-separator-string
+                                         DEFAULT_MANUAL_INDEX_FILE))]
 
     ;; The destination and the renderer are the same for every diagram in
     ;; the run, so they are set once here instead of being passed through
@@ -157,16 +173,20 @@ graph LR
     (parameterize [(diagrams:*diagram-destination* destination)
                    (diagrams:*mermaid-command* mermaid-command)
                    (diagrams:*gnuplot-command* gnuplot-command)]
-      (save (stexi->texi
-             (stexi:api-chapter
-              module-names
-              ;; Every section is told which modules the chapter
-              ;; documents, so that a dependency graph points at pages
-              ;; that are there.
-              (map (lambda (module-name)
-                     (stexi:module-section module-name module-names))
-                   module-names)))
+      ;; A section draws its diagrams as it is written, so it is written
+      ;; here, where the renderer the run was given is in place.
+      (let [(sections (map (lambda (module-name)
+                             (stexi:module-section module-name module-names))
+                           module-names))]
+        (save (stexi->texi (stexi:api-chapter module-names sections))
             api-file-path)
+        ;; One index of the whole chapter, because a page of a split
+        ;; manual can only see its own headings.
+        (save (stexi:manual-index-json module-names
+                                       sections
+                                       (stexi:library-title module-names)
+                                       repository)
+              index-file-path))
       ;; The chapter is readable as it is; these two make it pleasant to
       ;; read in a browser, beside the Texinfo a manual can copy.
       (assets:write-assets! destination))

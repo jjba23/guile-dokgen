@@ -55,6 +55,14 @@ command line to the procedure that carries it out. |#
           (example "mmdc --input %i --output %o.png --scale 2 --backgroundColor transparent")
           (default DEFAULT_MERMAID_COMMAND)))
 
+(define repository
+  (switch (name 'repository)
+          (synopsis "Base URL the recorded source paths hang from, such as https://github.com/owner/repo/blob/trunk, so that a page can link a definition to the file it is written in. Omitted, the path and line are shown without a link.")
+          (example "https://github.com/jjba23/guile-dokgen/blob/trunk")
+          ;; The command line has no absent string, so the empty one is how
+          ;; a run says it has no repository to link to.
+          (default "")))
+
 (define gnuplot-command
   (switch (name 'gnuplot-command)
           (synopsis "Command that draws a gnuplot diagram, with %i standing for the script dokgen writes and %o for the path its image is written to. An empty command draws nothing.")
@@ -71,7 +79,7 @@ command line to the procedure that carries it out. |#
    (synopsis "Generate API documentation.")
    (description
     "This is the command-line interface of Guile Dokgen, a software to generate API documentation for GNU Guile Scheme projects.")
-   (version "0.18.0")
+   (version "0.19.0")
    (license expat)
    (author "Josep Bigorra")
 
@@ -81,7 +89,7 @@ command line to the procedure that carries it out. |#
       (name 'api)
       (synopsis "Extract the API documentation of the given Guile Scheme package or module.")
       (arguments (list sources))
-      (keywords (list destination mermaid-command gnuplot-command)))
+      (keywords (list destination mermaid-command gnuplot-command repository)))
 
      (configuration
       (name 'check)
@@ -118,12 +126,18 @@ command line to the procedure that carries it out. |#
          (mermaid-command (or (option-ref options 'mermaid-command)
                               DEFAULT_MERMAID_COMMAND))
          (gnuplot-command (or (option-ref options 'gnuplot-command)
-                              DEFAULT_GNUPLOT_COMMAND))]
+                              DEFAULT_GNUPLOT_COMMAND))
+         (repository
+          (let [(value (option-ref options 'repository))]
+            (and (string? value)
+                 (> (string-length value) 0)
+                 value)))]
 
     (catch 'match-error
       (lambda ()
         (match (full-command options)
-          ((_ "api") (api sources destination mermaid-command gnuplot-command))
+          ((_ "api") (api sources destination mermaid-command gnuplot-command
+                          #:repository repository))
           ((_ "stats") (stats sources destination))
           ;; A name with no documentation is what `check' exists to find,
           ;; so it is what its exit status has to say.

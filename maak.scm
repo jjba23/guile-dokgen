@@ -178,6 +178,7 @@ commit after it makes it different by design."
   ;; that differs from them is a file that was edited by hand.
   (git:git (list "diff" "--exit-code" "--"
                  "manual/api/index.texi"
+                 "manual/api/dokgen-index.json"
                  "manual/api/dokgen.css"
                  "manual/api/dokgen.js"
                  "manual/api/dokgen-mermaid.js")))
@@ -208,7 +209,8 @@ pages that point at them."
               (when (file-exists? (in-vicinity "manual/api" asset))
                 (run (list "cp" (in-vicinity "manual/api" asset) manual-dist)
                      #:verbose? #t)))
-            '("dokgen.css" "dokgen.js" "dokgen-mermaid.js"))
+            '("dokgen.css" "dokgen.js" "dokgen-index.json"
+              "dokgen-mermaid.js"))
   (when (file-exists? (in-vicinity "manual/api" "diagrams"))
     (run (list "cp" "-r" "manual/api/diagrams" manual-dist) #:verbose? #t))
   (log-info "open file://~a/~a/index.html" (getcwd) manual-dist))

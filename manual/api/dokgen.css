@@ -1368,6 +1368,114 @@ img.image {
     height: auto;
 }
 
+/* --- the trail, the pager, and the rest of the manual ---------------- */
+
+.dk-trail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.45rem;
+    margin: 0 0 0.35rem;
+    font-size: 0.82rem;
+    color: var(--dk-muted);
+}
+
+.dk-trail a {
+    color: var(--dk-accent);
+    text-decoration: none;
+}
+
+.dk-trail a:hover {
+    text-decoration: underline;
+}
+
+.dk-trail-here {
+    color: var(--dk-fg);
+}
+
+.dk-pager {
+    display: flex;
+    gap: 2rem;
+    margin: 2.5rem 0 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--dk-border);
+    font-size: 0.9rem;
+}
+
+.dk-pager > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.dk-pager span {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--dk-muted);
+}
+
+.dk-pager a {
+    color: var(--dk-accent);
+    text-decoration: none;
+}
+
+.dk-pager a:hover {
+    text-decoration: underline;
+}
+
+.dk-pager-next {
+    margin-left: auto;
+    text-align: right;
+}
+
+.dk-elsewhere {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--dk-border);
+}
+
+.dk-elsewhere h3 {
+    margin: 0 0 0.4rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--dk-muted);
+}
+
+.dk-elsewhere ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dk-elsewhere li {
+    margin: 0.15rem 0;
+}
+
+.dk-elsewhere a {
+    display: block;
+    text-decoration: none;
+}
+
+.dk-elsewhere small {
+    display: block;
+    color: var(--dk-muted);
+    font-size: 0.72rem;
+}
+
+.dk-source-file {
+    margin: 0.5rem 0 0;
+    font-family: var(--dk-mono);
+    font-size: 0.78rem;
+    color: var(--dk-muted);
+}
+
+.dk-source-file a {
+    color: var(--dk-accent);
+}
+
 /* --- focus ---------------------------------------------------------- */
 
 .dk-index a:focus-visible,

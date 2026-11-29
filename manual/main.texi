@@ -8,7 +8,7 @@
 
 
 @c HEADER
-@set VERSION 0.18.0
+@set VERSION 0.19.0
 @settitle Guile Dokgen
 @documentlanguage en
 @documentencoding UTF-8
@@ -157,7 +157,7 @@ command. For example:
 @section In a browser
 
 The chapter is complete Texinfo, and Info and print readers need nothing
-else.  For the HTML a reader arrives at, @command{dokgen} also writes three
+else.  For the HTML a reader arrives at, @command{dokgen} also writes four
 files beside it:
 
 @table @file
@@ -180,11 +180,37 @@ overview is read as the outline an editor shows, and a row of the index
 counts the names under it.  A reader without JavaScript keeps the body's
 table of contents, the navigation and every definition the chapter wrote,
 laid out in one readable column.
+@item dokgen-index.json
+The chapter as data: every module, section and name in the manual, each
+with the node and the anchor a link needs, and the repository the source
+paths hang from when the chapter was built with @code{--repository}.  It
+is written beside the chapter, so a page of a split manual can read the
+whole manual from its own directory.
 @item dokgen-mermaid.js
 A bundled copy of @url{https://mermaid.js.org/, mermaid} (version 11),
 2.5 MB, loaded only by a page whose chapter carries a diagram no renderer
 drew.  It has its own license, beside it in the source tree.
 @end table
+
+A split manual gives every module a page of its own, and that page's index
+knows only what is on it.  Typing two letters into the filter also searches
+@file{dokgen-index.json}, and the names it finds on other pages are listed
+below the index, under @dfn{Elsewhere in the manual}, each with the module
+it belongs to; a click goes there, to the card the name has on its own
+page.  A single-page manual already holds every name, so it offers no such
+list.
+
+A module's page otherwise says nothing about where it sits.  Above its
+heading the page shows the trail back: the chapter's own name, then the
+module.  Below the module's last definition, a previous and a next link
+walk the modules in the order the chapter documents them, so a library can
+be read straight through instead of going home between every module.
+
+The panel that holds a definition's source names the file and the line it
+was read from, as in @file{src/mylib/data.scm:231}.  When the chapter was
+built with @code{--repository}, that caption is a link to the file at that
+line in the repository, which is what a reader about to send a patch
+needs.
 
 The index is the page's own map: chapters, sections and subsections down
 to the definitions they hold.  A chapter page in a split manual has no
@@ -508,7 +534,7 @@ dokgen api mylib --gnuplot-command "gnuplot %i"
 @subsection Interface specification
 
 @verbatim
-dokgen api sources [--destination] [--mermaid-command] [--gnuplot-command]
+dokgen api sources [--destination] [--mermaid-command] [--gnuplot-command] [--repository]
 @end verbatim
 
 @defblock
@@ -537,6 +563,13 @@ the script @command{dokgen} writes and @code{%o} for the path its image is
 written to, without an extension. It defaults to @code{gnuplot %i}; an
 empty value draws nothing and uses the images already in the destination
 (@pxref{Diagrams}).
+
+@defline {Keyword argument} --repository
+Optional base URL that the source paths in the chapter hang from, such as
+@code{https://github.com/owner/repo/blob/trunk}.  With it, the caption
+under a definition's source links to the file and the line the definition
+is written on; without it, the caption names the path and the line and
+links nothing.
 @end defblock
 
 
@@ -659,6 +692,21 @@ provided, @var{DEFAULT_DOC_PATH} is used. The chapter is
 @appendix Version History
 
 @table @dfn
+@item Version 0.19.0, November 29, 2026
+@itemize
+@item
+Search leaves the page: the build writes an index of every module, section
+and name beside the chapter, and the filter on any page of a split manual
+lists the matches that are elsewhere, each a link to where the name lives.
+@item
+A module page says where it is and what comes next: a trail back to the
+chapter above its heading, and previous and next module links below its
+last definition.
+@item
+A definition's source panel names the file and line it was read from, and
+links to them in the repository when the chapter was built with the new
+@code{--repository} option.
+@end itemize
 @item Version 0.18.0, November 29, 2026
 @itemize
 @item

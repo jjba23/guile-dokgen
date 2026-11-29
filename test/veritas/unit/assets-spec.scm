@@ -139,6 +139,31 @@ something read off the tree. |#
                (assert-false (string-contains STYLESHEET
                                               "text-align: center;\n    background: #ffffff;")
                              #:name "the old white plate is gone"))
+         (test "the whole manual is a keystroke from any page"
+               (assert-contains #:expect SCRIPT
+                                #:got "dokgen-index.json"
+                                #:name "one index is written beside the chapter")
+               (assert-contains #:expect SCRIPT
+                                #:got "Elsewhere in the manual"
+                                #:name "the filter says where else to look"))
+         (test "a module page says where it is and what is next"
+               (assert-contains #:expect SCRIPT
+                                #:got "dk-trail"
+                                #:name "the trail is the script's")
+               (assert-contains #:expect SCRIPT
+                                #:got "dk-pager"
+                                #:name "so is the pair of links")
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-pager"
+                                #:name "and it has a place in the page"))
+         (test "a source panel names the file it came from"
+               (assert-contains #:expect SCRIPT
+                                #:got "dk-source-file"
+                                #:name "the caption belongs to the panel"))
+         (test "an anchor is named the way texi2any names it"
+               (assert-contains #:expect SCRIPT
+                                #:got "function htmlTarget"
+                                #:name "one escape for every link the page builds"))
          (test "a map too wide for the page is scrolled, not shrunk"
                (assert-contains #:expect STYLESHEET
                                 #:got ".dk-map svg"

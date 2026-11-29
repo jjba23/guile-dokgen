@@ -13,6 +13,7 @@ run on rather than a mock of one. |#
 (define-module (veritas unit data-spec)
   #:use-module (dokgen data)
   #:use-module (dokgen exceptions)
+  #:use-module (ice-9 rdelim)
   #:use-module (srfi srfi-1)
   #:use-module (veritas all))
 
@@ -111,6 +112,41 @@ run on rather than a mock of one. |#
                 #:got (module-dependents '(depslib base)
                                          '((depslib base)))))))
 
+(define (line-holding file needle)
+  "Return the line of FILE that holds NEEDLE."
+  (call-with-input-file file
+    (lambda (port)
+      (let loop [(line 1)]
+        (let [(text (read-line port))]
+          (cond
+           [(eof-object? text) #false]
+           [(string-contains text needle) line]
+           [else (loop (+ line 1))]))))))
+
+(define definition-location-suite
+  (suite "Where a definition is written"
+         (test "a definition knows the file and line it is written on"
+               (let [(location (definition-location '(depslib base)
+                                                     'base-value))]
+                 (assert-true (and location #true)
+                              #:name "the top-level form is found")
+                 (assert-true (string-suffix? "test/depslib/base.scm"
+                                              (car location))
+                              #:name "the file that holds the form is named")
+                 (assert-true (> (cdr location) 0)
+                              #:name "the line is counted from the top")))
+         (test "the line is where the form begins, not where its comments do"
+               (let [(location (definition-location '(depslib uses)
+                                                     'twice-the-value))]
+                 (assert-equal #:expect (line-holding
+                                         "test/depslib/uses.scm"
+                                         "(define (twice-the-value")
+                               #:got (cdr location))))
+         (test "a name with no source of its own has no location"
+               (assert-false (definition-location '(depslib base)
+                                                  'no-such-name)
+                             #:name "absent, not guessed"))))
+
 (define undocumented-symbols-suite
   (suite "The exported names that are documented nowhere"
          (test "the gaps are named"
@@ -123,6 +159,7 @@ run on rather than a mock of one. |#
 
 (define (spec)
   (veritas-run module-dependencies-suite
+               definition-location-suite
                file-path-suite
                group-api-objects-suite
                definition-source-suite

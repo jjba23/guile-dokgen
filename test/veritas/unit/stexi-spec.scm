@@ -686,6 +686,66 @@ into the @code{@@anchor} of the chapter."
                                    #true)
                               #:name "a sentence says what it is")))))
 
+(define manual-index-suite
+  (suite "The index of the whole manual"
+         (test "every chapter, module and name is in it"
+               (let* [(documented '((depslib uses) (depslib base)))
+                      (sections (list (module-section '(depslib uses) documented)
+                                      (module-section '(depslib base) documented)))
+                      (entries (manual-index documented sections "Depslib API"))]
+                 (assert-true (any (lambda (entry)
+                                     (equal? (cdr (assq 'kind entry)) "chapter"))
+                                   entries)
+                              #:name "the chapter is an entry of its own")
+                 (assert-true (any (lambda (entry)
+                                     (and (equal? (cdr (assq 'kind entry)) "section")
+                                          (equal? (cdr (assq 'label entry))
+                                                  "(depslib base)")))
+                                   entries)
+                              #:name "a module is a section")
+                 (assert-true (any (lambda (entry)
+                                     (and (equal? (cdr (assq 'kind entry)) "name")
+                                          (equal? (cdr (assq 'label entry))
+                                                  "twice-the-value")))
+                                   entries)
+                              #:name "a definition is a name")))
+         (test "a name in the index knows the anchor it lives at"
+               (let* [(documented '((depslib uses)))
+                      (entries (manual-index
+                                documented
+                                (list (module-section '(depslib uses) documented))
+                                "Depslib API"))
+                      (entry (find (lambda (entry)
+                                     (equal? (cdr (assq 'label entry))
+                                             "twice-the-value"))
+                                   entries))]
+                 (assert-equal #:expect "depslib_uses_twice-the-value"
+                               #:got (cdr (assq 'anchor entry)))
+                 (assert-equal #:expect "depslib_uses"
+                               #:got (cdr (assq 'node entry)))))
+         (test "the index is written as JSON"
+               (let* [(documented '((depslib base)))
+                      (json (manual-index-json
+                             documented
+                             (list (module-section '(depslib base) documented))
+                             "Depslib API"
+                             "https://example.org/repo"))]
+                 (assert-contains #:expect json
+                                  #:got "\"kind\": \"chapter\""
+                                  #:name "it is JSON, not Scheme")
+                 (assert-contains #:expect json
+                                  #:got "\"repository\": \"https://example.org/repo\""
+                                  #:name "the repository is carried with it")
+                 (assert-contains #:expect json
+                                  #:got "\"node\": \"depslib_base\""
+                                  #:name "a module names the node it is")))
+         (test "the source of a definition says where it is written"
+               (let [(nodes (api-binding 'base-value 42 '(depslib base)))]
+                 (assert-true (any-text? nodes "Source: ")
+                              #:name "the panel has a caption")
+                 (assert-true (any-text? nodes "test/depslib/base.scm:")
+                              #:name "the caption is a path and a line")))))
+
 (define procedure-parameters-suite
   (suite "The parameters of a procedure, as its signature shows them"
          (test "a procedure with no parameter shows none"
@@ -770,6 +830,7 @@ into the @code{@@anchor} of the chapter."
                module-dependencies-suite
                module-coupling-suite
                module-map-suite
+               manual-index-suite
                module-overview-suite
                api-chapter-suite
                counted-kinds-suite

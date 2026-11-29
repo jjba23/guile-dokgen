@@ -30,6 +30,7 @@ formats. See, for example, the templates used to work with the
             definition-source
             file-path->module-name
             get-file-paths
+            definition-location
             group-api-objects
             module-dependencies
             module-dependents
@@ -228,6 +229,121 @@ formats. See, for example, the templates used to work with the
              (eq? (car defined) name)
              (eq? defined name)))))
 
+(define (count-newlines text)
+  "Return how many newlines @var{text} holds."
+  (let loop [(at 0) (lines 0)]
+    (let [(next (string-index text #\newline at))]
+      (if next
+          (loop (+ next 1) (+ lines 1))
+          lines))))
+
+(define (counting-input-port text counter)
+  "Return a port over TEXT that counts the characters it hands out.
+
+  @strong{text} (string):
+    The text to read.
+
+  @strong{counter} (pair):
+    A pair whose car is advanced by one for every character the port
+    hands out, so that what reads the port knows the character index
+    where each form starts and ends.  Offsets taken with @code{ftell}
+    count bytes, which a source file with an accent in a comment would
+    put in the middle of a character."
+  (let [(at 0)
+        (length (string-length text))]
+    (define (next-character)
+      (if (< at length)
+          (let [(character (string-ref text at))]
+            (set! at (+ at 1))
+            ;; The counter, not the port, is what the scan asks for its
+            ;; place: it is exact in characters whatever the file holds.
+            (set-car! counter (+ (car counter) 1))
+            character)
+          #false))
+    (make-soft-port
+     (vector
+      (lambda (character) #true)
+      (lambda (string) #true)
+      (lambda () #true)
+      next-character
+      (lambda () #true))
+     "r")))
+
+(define (datum-start text at)
+  "Return the index in TEXT where the datum at or after AT begins.
+
+  @strong{text} (string):
+    The text being read.
+
+  @strong{at} (integer):
+    Where to start looking.
+
+  @strong{Return value} (integer):
+    The index of the first character that is neither whitespace nor a
+    comment, which is where the reader begins the next form and therefore
+    the line the form is written on."
+  (let* [(length (string-length text))]
+    (let loop [(index at)]
+      (if (>= index length)
+          index
+          (let [(character (string-ref text index))]
+            (cond
+             [(char-whitespace? character) (loop (+ index 1))]
+             [(char=? character #\;)
+              (loop (or (and=> (string-index text #\newline index)
+                               (lambda (end) (+ end 1)))
+                        length))]
+             [(and (char=? character #\#)
+                   (< (+ index 1) length)
+                   (char=? (string-ref text (+ index 1)) #\|))
+              (loop (or (and=> (string-contains text "|#" (+ index 2))
+                               (lambda (end) (+ end 2)))
+                        length))]
+             [else index]))))))
+
+(define (definition-form module-name name)
+  "Return where the form that defines NAME is written.
+
+  @strong{module-name} (list of symbols):
+    The module the object belongs to.
+
+  @strong{name} (symbol):
+    The name it is exported under.
+
+  @strong{Return value} (list or @code{#false}):
+    @code{(file start end line)}, where @var{start} and @var{end} are
+    character offsets into @var{file} and @var{line} is the line the form
+    begins on.  @code{#false} when no file on the load path holds the
+    module, and when no form defines the name."
+  (and=> (module-file module-name)
+         (lambda (file)
+           ;; The file is read once, into a string, so that the offsets the
+           ;; scan reports and the text a caller slices with them are both
+           ;; counted in characters: a comment with an accent in it would
+           ;; otherwise put a byte offset in the middle of a character and
+           ;; leave the reader looking at half a form.
+           (let* [(text (call-with-input-file file get-string-all))
+                  (counter (list 0))
+                  (port (counting-input-port text counter))]
+             (let loop [(from 0) (line 1)]
+               (let* [(start (datum-start text from))
+                      (form (read port))]
+                 (cond
+                  [(eof-object? form) #false]
+                  [(definition-form? name form)
+                   ;; The reader skips the whitespace and comments above a
+                   ;; form, so the line it starts on is the one the scan
+                   ;; reaches at START, not at FROM.
+                   (list file start (car counter)
+                         (+ line (count-newlines
+                                  (substring text from start))))]
+                  [else
+                   ;; The form just read is where the next one starts; its
+                   ;; newlines are how the line count moves on.
+                   (loop (car counter)
+                         (+ line (count-newlines
+                                  (substring text from (car counter)))))])))))))
+
 (define (definition-source module-name name)
   "Return the source of NAME as MODULE-NAME defines it, or @code{#false}.
 
@@ -244,25 +360,31 @@ formats. See, for example, the templates used to work with the
     behind a definition and not a second copy of it.  @code{#false} when no
     file on the load path holds the module, and when no form defines the
     name: a binding a macro invents has no source of its own."
-  (and=> (module-file module-name)
-         (lambda (file)
-           (call-with-input-file file
-             (lambda (port)
-               (let loop ()
-                 (let [(start (ftell port))
-                       (form (read port))]
-                   (cond
-                    [(eof-object? form) #false]
-                    [(definition-form? name form)
-                     (let* [(end (ftell port))
-                            ;; The form starts where `read' met its opening
-                            ;; bracket; the comment above it is not shown.
-                            (text (begin
-                                    (seek port start SEEK_SET)
-                                    (get-string-n port (- end start))))
-                            (open (or (string-index text #\() 0))]
-                       (string-trim-both (substring text open)))]
-                    [else (loop)]))))))))
+  (let [(found (definition-form module-name name))]
+    (and found
+         (let* [(text (call-with-input-file (first found) get-string-all))
+                (form (substring text (second found) (third found)))
+                ;; The form starts where `read' met its opening bracket; the
+                ;; comment above it is not shown.
+                (open (or (string-index form #\() 0))]
+           (string-trim-both (substring form open))))))
+
+(define (definition-location module-name name)
+  "Return the file and line that hold the form defining NAME.
+
+  @strong{module-name} (list of symbols):
+    The module the object belongs to.
+
+  @strong{name} (symbol):
+    The name it is exported under.
+
+  @strong{Return value} (pair or @code{#false}):
+    A pair of the file the form is written in and the line it begins on,
+    which is what a reader needs to open it, and what a page needs to link
+    to it in a repository.  @code{#false} when no file on the load path
+    holds the module, and when no form defines the name."
+  (let [(found (definition-form module-name name))]
+    (and found (cons (first found) (fourth found)))))
 
 (define (interface-module-name interface)
   "Return the name of the module @var{interface} belongs to.
