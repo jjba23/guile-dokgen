@@ -46,9 +46,11 @@ What exists and is tested:
 - **A page built to be read.** Beside the Texinfo, dokgen writes a stylesheet
   and a script: one card per definition with its signature at the top, an
   index of the sections and definitions down the side with a filter that
-  finds a name by any of its letters in order, a button that copies a
+  finds a name by any of its letters in order and, on a split manual, the
+  rest of the manual beyond the page, reached at `/`; a button that copies a
   signature, keys that walk from definition to definition, a warm light and
-  dark page, and diagrams that fit the column. They are progressive: a manual
+  dark page that follows the system until the reader picks one, and
+  diagrams that fit the column. They are progressive: a manual
   that ignores them gets the same chapter it would have had, and a page
   without JavaScript keeps its own table of contents.
 - **A chapter that shows its own shape.** Every module section opens with the
@@ -121,18 +123,11 @@ the output.
 
 These are the changes to the HTML and to the reference chapters that would
 add the most, in the order of what they are worth rather than what they cost.
-The extractor and the hand-written chapters have their own notes above; none
-of the following is built.
+The whole-manual search with its `/` key, the trail and the module pager, the
+source caption with its repository link, and the diagram that follows the
+theme are built and have come off the list; what is left is unbuilt.
 
-1. **Search that leaves the page.** The index is the page's own map: on a
-   split manual's module page it knows that module and nothing else. A reader
-   of `(sift checkers base)` who remembers a `fold` in `(sift base)` has to go
-   back to the chapter to find it. The build can write one small index of
-   every module, section and name beside the chapter, and the palette can read
-   it on the first `/` from any page, with the matcher and the row layout that
-   already exist. Why: it is the largest navigation gap left, and the only new
-   parts are one generated file and one fetch.
-2. **Prose that points at definitions.** A docstring that says `@code{fold}`
+1. **Prose that points at definitions.** A docstring that says `@code{fold}`
    is text; only the Overview row is a link. Turning `@code{name}` mentions
    that name an exported symbol of the chapter into references makes the
    reading itself navigation, and the same pass can report a mention that
@@ -140,68 +135,52 @@ of the following is built.
    keep: link only when the name is unambiguous in the chapter, and leave it
    alone otherwise. Why: docstrings are where a reader spends the time, and
    this is the content-level version of the dependency graphs.
-3. **What is undocumented, on the page.** `undocumented-symbols` and
+2. **What is undocumented, on the page.** `undocumented-symbols` and
    `dokgen check` know which exports have no docstring; the chapter does
    not say. A module section can carry "3 of 12 names have no docstring"
    and name them, and the statistics chapter a coverage table. Why: the
    premise of the tool is that the manual follows the code, and the page is
    where the distance between them should be visible. The data is already
    extracted.
-4. **References checked when the chapter is built.** A `@ref` to a node that
+3. **References checked when the chapter is built.** A `@ref` to a node that
    no longer exists, or an Overview link whose anchor moved, is knowable at
    generation time. Extending `dokgen check` and `maak docs` to fail on a
    dangling reference needs the policy the in-scope note above asks for. Why:
    this is the vision's first promise, and the graphs, the link lists and the
    map each added a new way to point at a section that might not be there.
-5. **A map grouped by namespace.** The library map is one flat row of nodes;
+4. **A map grouped by namespace.** The library map is one flat row of nodes;
    at forty modules that is a hairball even scrolled. Drawing
    `(sift checkers base)` inside a `checkers` subgraph is a small change to
    the source the map generates and turns it into a shape a reader can hold.
    Why: the map's value falls as it gets flatter, and the libraries that need
    it most are the ones that use namespaces.
-6. **A permalink for a definition.** A second button beside "copy signature"
+5. **A permalink for a definition.** A second button beside "copy signature"
    that copies the page's address with the definition's anchor. Why: anchors
    are already stable and built from the module and the name; what is missing
    is the gesture that puts a definition in an issue, a chat or a commit
    message.
-7. **Where am I, and what is next.** A module page in a split manual says
-   nothing about its place in the chapter, and reading a library in order
-   means returning to the chapter between modules. A trail at the top and
-   previous and next module links at the foot. Why: cheap, and it matches how
-   a reference is read rather than consulted.
-8. **The source panel should name its file.** The panel shows the form and not
-   where it lives. A caption with the path and line, and a link when the
-   manual is given a repository URL, makes the panel the start of a patch
-   rather than a curiosity. Why: the extractor already knows the file, and the
-   reader most likely to open the panel is the one filing the bug.
-9. **Diagrams a screen reader can describe.** Mermaid accepts `accTitle` and
+6. **Diagrams a screen reader can describe.** Mermaid accepts `accTitle` and
    `accDescr`; a generated graph can carry "What (dokgen data) draws on:
    exceptions, commands and templates stexi", and the map a sentence about its
    size. A diagram that is only a picture is silent to a screen reader. Why:
    accessibility, and the description is free because the graph already knows
    what it draws.
-10. **A diagram that follows the theme.** The page's light and dark choice
-    reaches everything except the diagrams, which are the neutral theme on a
-    white plate. A theme-aware render, redrawn when the toggle changes, removes
-    the one bright rectangle at night. Why: the theme is a promise the page
-    already keeps everywhere else.
-11. **Zoom for the map.** Sideways scrolling keeps a wide map legible but not
-    overviewable. A fit and actual size toggle, or a click to enlarge, gives
-    both readings. Why: the map is the one element designed to be wider than
-    the page.
-12. **Statistics that answer what the map raises.** Which module the most
-    others draw on, which is largest by lines, how much of each module's API
-    is documented. Why: the statistics chapter is the page a maintainer opens
-    first, and coupling is the natural companion to a map that shows it.
+7. **Zoom for the map.** Sideways scrolling keeps a wide map legible but not
+   overviewable. A fit and actual size toggle, or a click to enlarge, gives
+   both readings. Why: the map is the one element designed to be wider than
+   the page.
+8. **Statistics that answer what the map raises.** Which module the most
+   others draw on, which is largest by lines, how much of each module's API
+   is documented. Why: the statistics chapter is the page a maintainer opens
+   first, and coupling is the natural companion to a map that shows it.
 
 Smaller, still worth doing: a `?` overlay listing the keys the page already
 answers to; marking the letters a filter matched, so a subsequence hit does
 not look arbitrary; a footer line naming the dokgen and Guile versions and the
 commit the statistics chapter describes, since every report about generated
-HTML begins with which version made it; and an `--index-json` output, one file
-of modules, names, kinds and signatures, which is the data the whole-manual
-search needs and the first step towards an editor or a prompt reading the same
-extraction.
+HTML begins with which version made it; and a `dokgen index` command that
+writes the whole-manual index -- the same file, with signatures added -- on
+its own, for an editor or a prompt to read without building a chapter.
 
 ## Contributions that would move the needle
 

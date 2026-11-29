@@ -3538,6 +3538,12 @@ img.image {
            section, and the index already offers those. */
         if (!document.querySelector(\".nav-panel a[href$='.html']\")) {
             body.classList.add(\"dk-flat\");
+        } else {
+            /* On a split manual the box searches further than this page,
+               and there is nothing else that says so. */
+            index.filter.placeholder = \"Search this page and the manual… (press /)\";
+            index.filter.setAttribute(\"aria-label\",
+                \"Search this page and the rest of the manual; press / to reach this box\");
         }
         var chrome = buildBar(index);
         var scrim = wireDrawer(chrome, index);

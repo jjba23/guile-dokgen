@@ -212,7 +212,7 @@ renderer drew.
       (system* "cp" mermaid (in-vicinity destination "dokgen-mermaid.js")))))
 @end example
 
-Source: src/dokgen/assets.scm:3564
+Source: src/dokgen/assets.scm:3570
 
 @end deffn
 
@@ -229,7 +229,7 @@ Source: src/dokgen/assets.scm:3564
 
 @anchor{dokgen_assets_SCRIPT}
 @defvr Variable SCRIPT
-The value is a string of @code{68565} characters, too long to print
+The value is a string of @code{68942} characters, too long to print
 here.
 
 @anchor{dk_source_dokgen_assets_SCRIPT}
@@ -2078,6 +2078,12 @@ here.
            section, and the index already offers those. */
         if (!document.querySelector(\".nav-panel a[href$='.html']\")) @{
             body.classList.add(\"dk-flat\");
+        @} else @{
+            /* On a split manual the box searches further than this page,
+               and there is nothing else that says so. */
+            index.filter.placeholder = \"Search this page and the manual… (press /)\";
+            index.filter.setAttribute(\"aria-label\",
+                \"Search this page and the rest of the manual; press / to reach this box\");
         @}
         var chrome = buildBar(index);
         var scrim = wireDrawer(chrome, index);
@@ -3933,7 +3939,7 @@ This is a record of the type @code{<configuration>}, with 18 fields:
    (synopsis "Generate API documentation.")
    (description
     "This is the command-line interface of Guile Dokgen, a software to generate API documentation for GNU Guile Scheme projects.")
-   (version "0.20.0")
+   (version "0.21.0")
    (license expat)
    (author "Josep Bigorra")
 

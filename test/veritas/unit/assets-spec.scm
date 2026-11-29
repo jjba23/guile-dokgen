@@ -161,7 +161,16 @@ something read off the tree. |#
                                 #:name "one index is written beside the chapter")
                (assert-contains #:expect SCRIPT
                                 #:got "Elsewhere in the manual"
-                                #:name "the filter says where else to look"))
+                                #:name "the filter says where else to look")
+               (assert-contains #:expect SCRIPT
+                                #:got "event.key === \"/\""
+                                #:name "the filter is one keystroke away")
+               (assert-contains #:expect SCRIPT
+                                #:got "Search this page and the manual"
+                                #:name "the box says what it searches")
+               (assert-contains #:expect SCRIPT
+                                #:got "press /"
+                                #:name "and which key reaches it"))
          (test "a module page says where it is and what is next"
                (assert-contains #:expect SCRIPT
                                 #:got "dk-trail"

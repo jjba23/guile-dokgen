@@ -6,6 +6,24 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.21.0 — 2026-11-29
+
+** Added
+
+- ~/~ puts the cursor in the index's filter from anywhere on the page, and
+  ~Escape~ clears it, so the search that reads the whole manual on a split
+  manual is one keystroke away rather than a reach for the mouse.
+- The filter says how far it looks: on a split manual its placeholder reads
+  "Search this page and the manual… (press /)" and its accessible name says
+  the same, instead of calling itself a filter of this page's contents.
+  A single-page manual keeps the old wording, which is still true there.
+
+** Documentation
+
+- The manual documents ~/~ and ~Escape~ and says where the filter looks and
+  what it finds on other pages; VISION.md's ranked list drops the items that
+  are now built, so the top of it is the next thing worth doing.
+
 * 0.20.0 — 2026-11-29
 
 ** Fixed

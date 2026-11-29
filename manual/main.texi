@@ -8,7 +8,7 @@
 
 
 @c HEADER
-@set VERSION 0.20.0
+@set VERSION 0.21.0
 @settitle Guile Dokgen
 @documentlanguage en
 @documentencoding UTF-8
@@ -198,7 +198,9 @@ knows only what is on it.  Typing two letters into the filter also searches
 below the index, under @dfn{Elsewhere in the manual}, each with the module
 it belongs to; a click goes there, to the card the name has on its own
 page.  A single-page manual already holds every name, so it offers no such
-list.
+list.  The box says how far it looks: in a split manual it reads
+@samp{Search this page and the manual… (press /)}, and @code{/} is the key
+that puts the cursor in it from anywhere on the page.
 
 A module's page otherwise says nothing about where it sits.  Above its
 heading the page shows the trail back: the chapter's own name, then the
@@ -228,7 +230,8 @@ finds @code{dokgen_005fcli_005fcall} without typing how it is spelled.
 A line along the bottom of the bar says how much of the page is left.
 
 Reading needs no mouse either: @code{j} and @code{k} move to the next and
-the previous definition, and @code{t} returns to the top of the page.  A
+the previous definition, @code{t} returns to the top of the page, and
+@code{/} puts the cursor in the filter, where @code{Escape} clears it.  A
 field keeps the letters for itself while it has the focus, so a filter is
 never typed into the page behind it.
 
@@ -696,6 +699,17 @@ provided, @var{DEFAULT_DOC_PATH} is used. The chapter is
 @appendix Version History
 
 @table @dfn
+@item Version 0.21.0, November 29, 2026
+@itemize
+@item
+@code{/} puts the cursor in the index's filter from anywhere on the page,
+and @code{Escape} clears it, so the search that reads the whole manual on a
+split manual is one keystroke away.
+@item
+The filter says how far it looks: on a split manual it reads
+@samp{Search this page and the manual… (press /)}, and a single-page manual
+keeps the wording that is true there.
+@end itemize
 @item Version 0.20.0, November 29, 2026
 @itemize
 @item
