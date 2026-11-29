@@ -32,6 +32,7 @@ formats. See, for example, the templates used to work with the
             get-file-paths
             group-api-objects
             module-dependencies
+            module-dependents
             record-field
             undocumented-symbols))
 
@@ -304,6 +305,27 @@ formats. See, for example, the templates used to work with the
                          (member name documented)))
                   (delete-duplicates used))
           module-name-precedes?)))
+
+(define (module-dependents module-name documented)
+  "Return the modules among @var{documented} that draw on @var{module-name}.
+
+  @strong{module-name} (list of symbols):
+    The module to read, for example @code{'(dokgen diagrams)}.
+
+  @strong{documented} (list of lists of symbols):
+    The modules the chapter documents, which are the only ones that can
+    draw on it and the only ones with a section to point at.
+
+  @strong{Return value} (list of lists of symbols):
+    The reverse of @code{module-dependencies}, sorted by name.  A module
+    nobody draws on has none, and a module never draws on itself, so the
+    two lists never contain the module they are asked about."
+  (sort (filter (lambda (other)
+                  (and (not (equal? other module-name))
+                       (member module-name
+                               (module-dependencies other documented))))
+                documented)
+        module-name-precedes?))
 
 (define (record-field record field)
   "Get the value of @var{field} from @var{record}.

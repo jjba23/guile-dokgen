@@ -2554,19 +2554,40 @@ img.image {
             place();
         }
 
+        /* A reader who knows the name but not its punctuation types the
+           initials of its words: dgc finds dokgen_005fcli_005fcall, and
+           the filter says how much of the page is left. */
+        function subsequence(text, needle) {
+            var at = 0;
+            for (var index = 0; index < needle.length; index += 1) {
+                at = text.indexOf(needle.charAt(index), at);
+                if (at === -1) {
+                    return false;
+                }
+                at += 1;
+            }
+            return true;
+        }
+
+        function matches(text, needle) {
+            return needle === \"\"
+                || text.indexOf(needle) !== -1
+                || subsequence(text, needle);
+        }
+
         filter.addEventListener(\"input\", function () {
             var needle = filter.value.trim().toLowerCase();
             var found = 0;
             each(groups, function (group) {
                 var shown = 0;
                 each(group.entries, function (entry) {
-                    var hit = needle === \"\" || entry.text.indexOf(needle) !== -1;
+                    var hit = matches(entry.text, needle);
                     entry.li.hidden = !hit;
                     if (hit) {
                         shown += 1;
                     }
                 });
-                var named = needle !== \"\" && group.label.indexOf(needle) !== -1;
+                var named = needle !== \"\" && matches(group.label, needle);
                 group.li.hidden = needle !== \"\" && !named && shown === 0;
                 if (group.list) {
                     openGroup(group, needle !== \"\");
@@ -2579,7 +2600,7 @@ img.image {
                 if (entry.group) {
                     return;
                 }
-                var hit = needle === \"\" || entry.text.indexOf(needle) !== -1;
+                var hit = matches(entry.text, needle);
                 entry.li.hidden = !hit;
                 if (!entry.li.hidden) {
                     found += 1;
@@ -2595,6 +2616,19 @@ img.image {
                     }
                 }
             }
+            /* What the filter found, out of what there was to find: the
+               index says both rather than leaving the reader to wonder. */
+            var visible = 0;
+            for (var at = 0; at < entries.length; at += 1) {
+                if (!entries[at].li.hidden &&
+                    (!entries[at].group || !entries[at].group.li.hidden)) {
+                    visible += 1;
+                }
+            }
+            meta.textContent = needle === \"\"
+                ? metaText
+                : visible + \" of \" + entries.length +
+                    (entries.length === 1 ? \" name\" : \" names\");
             empty.hidden = !(needle !== \"\" && found === 0);
             /* Clearing the filter should not hide the reader's place. */
             if (needle === \"\" && active && active.group) {
@@ -2635,6 +2669,7 @@ img.image {
         meta.textContent = (groups.length
             ? groups.length + (groups.length === 1 ? \" section · \" : \" sections · \")
             : \"\") + entries.length + (entries.length === 1 ? \" name\" : \" names\");
+        var metaText = meta.textContent;
 
         expand.addEventListener(\"click\", function () {
             each(groups, function (group) {
@@ -2656,8 +2691,56 @@ img.image {
             filter: filter,
             close: close,
             groups: groups,
+            entries: entries,
             remeasure: measure
         };
+    }
+
+    /* --- the keys ----------------------------------------------------- */
+
+    /* j and k walk the definitions the way an editor walks a buffer, so a
+       module can be read with a hand on the keyboard; t returns to the
+       top.  A field or a modifier keeps the letters for itself. */
+    function wireKeys(entries) {
+        if (!entries.length) {
+            return;
+        }
+        document.addEventListener(\"keydown\", function (event) {
+            if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) {
+                return;
+            }
+            if (event.key !== \"j\" && event.key !== \"k\" && event.key !== \"t\") {
+                return;
+            }
+            var field = event.target;
+            if (field && (field.isContentEditable ||
+                          /^(input|textarea|select)$/i.test(field.tagName))) {
+                return;
+            }
+            var still = window.matchMedia
+                && window.matchMedia(\"(prefers-reduced-motion: reduce)\").matches;
+            var behaviour = still ? \"auto\" : \"smooth\";
+            if (event.key === \"t\") {
+                event.preventDefault();
+                window.scrollTo({ top: 0, behavior: behaviour });
+                return;
+            }
+            var bar = document.querySelector(\".dk-bar\");
+            var line = (bar ? bar.getBoundingClientRect().bottom : 0) + 8;
+            var here = -1;
+            for (var at = 0; at < entries.length; at += 1) {
+                if (entries[at].anchor.getBoundingClientRect().top <= line) {
+                    here = at;
+                } else {
+                    break;
+                }
+            }
+            var next = event.key === \"j\"
+                ? Math.min(here + 1, entries.length - 1)
+                : Math.max(here - 1, 0);
+            event.preventDefault();
+            entries[next].anchor.scrollIntoView({ behavior: behaviour, block: \"start\" });
+        });
     }
 
     /* --- the bar and the drawer --------------------------------------- */
@@ -2952,6 +3035,7 @@ img.image {
            both are in the page marks the reader's place on arrival. */
         index.remeasure();
         window.dispatchEvent(new Event(\"scroll\"));
+        wireKeys(index.entries);
     }
 }());
 ")

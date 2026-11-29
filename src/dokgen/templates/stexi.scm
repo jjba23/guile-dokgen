@@ -408,6 +408,85 @@ of the Texinfo documentation of a given software project. |#
            "  Every module has a section of its own and every name links to its
 definition; the index filters all of them.")))
 
+(define (module-name-counts grouped-api-objects)
+  "Return the sentence counting what a module section documents, or @code{#f}.
+
+  @strong{grouped-api-objects} (list of pairs):
+    The module's objects grouped by kind, as @code{group-api-objects}
+    returns them.
+
+  @strong{Return value} (string or @code{#f}):
+    For example: this section documents 3 names: 2 procedures and 1
+    variable.  A module that exports nothing gets @code{#f}: there is
+    nothing to count, and a sentence saying so is noise."
+  (let* [(total (let count [(groups grouped-api-objects)]
+                  (if (null? groups)
+                      0
+                      (+ (length (cdar groups)) (count (cdr groups))))))
+         (kinds (map (lambda (group)
+                       (counted (length (cdr group))
+                                (string-downcase
+                                 (string-drop-right (car group) 1))))
+                     grouped-api-objects))]
+    (and (> total 0)
+         (format #f "This section documents ~a: ~a."
+                 (counted total "name")
+                 (and-list kinds)))))
+
+(define (count-coupling thunk)
+  "Return the length of what @var{thunk} returns, or @code{#f} if it fails.
+
+  The map counts how many modules each module draws on and is drawn on
+  by.  A chapter written about code that is not in the load path can
+  still be rendered, and a table that is only orientation should not
+  stop it, so an unreadable module is marked rather than raised over."
+  (catch #t
+    (lambda () (length (thunk)))
+    (lambda arguments #f)))
+
+(define (coupling-cell count)
+  "Return @var{count} as a table cell, or @code{?} when it could not be read."
+  (if count (number->string count) "?"))
+
+(define (module-map module-names sections)
+  "Return the stexi that maps the chapter's modules, or @code{'()}.
+
+  @strong{module-names} (list of lists of symbols):
+    The modules the chapter documents, in the order they are documented.
+
+  @strong{sections} (list of stexi):
+    The section of each module, in the same order, which is where the
+    map reads how many names each module documents.
+
+  @strong{Return value} (list of stexi):
+    A heading, a sentence and a table of every module with its name count
+    and its coupling, or the empty list when there is no section to
+    count.  The table is written the way the statistics chapter writes
+    its own, so that a reader meets one kind of table in the manual."
+  (if (or (null? sections)
+          (not (= (length module-names) (length sections))))
+      '()
+      (let* [(rows (map (lambda (name section)
+                          (list (format #f "~a" name)
+                                (number->string (count-definitions section))
+                                (coupling-cell
+                                 (count-coupling
+                                  (lambda ()
+                                    (module-dependencies name module-names))))
+                                (coupling-cell
+                                 (count-coupling
+                                  (lambda ()
+                                    (module-dependents name module-names))))))
+                        module-names
+                        sections))
+             (table (padded-rows
+                     (cons '("module" "names" "draws on" "used by") rows)))]
+        `((heading "The modules at a glance")
+          (para "Every module, how many names it documents, and how many
+modules it draws on and is drawn on by.  A module the others draw on is the
+one to read first.")
+          (example ,table)))))
+
 (define (api-chapter module-names sections)
   "Return a library API as an stexi chapter.
 
@@ -430,19 +509,23 @@ definition; the index filters all of them.")))
     (enumerate
      (item "Every module has a section of its own; open it in the index, or
 with the menu button on a phone.\n")
-     (item "A module section opens with a graph of the modules it draws on,
-then its exported names and a one-line summary of each.  Follow a name to
-its definition, where its signature, its category and the docstring sit
-together.\n")
+     (item "A module section opens with a graph of the modules it draws on
+and the modules that draw on it, then its exported names and a one-line
+summary of each.  Follow a name to its definition, where its signature, its
+category and the docstring sit together.\n")
      (item "A definition can show the code it is written with: open " (code "Source")
 " under the docstring to read the form the module holds, coloured like the
 Scheme it is.\n")
      (item "To find a name across the whole API, press " (code "/") " and type
-in the index filter.\n"))
+in the index filter: a name is found by any of its letters in order, so "
+(code "dcc") " finds " (code "dokgen_005fcli_005fcall") ".\n")
+     (item "To move from one definition to the next, press " (code "j") " and "
+(code "k") "; press " (code "t") " to return to the top of the page.\n"))
     (heading "A generated chapter")
     (para "This chapter is generated from the source and the docstrings beside
 it.  To correct a definition, change the source or its docstring and rebuild
 the manual; an edit to this page is lost.")
+    ,@(module-map module-names sections)
     ,@sections))
 
 
@@ -458,8 +541,9 @@ the manual; an edit to this page is lost.")
                   "\"" "&quot;")
                  "\""))
 
-(define (module-dependency-graph module-name dependencies)
-  "Return a Mermaid graph of @var{module-name} and what it draws on.
+(define* (module-dependency-graph module-name dependencies
+                                  #:optional (dependents '()))
+  "Return a Mermaid graph of @var{module-name}, its uses and its users.
 
   @strong{module-name} (list of symbols):
     The module the graph is about.
@@ -467,23 +551,32 @@ the manual; an edit to this page is lost.")
   @strong{dependencies} (list of lists of symbols):
     The modules it draws on, as @code{module-dependencies} returns them.
 
+  @strong{dependents} (list of lists of symbols):
+    The modules that draw on it, as @code{module-dependents} returns
+    them.  They are drawn with dotted arrows coming in, so that the two
+    directions of a dependency read apart at a glance.
+
   @strong{Return value} (string):
-    A @code{graph LR} whose first node is the module and whose edges
-    point at its dependencies, so a reader follows the page to the
-    modules it is built from and back again in the text."
-  (let* [(nodes (cons module-name dependencies))
+    A @code{graph LR} whose first node is the module, solid arrows to
+    what it draws on and dotted arrows from what draws on it, so a reader
+    follows the page to the modules it is built from and to the modules
+    that are built from it."
+  (let* [(nodes (append (list module-name) dependencies dependents))
          (ids (map (lambda (index) (format #f "m~a" index))
                    (iota (length nodes))))
          (definitions (map (lambda (id node)
                              (format #f "  ~a[~a]" id
                                      (mermaid-label (format #f "~a" node))))
                            ids nodes))
-         (edges (map (lambda (index) (format #f "  m0 --> m~a" index))
-                     (iota (length dependencies) 1)))]
-    (string-join (append (list "graph LR") definitions edges) "\n")))
+         (uses (map (lambda (index) (format #f "  m0 --> m~a" index))
+                    (iota (length dependencies) 1)))
+         (used (map (lambda (index) (format #f "  m~a -.-> m0" index))
+                    (iota (length dependents)
+                          (+ 1 (length dependencies)))))]
+    (string-join (append (list "graph LR") definitions uses used) "\n")))
 
 (define (module-dependency-stexi module-name documented)
-  "Return the stexi that draws what @var{module-name} draws on.
+  "Return the stexi that draws what @var{module-name} draws on and has drawn on it.
 
   @strong{module-name} (list of symbols):
     The module whose dependencies are drawn.
@@ -493,16 +586,25 @@ the manual; an edit to this page is lost.")
     sections a reader can open.
 
   @strong{Return value} (list of stexi):
-    The diagram, or the empty list when the module draws on no other
-    module of the chapter: a leaf that announces it has no leaves is
-    noise, and a graph of one node is not a graph."
-  (let [(dependencies (module-dependencies module-name documented))]
-    (if (null? dependencies)
+    A sentence and the diagram, or the empty list when no documented
+    module draws on this one and this one draws on none of them: a leaf
+    that announces it has no leaves is noise, and a graph of one node is
+    not a graph."
+  (let* [(dependencies (module-dependencies module-name documented))
+         (dependents (module-dependents module-name documented))
+         (caption (cond [(and (pair? dependencies) (pair? dependents))
+                         "This module draws on the modules below, and they draw on it.  A solid arrow points from a module to the one it draws on."]
+                        [(pair? dependencies)
+                         "This module draws on the modules below."]
+                        [else
+                         "The modules below draw on this one."]))]
+    (if (and (null? dependencies) (null? dependents))
         '()
         (append
-         (list '(para "This module draws on the modules below."))
+         (list `(para ,caption))
          (diagram-stexi "mermaid"
-                        (module-dependency-graph module-name dependencies)
+                        (module-dependency-graph module-name dependencies
+                                                 dependents)
                         (module-id module-name))))))
 
 (define (module-description module-name)
@@ -543,11 +645,13 @@ the manual; an edit to this page is lost.")
     draws on, an overview of the names it exports and their definitions."
   (let* [(module-api (resolve-interface module-name))
          (grouped-api-objects (group-api-objects module-api))
+         (counts (module-name-counts grouped-api-objects))
          (node-name (module-id module-name))]
 
     `(*fragment*
       (node (% (name ,node-name)))
       (section ,(format #f "~a" module-name))
+      ,@(if counts (list `(para ,counts)) '())
       ,(module-description module-name)
       ,@(module-dependency-stexi module-name documented)
       ,(module-overview grouped-api-objects module-name)

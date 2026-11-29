@@ -474,8 +474,8 @@ into the @code{@@anchor} of the chapter."
                                    nodes)))
                  (assert-equal #:expect "How to read this reference"
                                #:got (second heading))
-                 (assert-length #:expect 4 #:got (cdr steps)
-                                #:name "four steps, the source panel among them")))
+                 (assert-length #:expect 5 #:got (cdr steps)
+                                #:name "five steps, the source panel among them")))
          (test "a note says the chapter is generated and where to correct it"
                (let ((nodes (api-chapter '((somelib amodule)) '())))
                  (assert-true
@@ -573,13 +573,53 @@ into the @code{@@anchor} of the chapter."
                                  '((depslib uses) (depslib base)))
                  "graph LR")
                 #:name "the diagram is in the section"))
-         (test "a module that draws on nothing gets no graph"
+         (test "a module with no coupling at all gets no graph"
                (assert-false
                 (any-text?
-                 (module-section '(depslib base)
-                                 '((depslib uses) (depslib base)))
+                 (module-section '(depslib base) '((depslib base)))
                  "graph LR")
                 #:name "a leaf module says nothing it does not have"))))
+
+(define module-coupling-suite
+  (suite "What a module draws on, and what draws on it"
+         (test "a module something draws on gets a dotted arrow from it"
+               (let ((source (module-dependency-graph '(depslib base)
+                                                      '()
+                                                      '((depslib uses)))))
+                 (assert-contains #:expect source
+                                  #:got "m1 -.-> m0"
+                                  #:name "the arrow points from the user")
+                 (assert-contains #:expect source
+                                  #:got "m1[\"(depslib uses)\"]"
+                                  #:name "the dependent is a node too")))
+         (test "a module section says who draws on it"
+               (assert-true
+                (any-text? (module-section '(depslib base)
+                                           '((depslib uses) (depslib base)))
+                           "draw on this one")))
+         (test "a module section counts the names it documents"
+               (assert-true
+                (any-text? (module-section '(depslib uses)
+                                           '((depslib uses) (depslib base)))
+                           "This section documents 1 name")))
+         (test "the chapter opens with a map of its modules"
+               (let ((documented '((depslib uses) (depslib base))))
+                 (let ((nodes (api-chapter documented
+                                           (list (module-section '(depslib uses)
+                                                                 documented)
+                                                 (module-section '(depslib base)
+                                                                 documented)))))
+                   (assert-true (any-text? nodes "The modules at a glance")
+                                #:name "the heading is there")
+                   (assert-true (any-text? nodes "draws on")
+                                #:name "the table says what a module draws on")
+                   (assert-true (any-text? nodes "(depslib base)")
+                                #:name "each module is a row"))))
+         (test "a chapter with no module section has no map"
+               (assert-false
+                (any-text? (api-chapter '((depslib uses) (depslib base)) '())
+                           "The modules at a glance")
+                #:name "nothing was documented, so nothing is mapped"))))
 
 (define procedure-parameters-suite
   (suite "The parameters of a procedure, as its signature shows them"
@@ -663,6 +703,7 @@ into the @code{@@anchor} of the chapter."
   (veritas-run api-binding-suite
                source-suite
                module-dependencies-suite
+               module-coupling-suite
                module-overview-suite
                api-chapter-suite
                counted-kinds-suite

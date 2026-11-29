@@ -8,7 +8,7 @@
 
 
 @c HEADER
-@set VERSION 0.14.0
+@set VERSION 0.15.0
 @settitle Guile Dokgen
 @documentlanguage en
 @documentencoding UTF-8
@@ -193,10 +193,18 @@ top level is open, so a chapter shows its sections at once; the definitions
 under them wait for a click.
 
 The index says what page it is: the manual's title, the chapter's own name
-below it, and how many sections and names the page holds.  Two buttons
-beside it open or fold every group at once, and the arrow keys walk the
-rows the filter leaves, so a name is a keystroke away.  A line along the
-bottom of the bar says how much of the page is left.
+below it, and how many sections and names the page holds; while a filter
+is on, it says how many of those names are left.  Two buttons beside it
+open or fold every group at once, and the arrow keys walk the rows the
+filter leaves, so a name is a keystroke away.  A name is found by any of
+its letters in order, so the initials of its words find it: @code{dcc}
+finds @code{dokgen_005fcli_005fcall} without typing how it is spelled.
+A line along the bottom of the bar says how much of the page is left.
+
+Reading needs no mouse either: @code{j} and @code{k} move to the next and
+the previous definition, and @code{t} returns to the top of the page.  A
+field keeps the letters for itself while it has the focus, so a filter is
+never typed into the page behind it.
 
 A module's overview is the module's shape: every name it exports, the
 kind of thing it is, the arguments it takes and the sentence that
@@ -247,16 +255,23 @@ name and the name of the object: the procedure @code{call} of the module
 can therefore point at a definition with @code{@@ref@{dokgen_cli_call@}},
 and a name that is renamed breaks the reference rather than the prose.
 
-The section of a module opens with a graph of the modules it draws on: a
-Mermaid diagram whose nodes are the module and the modules it imports, and
-whose arrows point from the one to the others, so a reader sees what to
-open next.  Only the modules the chapter documents are drawn, because an
-arrow to a module with no section leads nowhere; a module that imports
-none of them gets no graph rather than a picture of one node.  The graph
-is drawn in the page by the bundled renderer, and a reader without
-JavaScript reads its source.  What it shows is what Guile reports the
-module was loaded against, so a dependency that arrived through a re-export
-counts where it is used.
+The section of a module opens with how many names it documents and of
+which kinds, and with a graph of the modules it draws on and the modules
+that draw on it: a Mermaid diagram whose nodes are those modules, whose
+solid arrows point from the module to what it imports, and whose dotted
+arrows come in from the modules that import it, so a reader sees both what
+to open next and what is built on what they are reading.  Only the modules
+the chapter documents are drawn, because an arrow to a module with no
+section leads nowhere; a module with no coupling inside the chapter gets
+no graph rather than a picture of one node.  The graph is drawn in the
+page by the bundled renderer, and a reader without JavaScript reads its
+source.  What it shows is what Guile reports the module was loaded against,
+so a dependency that arrived through a re-export counts where it is used.
+
+The chapter itself opens with a table of its modules: each one, how many
+names it documents, and how many modules it draws on and is drawn on by,
+so the module the rest is built on is the one to read first.  The table
+is written in the monospaced shape the statistics chapter uses.
 
 A record type and a record are described in one sentence instead of a
 bullet list: ``This record type has 2 fields: @code{name},
@@ -633,6 +648,20 @@ provided, @var{DEFAULT_DOC_PATH} is used. The chapter is
 @appendix Version History
 
 @table @dfn
+@item Version 0.15.0, November 29, 2026
+@itemize
+@item
+A module section opens with how many names it documents by kind, and its
+dependency graph shows both directions: solid arrows to what the module
+imports, dotted arrows from the modules that import it.  The chapter opens
+with a table of its modules and their coupling, so the module the rest is
+built on is the one to read first.
+@item
+The index finds a name by any of its letters in order, says how many names
+a filter leaves, and @code{j} and @code{k} move between definitions while
+@code{t} returns to the top of the page.
+@end itemize
+
 @item Version 0.14.0, November 29, 2026
 @itemize
 @item

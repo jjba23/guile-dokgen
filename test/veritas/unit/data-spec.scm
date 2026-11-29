@@ -94,7 +94,22 @@ run on rather than a mock of one. |#
                (assert-false
                 (member '(depslib uses)
                         (module-dependencies '(depslib uses)
-                                             '((depslib uses) (depslib base))))))))
+                                             '((depslib uses) (depslib base))))))
+         (test "a module everyone draws on knows who does"
+               (assert-equal
+                #:expect '((depslib uses))
+                #:got (module-dependents '(depslib base)
+                                         '((depslib uses) (depslib base)))))
+         (test "a module nothing draws on has no dependents"
+               (assert-equal
+                #:expect '()
+                #:got (module-dependents '(depslib uses)
+                                         '((depslib uses) (depslib base)))))
+         (test "a dependent outside the chapter is not drawn either"
+               (assert-equal
+                #:expect '()
+                #:got (module-dependents '(depslib base)
+                                         '((depslib base)))))))
 
 (define undocumented-symbols-suite
   (suite "The exported names that are documented nowhere"

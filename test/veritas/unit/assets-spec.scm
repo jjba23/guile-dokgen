@@ -108,6 +108,20 @@ something read off the tree. |#
          (test "a definition that matches the filter keeps the path to it"
                (assert-contains #:expect SCRIPT
                                 #:got "group.parent.li.hidden"))
+         (test "a name is found by the initials of its words"
+               (assert-contains #:expect SCRIPT
+                                #:got "function subsequence"
+                                #:name "a filter that does not need every letter")
+               (assert-contains #:expect SCRIPT
+                                #:got "visible + \" of \""
+                                #:name "the index says how much of it matched"))
+         (test "a definition is a keypress away"
+               (assert-contains #:expect SCRIPT
+                                #:got "event.key === \"j\""
+                                #:name "j for the next definition")
+               (assert-contains #:expect SCRIPT
+                                #:got "event.key === \"t\""
+                                #:name "t for the top of the page"))
          (test "a definition marked to carry its source opens a panel"
                (assert-contains #:expect SCRIPT
                                 #:got "dk-source"
