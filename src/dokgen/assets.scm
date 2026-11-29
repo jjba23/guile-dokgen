@@ -1401,6 +1401,15 @@ img.image {
     height: auto;
 }
 
+/* The map of a whole library is wider than any page: it keeps its own
+   size and the reader scrolls it, because a graph shrunk to the window is
+   a grey smear where the labels should be.  The renderer writes its width
+   inline, so the rule has to insist. */
+.dk-map svg {
+    max-width: none !important;
+    height: auto;
+}
+
 /* --- focus ---------------------------------------------------------- */
 
 .dk-index a:focus-visible,
@@ -2985,6 +2994,9 @@ img.image {
             each(pending, function (item) {
                 var box = document.createElement(\"div\");
                 box.className = \"mermaid dk-diagram\";
+                if (item.source.indexOf(\"%% dokgen-map\") !== -1) {
+                    box.className += \" dk-map\";
+                }
                 box.textContent = item.source;
                 item.pre.parentNode.insertBefore(box, item.pre.nextSibling);
                 item.pre.hidden = true;

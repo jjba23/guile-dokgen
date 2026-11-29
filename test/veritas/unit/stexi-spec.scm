@@ -646,6 +646,46 @@ into the @code{@@anchor} of the chapter."
                            "The modules at a glance")
                 #:name "nothing was documented, so nothing is mapped"))))
 
+(define (node-text nodes)
+  "Return every string in NODES, joined in the order the chapter reads."
+  (let walk [(node nodes)]
+    (cond [(null? node) ""]
+          [(pair? node) (string-append (walk (car node)) (walk (cdr node)))]
+          [(string? node) node]
+          [else ""])))
+
+(define module-map-suite
+  (suite "The shape of the library in one picture"
+         (test "every module is a node and every edge an arrow"
+               (let ((source (module-map-graph '((depslib uses) (depslib base)))))
+                 (assert-contains #:expect source
+                                  #:got "m0[\"(depslib uses)\"]"
+                                  #:name "the first module is a node")
+                 (assert-contains #:expect source
+                                  #:got "m1[\"(depslib base)\"]"
+                                  #:name "the second module is a node")
+                 (assert-contains #:expect source
+                                  #:got "m0 --> m1"
+                                  #:name "the edge points at what it draws on")
+                 (assert-contains #:expect source
+                                  #:got "%% dokgen-map"
+                                  #:name "the map says it is one")))
+         (test "the chapter puts the map before the table"
+               (let* [(documented '((depslib uses) (depslib base)))
+                      (text (node-text
+                             (api-chapter
+                              documented
+                              (list (module-section '(depslib uses) documented)
+                                    (module-section '(depslib base) documented)))))
+                      (map-at (string-contains text "graph LR"))
+                      (table-at (string-contains text "used by"))]
+                 (assert-true (and map-at table-at (< map-at table-at))
+                              #:name "the whole shape comes before the numbers")
+                 (assert-true (and (string-contains text
+                                                   "Every module and what it draws on")
+                                   #true)
+                              #:name "a sentence says what it is")))))
+
 (define procedure-parameters-suite
   (suite "The parameters of a procedure, as its signature shows them"
          (test "a procedure with no parameter shows none"
@@ -729,6 +769,7 @@ into the @code{@@anchor} of the chapter."
                source-suite
                module-dependencies-suite
                module-coupling-suite
+               module-map-suite
                module-overview-suite
                api-chapter-suite
                counted-kinds-suite

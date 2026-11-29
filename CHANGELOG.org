@@ -6,6 +6,18 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.17.0 — 2026-11-29
+
+** Added
+
+- The API chapter opens with a map of the whole library: a Mermaid graph
+  whose nodes are every documented module and whose arrows point at what
+  each one draws on, so the shape of a large library is in one place before
+  any module is opened.  The map is drawn at its own size and scrolled
+  sideways when it is wider than the page, rather than shrunk until its
+  labels are unreadable.
+- New ~module-map-graph~ in ~(dokgen templates stexi)~.
+
 * 0.16.0 — 2026-11-29
 
 ** Added

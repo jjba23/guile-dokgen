@@ -27,6 +27,7 @@ of the Texinfo documentation of a given software project. |#
   #:export (api-binding
             api-chapter
             module-dependency-graph
+            module-map-graph
             module-description
             module-overview
             module-section
@@ -448,6 +449,66 @@ definition; the index filters all of them.")))
   "Return @var{count} as a table cell, or @code{?} when it could not be read."
   (if count (number->string count) "?"))
 
+(define (module-map-graph module-names)
+  "Return a Mermaid graph of every documented module and its edges.
+
+  @strong{module-names} (list of lists of symbols):
+    The modules the chapter documents, in the order they are documented.
+
+  @strong{Return value} (string):
+    A @code{graph LR} whose nodes are every module and whose arrows point
+    from a module to the modules it draws on: the whole shape of the
+    library in one picture, which is what a reader of a library of forty
+    modules wants before choosing one to open.  The source carries a
+    marker the script reads, so the map is drawn at its own size and
+    scrolled rather than shrunk until its labels are gone."
+  (let* [(ids (map (lambda (index) (format #f "m~a" index))
+                   (iota (length module-names))))
+         (id-of (lambda (module-name)
+                  (list-ref ids
+                            (list-index (lambda (candidate)
+                                          (equal? candidate module-name))
+                                        module-names))))
+         (definitions (map (lambda (id module-name)
+                             (format #f "  ~a[~a]" id
+                                     (mermaid-label
+                                      (format #f "~a" module-name))))
+                           ids module-names))
+         (edges (append-map
+                 (lambda (module-name)
+                   (map (lambda (dependency)
+                          (format #f "  ~a --> ~a"
+                                  (id-of module-name) (id-of dependency)))
+                        (module-dependencies module-name module-names)))
+                 module-names))]
+    (string-join (append (list "graph LR")
+                         definitions
+                         edges
+                         (list "%% dokgen-map"))
+                 "\n")))
+
+(define (module-map-diagram module-names)
+  "Return the stexi that draws the whole library, or @code{'()}.
+
+  @strong{module-names} (list of lists of symbols):
+    The modules the chapter documents.
+
+  @strong{Return value} (list of stexi):
+    A sentence and the map of every module, or the empty list when the
+    modules cannot be read: a chapter written about code that is not in
+    the load path still renders, and the map is orientation rather than
+    content."
+  (let [(source (catch #t
+                  (lambda () (module-map-graph module-names))
+                  (lambda arguments #f)))]
+    (if source
+        (append
+         (list '(para "Every module and what it draws on: the shape of the
+library in one picture, before opening any one of them.  A module many arrows
+point at is the one the rest is built on."))
+         (diagram-stexi "mermaid" source "API"))
+        '())))
+
 (define (module-map module-names sections)
   "Return the stexi that maps the chapter's modules, or @code{'()}.
 
@@ -485,6 +546,7 @@ definition; the index filters all of them.")))
           (para "Every module, how many names it documents, and how many
 modules it draws on and is drawn on by.  A module the others draw on is the
 one to read first.")
+          ,@(module-map-diagram module-names)
           (example ,table)))))
 
 (define (api-chapter module-names sections)
@@ -507,8 +569,10 @@ one to read first.")
     ,(api-introduction module-names sections)
     (heading "How to read this reference")
     (enumerate
-     (item "Every module has a section of its own; open it in the index, or
-with the menu button on a phone.\n")
+     (item "The chapter opens with a map of every module and what it draws
+on, so the shape of the library is in one place.  Every module also has a
+section of its own; open it in the index, or with the menu button on a
+phone.\n")
      (item "A module section opens with a graph of the modules it draws on
 and the modules that draw on it, with the same modules listed under it as
 links, then its exported names and a one-line summary of each.  Follow a

@@ -115,6 +115,13 @@ something read off the tree. |#
                (assert-contains #:expect SCRIPT
                                 #:got "visible + \" of \""
                                 #:name "the index says how much of it matched"))
+         (test "a map too wide for the page is scrolled, not shrunk"
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-map svg"
+                                #:name "the map keeps its own size")
+               (assert-contains #:expect SCRIPT
+                                #:got "dk-map"
+                                #:name "the script marks the map when it draws it"))
          (test "a definition is a keypress away"
                (assert-contains #:expect SCRIPT
                                 #:got "event.key === \"j\""

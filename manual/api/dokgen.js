@@ -1406,6 +1406,9 @@
             each(pending, function (item) {
                 var box = document.createElement("div");
                 box.className = "mermaid dk-diagram";
+                if (item.source.indexOf("%% dokgen-map") !== -1) {
+                    box.className += " dk-map";
+                }
                 box.textContent = item.source;
                 item.pre.parentNode.insertBefore(box, item.pre.nextSibling);
                 item.pre.hidden = true;

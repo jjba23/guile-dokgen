@@ -8,7 +8,7 @@
 
 
 @c HEADER
-@set VERSION 0.16.0
+@set VERSION 0.17.0
 @settitle Guile Dokgen
 @documentlanguage en
 @documentencoding UTF-8
@@ -272,10 +272,15 @@ under @samp{Draws on} and @samp{Drawn on by}, because a diagram is a
 picture and the list below it is the way in for a reader who cannot read
 one or click it.
 
-The chapter itself opens with a table of its modules: each one, how many
-names it documents, and how many modules it draws on and is drawn on by,
-so the module the rest is built on is the one to read first.  The table
-is written in the monospaced shape the statistics chapter uses.
+The chapter itself opens with a map of every module it documents and every
+edge between them, so the shape of a large library is in one place before
+the reader opens anything: a Mermaid graph, drawn by the same bundled
+renderer, that keeps its own size and scrolls sideways when it is wider
+than the page instead of shrinking until its labels are gone.  Below it
+is a table of the modules: each one, how many names it documents, and how
+many modules it draws on and is drawn on by, so the module the rest is
+built on is the one to read first.  The table is written in the
+monospaced shape the statistics chapter uses.
 
 A record type and a record are described in one sentence instead of a
 bullet list: ``This record type has 2 fields: @code{name},
@@ -652,6 +657,15 @@ provided, @var{DEFAULT_DOC_PATH} is used. The chapter is
 @appendix Version History
 
 @table @dfn
+@item Version 0.17.0, November 29, 2026
+@itemize
+@item
+The API chapter opens with a map of the whole library: a Mermaid graph of
+every documented module and every edge between them, drawn at its own size
+and scrolled sideways when it is wider than the page, so the shape of a
+large library is in one place before any module is opened.
+@end itemize
+
 @item Version 0.16.0, November 29, 2026
 @itemize
 @item
