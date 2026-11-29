@@ -7,18 +7,18 @@
 This chapter is written by @command{dokgen stats} from the tree itself,
 so it says what the code is rather than what someone remembers it to be.
 
-It describes the tree at commit @code{4c559a3}, on 2026-11-29.
+It describes the tree at commit @code{eb996b2}, on 2026-11-29.
 
 @section Size
 @example 
 size
 files             10
 modules           10
-lines of code     1339
-lines of comment  286
-blank lines       888
-bytes             208415
-decision points   100
+lines of code     1361
+lines of comment  287
+blank lines       891
+bytes             209930
+decision points   103
 @end example
 
 @section The largest files
@@ -27,7 +27,7 @@ decision points that sit beside it.
 
 @example 
 file                            code  comment  decisions
-src/dokgen/templates/stexi.scm  506   29       43
+src/dokgen/templates/stexi.scm  528   30       46
 src/dokgen/data.scm             178   18       8
 src/dokgen/diagrams.scm         177   65       20
 src/dokgen/stats.scm            162   34       14
@@ -49,7 +49,7 @@ removed.
 
 @example 
 name                added  removed  changed
-Josep Bigorra       26343  7007     33350
+Josep Bigorra       27201  7110     34311
 Luis Felipe         7038   1266     8304
 Christopher Baines  3      19       22
 @end example
@@ -60,18 +60,18 @@ where a change costs the most to review.
 
 @example 
 name                            added  removed  changed
-src/dokgen/assets.scm           3475   486      3961
-src/dokgen/templates/stexi.scm  699    104      803
+src/dokgen/assets.scm           3562   489      4051
+src/dokgen/templates/stexi.scm  825    126      951
 src/dokgen/diagrams.scm         525    104      629
 src/dokgen/stats.scm            395    21       416
 src/dokgen/commands.scm         290    65       355
-src/dokgen/data.scm             216    40       256
+src/dokgen/data.scm             238    40       278
 src/dokgen/exceptions.scm       76     26       102
-src/dokgen/cli.scm              64     25       89
+src/dokgen/cli.scm              65     26       91
 src/dokgen/utils.scm            5      1        6
 @end example
 
-The repository holds 122 commits, the first on 2023-02-16.
+The repository holds 123 commits, the first on 2023-02-16.
 
 A decision point is an @code{if}, @code{cond}, @code{case}, @code{when},
 @code{unless} or @code{do} in the code.  It counts shapes and not paths,

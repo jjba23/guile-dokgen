@@ -17,9 +17,10 @@ Every module has a section of its own; open it in the index, or
 with the menu button on a phone.
 @item
 A module section opens with a graph of the modules it draws on
-and the modules that draw on it, then its exported names and a one-line
-summary of each.  Follow a name to its definition, where its signature, its
-category and the docstring sit together.
+and the modules that draw on it, with the same modules listed under it as
+links, then its exported names and a one-line summary of each.  Follow a
+name to its definition, where its signature, its category and the docstring
+sit together.
 @item
 A definition can show the code it is written with: open @code{Source} under the docstring to read the form the module holds, coloured like the
 Scheme it is.
@@ -104,6 +105,10 @@ graph LR
   m2 -.-> m0
 %% dokgen-mermaid
 @end example
+
+Draws on: @ref{dokgen_writer,(dokgen writer)}.
+
+Drawn on by: @ref{dokgen_commands,(dokgen commands)}.
 
 
 @c %start of fragment
@@ -3255,6 +3260,9 @@ graph LR
 %% dokgen-mermaid
 @end example
 
+Draws on: @ref{dokgen_commands,(dokgen commands)} and
+@ref{dokgen_diagrams,(dokgen diagrams)}.
+
 
 @c %start of fragment
 
@@ -3362,7 +3370,7 @@ This is a record of the type @code{<configuration>}, with 18 fields:
    (synopsis "Generate API documentation.")
    (description
     "This is the command-line interface of Guile Dokgen, a software to generate API documentation for GNU Guile Scheme projects.")
-   (version "0.15.0")
+   (version "0.16.0")
    (license expat)
    (author "Josep Bigorra")
 
@@ -3446,6 +3454,13 @@ graph LR
   m7 -.-> m0
 %% dokgen-mermaid
 @end example
+
+Draws on: @ref{dokgen_assets,(dokgen assets)}, @ref{dokgen_data,(dokgen
+data)}, @ref{dokgen_diagrams,(dokgen diagrams)},
+@ref{dokgen_stats,(dokgen stats)}, @ref{dokgen_templates_stexi,(dokgen
+templates stexi)} and @ref{dokgen_writer,(dokgen writer)}.
+
+Drawn on by: @ref{dokgen_cli,(dokgen cli)}.
 
 
 @c %start of fragment
@@ -3786,6 +3801,11 @@ graph LR
   m3 -.-> m0
 %% dokgen-mermaid
 @end example
+
+Draws on: @ref{dokgen_exceptions,(dokgen exceptions)}.
+
+Drawn on by: @ref{dokgen_commands,(dokgen commands)} and
+@ref{dokgen_templates_stexi,(dokgen templates stexi)}.
 
 
 @c %start of fragment
@@ -4396,6 +4416,11 @@ graph LR
 %% dokgen-mermaid
 @end example
 
+Draws on: @ref{dokgen_writer,(dokgen writer)}.
+
+Drawn on by: @ref{dokgen_cli,(dokgen cli)}, @ref{dokgen_commands,(dokgen
+commands)} and @ref{dokgen_templates_stexi,(dokgen templates stexi)}.
+
 
 @c %start of fragment
 
@@ -4772,6 +4797,8 @@ graph LR
 %% dokgen-mermaid
 @end example
 
+Drawn on by: @ref{dokgen_data,(dokgen data)}.
+
 
 @c %start of fragment
 
@@ -4940,6 +4967,8 @@ graph LR
   m1 -.-> m0
 %% dokgen-mermaid
 @end example
+
+Drawn on by: @ref{dokgen_commands,(dokgen commands)}.
 
 
 @c %start of fragment
@@ -5279,6 +5308,11 @@ graph LR
 %% dokgen-mermaid
 @end example
 
+Draws on: @ref{dokgen_data,(dokgen data)}, @ref{dokgen_diagrams,(dokgen
+diagrams)} and @ref{dokgen_utils,(dokgen utils)}.
+
+Drawn on by: @ref{dokgen_commands,(dokgen commands)}.
+
 
 @c %start of fragment
 
@@ -5436,9 +5470,10 @@ first definition.
      (item "Every module has a section of its own; open it in the index, or
 with the menu button on a phone.\n")
      (item "A module section opens with a graph of the modules it draws on
-and the modules that draw on it, then its exported names and a one-line
-summary of each.  Follow a name to its definition, where its signature, its
-category and the docstring sit together.\n")
+and the modules that draw on it, with the same modules listed under it as
+links, then its exported names and a one-line summary of each.  Follow a
+name to its definition, where its signature, its category and the docstring
+sit together.\n")
      (item "A definition can show the code it is written with: open " (code "Source")
 " under the docstring to read the form the module holds, coloured like the
 Scheme it is.\n")
@@ -5865,6 +5900,8 @@ graph LR
 %% dokgen-mermaid
 @end example
 
+Drawn on by: @ref{dokgen_templates_stexi,(dokgen templates stexi)}.
+
 
 @c %start of fragment
 
@@ -6133,6 +6170,10 @@ graph LR
   m3 -.-> m0
 %% dokgen-mermaid
 @end example
+
+Drawn on by: @ref{dokgen_assets,(dokgen assets)},
+@ref{dokgen_commands,(dokgen commands)} and @ref{dokgen_diagrams,(dokgen
+diagrams)}.
 
 
 @c %start of fragment

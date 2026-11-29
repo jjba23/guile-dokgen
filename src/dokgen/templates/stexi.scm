@@ -510,9 +510,10 @@ one to read first.")
      (item "Every module has a section of its own; open it in the index, or
 with the menu button on a phone.\n")
      (item "A module section opens with a graph of the modules it draws on
-and the modules that draw on it, then its exported names and a one-line
-summary of each.  Follow a name to its definition, where its signature, its
-category and the docstring sit together.\n")
+and the modules that draw on it, with the same modules listed under it as
+links, then its exported names and a one-line summary of each.  Follow a
+name to its definition, where its signature, its category and the docstring
+sit together.\n")
      (item "A definition can show the code it is written with: open " (code "Source")
 " under the docstring to read the form the module holds, coloured like the
 Scheme it is.\n")
@@ -575,6 +576,33 @@ the manual; an edit to this page is lost.")
                           (+ 1 (length dependencies)))))]
     (string-join (append (list "graph LR") definitions uses used) "\n")))
 
+(define (module-links-stexi module-names)
+  "Return @var{module-names} as cross-references to their own sections.
+
+  @strong{module-names} (list of lists of symbols):
+    The modules a dependency graph names.
+
+  @strong{Return value} (list of stexi):
+    The modules as links, separated the way a sentence lists them, so
+    that the diagram stays a picture a reader can look at while the list
+    under it is the way in.  A diagram cannot be clicked, and a reader
+    who cannot see it would otherwise have to find the module in the
+    index."
+  (define (link module-name)
+    "Return MODULE-NAME as a reference to its section."
+    `(ref (% (node ,(module-id module-name))
+             (name ,(format #f "~a" module-name)))))
+  (let loop [(remaining module-names)]
+    (cond
+     [(null? remaining) '()]
+     [(null? (cdr remaining)) (list (link (car remaining)))]
+     [(null? (cddr remaining))
+      (append (list (link (car remaining)) " and ")
+              (loop (cdr remaining)))]
+     [else
+      (append (list (link (car remaining)) ", ")
+              (loop (cdr remaining)))])))
+
 (define (module-dependency-stexi module-name documented)
   "Return the stexi that draws what @var{module-name} draws on and has drawn on it.
 
@@ -605,7 +633,16 @@ the manual; an edit to this page is lost.")
          (diagram-stexi "mermaid"
                         (module-dependency-graph module-name dependencies
                                                  dependents)
-                        (module-id module-name))))))
+                        (module-id module-name))
+         ;; The graph is a picture; these are the doors.
+         (if (pair? dependencies)
+             (list `(para "Draws on: "
+                          ,@(module-links-stexi dependencies) "."))
+             '())
+         (if (pair? dependents)
+             (list `(para "Drawn on by: "
+                          ,@(module-links-stexi dependents) "."))
+             '())))))
 
 (define (module-description module-name)
   "Return the module's commentary or description as stexi.

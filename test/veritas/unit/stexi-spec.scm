@@ -580,6 +580,17 @@ into the @code{@@anchor} of the chapter."
                  "graph LR")
                 #:name "a leaf module says nothing it does not have"))))
 
+(define (linked? nodes node-name)
+  "Return @code{#t} when NODES holds a cross-reference to the node NODE-NAME."
+  (cond
+   [(pair? nodes)
+    (or (and (eq? (car nodes) 'ref)
+             (member (list 'node node-name) (cadr nodes))
+             #true)
+        (linked? (car nodes) node-name)
+        (linked? (cdr nodes) node-name))]
+   [else #f]))
+
 (define module-coupling-suite
   (suite "What a module draws on, and what draws on it"
          (test "a module something draws on gets a dotted arrow from it"
@@ -592,6 +603,20 @@ into the @code{@@anchor} of the chapter."
                  (assert-contains #:expect source
                                   #:got "m1[\"(depslib uses)\"]"
                                   #:name "the dependent is a node too")))
+         (test "a graph's dependencies are listed as links under it"
+               (let ((nodes (module-section '(depslib uses)
+                                            '((depslib uses) (depslib base)))))
+                 (assert-true (linked? nodes "depslib_base")
+                              #:name "the diagram is not the only way in")
+                 (assert-true (any-text? nodes "Draws on: ")
+                              #:name "the links say what they are")))
+         (test "a graph's dependents are listed as links too"
+               (let ((nodes (module-section '(depslib base)
+                                            '((depslib uses) (depslib base)))))
+                 (assert-true (linked? nodes "depslib_uses")
+                              #:name "the module that draws on it is a link")
+                 (assert-true (any-text? nodes "Drawn on by: ")
+                              #:name "the list says which direction it is")))
          (test "a module section says who draws on it"
                (assert-true
                 (any-text? (module-section '(depslib base)
