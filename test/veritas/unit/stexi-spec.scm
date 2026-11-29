@@ -836,6 +836,50 @@ into the @code{@@anchor} of the chapter."
                  (assert-true (any-text? nodes "(examplelib diagrammed)")
                               #:name "a module with no gap is a row too")))))
 
+(define prose-reference-suite
+  (suite "Prose that points at definitions"
+         (test "a mention of a name the chapter exports becomes a reference"
+               (parameterize ((*chapter-names* '((helper (depslib base)))))
+                 (let [(nodes (docstring->stexi "Calls @code{helper}." "x"))]
+                   (assert-true (linked? nodes "depslib_base_helper")
+                                #:name "the mention is a reference"))))
+         (test "a name two modules export is left as prose and reported"
+               (parameterize ((*chapter-names* '((helper (depslib base)
+                                                         (depslib uses))))
+                              (*mention-report* '()))
+                 (let [(nodes (docstring->stexi "Calls @code{helper}." "x"))]
+                   (assert-false (linked? nodes "depslib_base_helper")
+                                 #:name "no link to a guess")
+                   (assert-equal #:expect 'ambiguous
+                                 #:got (first (first (*mention-report*)))
+                                 #:name "the ambiguity is reported"))))
+         (test "a mention the chapter cannot place is not linked"
+               (parameterize ((*chapter-names* '())
+                              (*documenting-module* '(depslib base))
+                              (*mention-report* '()))
+                 (let [(nodes (docstring->stexi "Returns a @code{base-value}."
+                                                "x"))]
+                   (assert-false (linked? nodes "depslib_base_base-value")
+                                 #:name "the name is not in the chapter's table"))))
+         (test "a mention of a name the module keeps private is reported"
+               (parameterize ((*chapter-names* '())
+                              (*documenting-module* '(dokgen data))
+                              (*mention-report* '()))
+                 (docstring->stexi "Uses @code{definition-form}." "x")
+                 (assert-equal #:expect '(unexported (dokgen data) definition-form)
+                               #:got (first (*mention-report*))
+                               #:name "the report names the module and the name")))
+         (test "a docstring's code that is no name is left alone"
+               (parameterize ((*chapter-names* '())
+                              (*documenting-module* '(dokgen data))
+                              (*mention-report* '()))
+                 (assert-false (any-text? (docstring->stexi "Returns @code{#true}."
+                                                            "x")
+                                          "the form")
+                              #:name "nothing invented")
+                 (assert-empty #:got (*mention-report*)
+                               #:name "and nothing reported")))))
+
 (define documentation-coverage-suite
   (suite "What a module leaves undocumented"
          (test "a module names the names it does not document"
@@ -863,4 +907,5 @@ into the @code{@@anchor} of the chapter."
                counted-kinds-suite
                procedure-parameters-suite
                stats-chapter-suite
-               documentation-coverage-suite))
+               documentation-coverage-suite
+               prose-reference-suite))

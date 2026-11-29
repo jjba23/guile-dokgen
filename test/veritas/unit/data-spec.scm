@@ -147,6 +147,19 @@ run on rather than a mock of one. |#
                                                   'no-such-name)
                              #:name "absent, not guessed"))))
 
+(define module-defined-names-suite
+  (suite "Every name a module defines"
+         (test "a name the module exports is in the list"
+               (assert-true (if (memq 'base-value
+                                     (module-defined-names '(depslib base)))
+                                #true #false)
+                            #:name "the exported name"))
+         (test "a name the module keeps to itself is in the list too"
+               (assert-true (if (memq 'definition-form
+                                     (module-defined-names '(dokgen data)))
+                                #true #false)
+                            #:name "the helper is defined, not exported"))))
+
 (define undocumented-symbols-suite
   (suite "The exported names that are documented nowhere"
          (test "the gaps are named"
@@ -163,4 +176,5 @@ run on rather than a mock of one. |#
                file-path-suite
                group-api-objects-suite
                definition-source-suite
+               module-defined-names-suite
                undocumented-symbols-suite))

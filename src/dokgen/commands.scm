@@ -109,6 +109,50 @@ graph LR
     (map (lambda (file) (data:file-path->module-name file parent))
          (second tree))))
 
+(define (chapter-names module-names)
+  "Return the names the chapter documents, each with the modules that export it.
+
+  @strong{module-names} (list of lists of symbols):
+    The modules the chapter has a section for.
+
+  @strong{Return value} (list):
+    An alist of the exported names, in the order the modules are read, so
+    that a docstring's mention of one can become a reference to its
+    definition.  A name two modules export is in the table with both."
+  (fold (lambda (module-name table)
+          (fold (lambda (symbol table)
+                  (let [(entry (assq symbol table))]
+                    (if entry
+                        (begin (set-cdr! entry (append (cdr entry)
+                                                       (list module-name)))
+                               table)
+                        (cons (list symbol module-name) table))))
+                table
+                (data:api-symbols (resolve-interface module-name))))
+        '()
+        module-names))
+
+(define (report-mentions report)
+  "Print the mentions that could not become a reference.
+
+  @strong{report} (list):
+    The mentions a run of @code{api} gathered, each as the kind that
+    stopped it, the module it is written in and the name it spells."
+  (for-each
+   (lambda (entry)
+     (let [(kind (first entry))
+           (module-name (second entry))
+           (symbol (third entry))]
+       (format #true "mention: ~a ~a ~a~%"
+               module-name symbol
+               (case kind
+                 [(unexported) "is defined here but not exported"]
+                 [(ambiguous)
+                  (format #false "is exported by ~{~a~^ and ~}"
+                          (fourth entry))]
+                 [else "could not be linked"]))))
+   (reverse report)))
+
 (define* (api sources
               #:optional (destination DEFAULT_DOC_PATH)
               (mermaid-command diagrams:DEFAULT_MERMAID_COMMAND)
@@ -158,7 +202,10 @@ graph LR
     The API documentation is saved to the @var{destination} directory,
     with an index of every module, section and name in
     @file{dokgen-index.json} beside it, so that a page of a split manual
-    can search the whole chapter rather than only itself."
+    can search the whole chapter rather than only itself.  A docstring's
+    @@code{} mention of a name the chapter documents is written as a
+    reference to its definition, and every mention that cannot become one
+    is reported as it is met."
   (let* [(module-names (module-names-of sources))
          (api-file-path (string-append destination
                                        file-name-separator-string
@@ -174,19 +221,24 @@ graph LR
                    (diagrams:*mermaid-command* mermaid-command)
                    (diagrams:*gnuplot-command* gnuplot-command)]
       ;; A section draws its diagrams as it is written, so it is written
-      ;; here, where the renderer the run was given is in place.
-      (let [(sections (map (lambda (module-name)
-                             (stexi:module-section module-name module-names))
-                           module-names))]
-        (save (stexi->texi (stexi:api-chapter module-names sections))
-            api-file-path)
-        ;; One index of the whole chapter, because a page of a split
-        ;; manual can only see its own headings.
-        (save (stexi:manual-index-json module-names
-                                       sections
-                                       (stexi:library-title module-names)
-                                       repository)
-              index-file-path))
+      ;; here, where the renderer the run was given is in place.  The names
+      ;; the chapter documents are known before any of it is written, and
+      ;; the mentions it cannot place are gathered as it is.
+      (parameterize ((stexi:*chapter-names* (chapter-names module-names))
+                     (stexi:*mention-report* '()))
+        (let [(sections (map (lambda (module-name)
+                               (stexi:module-section module-name module-names))
+                             module-names))]
+          (save (stexi->texi (stexi:api-chapter module-names sections))
+              api-file-path)
+          ;; One index of the whole chapter, because a page of a split
+          ;; manual can only see its own headings.
+          (save (stexi:manual-index-json module-names
+                                         sections
+                                         (stexi:library-title module-names)
+                                         repository)
+                index-file-path))
+        (report-mentions (stexi:*mention-report*)))
       ;; The chapter is readable as it is; these two make it pleasant to
       ;; read in a browser, beside the Texinfo a manual can copy.
       (assets:write-assets! destination))

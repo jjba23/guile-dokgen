@@ -24,8 +24,12 @@ of the Texinfo documentation of a given software project. |#
   #:use-module (srfi srfi-13)
   #:use-module (texinfo)
   #:use-module (texinfo reflection)
-  #:export (api-binding
+  #:export (*chapter-names*
+            *documenting-module*
+            *mention-report*
+            api-binding
             api-chapter
+            docstring->stexi
             library-title
             manual-index
             manual-index-json
@@ -39,6 +43,93 @@ of the Texinfo documentation of a given software project. |#
 
 
 ;;; HELPERS
+
+;; The names the chapter documents, each with the modules that export it, so
+;; that a docstring can point at one.  A name no module exports is not in the
+;; table, and a name two modules export is in it twice, because prose is not
+;; the place to guess between them.
+(define *chapter-names* (make-parameter '()))
+
+;; The module whose docstring is being read, so that a mention of a name it
+;; keeps to itself can be told apart from code that is no name at all.
+(define *documenting-module* (make-parameter #false))
+
+;; The mentions that could not become a reference, gathered as the chapter is
+;; written and reported when it is done.
+(define *mention-report* (make-parameter '()))
+
+(define (record-mention! kind module-name symbol . rest)
+  "Remember that SYMBOL, in the prose of MODULE-NAME, could not be linked.
+
+  @strong{kind} (symbol):
+    @code{unexported} when the module defines it but does not export it,
+    @code{ambiguous} when more than one module of the chapter exports it.
+
+  @strong{module-name} (list of symbols):
+    The module whose documentation the mention is written in.
+
+  @strong{symbol} (symbol):
+    The name the mention spells.
+
+  @strong{rest} (list):
+    The modules that export it, when more than one does."
+  (*mention-report* (cons (append (list kind module-name symbol) rest)
+                          (*mention-report*))))
+
+(define (name-shaped? text)
+  "Return @code{#true} when TEXT could be the name of a binding.
+
+  @strong{text} (string):
+    The content of an @@code{} mention.  A name is one word of the
+    characters a Scheme identifier holds, so @@code{#true} and
+    @@code{maak docs} are not names and are left as they are."
+  (and (< 0 (string-length text))
+       (string-match "^[a-zA-Z_+*/<>=?!][a-zA-Z0-9_+*/<>=?!.:-]*$" text)
+       #true))
+
+(define (mention-modules symbol)
+  "Return the modules of the chapter that export SYMBOL, if any."
+  (let [(entry (assq symbol (*chapter-names*)))]
+    (and entry (cdr entry))))
+
+(define (linked-mention modules symbol text)
+  "Return TEXT as a reference to the definition of SYMBOL in MODULES."
+  `(ref (% (node ,(binding-id (car modules) symbol))
+           (name ,text))))
+
+(define (mention-stexi text)
+  "Return an @@code{} mention of TEXT as the node that means the most.
+
+  A mention of a name the chapter documents becomes a reference to its
+  definition, a mention of a name two modules export is left as code and
+  reported, and a mention of a name the module keeps to itself is reported
+  as a promise the chapter cannot keep.  Anything else is code, and
+  silent."
+  (let* [(module-name (*documenting-module*))
+         (symbol (and (name-shaped? text) (string->symbol text)))
+         (modules (and symbol (mention-modules symbol)))]
+    (cond
+     [modules
+      (cond
+       [(null? (cdr modules)) (linked-mention modules symbol text)]
+       [else
+        (record-mention! 'ambiguous module-name symbol modules)
+        (list 'code text)])]
+     [(and symbol module-name
+           (memq symbol (module-defined-names module-name)))
+      (record-mention! 'unexported module-name symbol)
+      (list 'code text)]
+     [else (list 'code text)])))
+
+(define (link-mentions node)
+  "Return NODE with every mention of a documented name made a reference."
+  (cond
+   [(not (pair? node)) node]
+   [(and (eq? (car node) 'code)
+         (= 2 (length node))
+         (string? (cadr node)))
+    (mention-stexi (cadr node))]
+   [else (map link-mentions node)]))
 
 (define (module-id module-name)
   "Return the name MODULE-NAME is known by in a node or an anchor.
@@ -164,15 +255,16 @@ of the Texinfo documentation of a given software project. |#
 
   @strong{Return value} (list of stexi):
     The nodes of the documentation, in the order they are written."
-  (append-map
-   (lambda (block)
-     (if (eq? (car block) 'diagram)
-         (diagram-stexi (second block) (third block) owner)
-         ;; NOTE: Append newline to avoid parsing error.  The error occurs
-         ;; when parsing verbatim commands.  See the reproducer in
-         ;; test/veritas/unit/stexi-spec.scm for more info.
-         (cdr (texi-fragment->stexi (string-append (cdr block) "\n")))))
-   (diagram-blocks (unindent docstring))))
+  (link-mentions
+   (append-map
+    (lambda (block)
+      (if (eq? (car block) 'diagram)
+          (diagram-stexi (second block) (third block) owner)
+          ;; NOTE: Append newline to avoid parsing error.  The error occurs
+          ;; when parsing verbatim commands.  See the reproducer in
+          ;; test/veritas/unit/stexi-spec.scm for more info.
+          (cdr (texi-fragment->stexi (string-append (cdr block) "\n")))))
+    (diagram-blocks (unindent docstring)))))
 
 
 ;;; TEMPLATES
@@ -255,31 +347,32 @@ of the Texinfo documentation of a given software project. |#
 
   @strong{Return value} (stexi):
     An stexi fragment that documents the @var{value}."
-  (let* [(name-string (symbol->string name))
-         (anchor-id (string-append (module-id module-name)
-                                   "_"
-                                   name-string))
-         (definition
-          (cond
-           [(macro? value) (macro name value)]
-           ;; NOTE: Parameter detection must come before procedure
-           ;; detection because parameters are ambiguous objects: they
-           ;; are both parameters and procedures, and we want to render
-           ;; them as the former.
-           [(parameter? value) (parameter name value)]
-           [(procedure? value) (procedure name value)]
-           [(record-type? value) (record-type name value)]
-           [(record? value) (record-variable name value)]
-           [else
-            (variable name value)]))]
+  (parameterize ((*documenting-module* module-name))
+    (let* [(name-string (symbol->string name))
+           (anchor-id (string-append (module-id module-name)
+                                     "_"
+                                     name-string))
+           (definition
+            (cond
+             [(macro? value) (macro name value)]
+             ;; NOTE: Parameter detection must come before procedure
+             ;; detection because parameters are ambiguous objects: they
+             ;; are both parameters and procedures, and we want to render
+             ;; them as the former.
+             [(parameter? value) (parameter name value)]
+             [(procedure? value) (procedure name value)]
+             [(record-type? value) (record-type name value)]
+             [(record? value) (record-variable name value)]
+             [else
+              (variable name value)]))]
 
-      `(*fragment*
-        (anchor (% (name ,anchor-id)))
-        ;; Texinfo wants an anchor on a line of its own.
-        "\n"
-        ;; The source goes inside the definition, where the page keeps it
-        ;; with the docstring rather than after the card.
-        ,(append definition (source-stexi name module-name)))))
+        `(*fragment*
+          (anchor (% (name ,anchor-id)))
+          ;; Texinfo wants an anchor on a line of its own.
+          "\n"
+          ;; The source goes inside the definition, where the page keeps it
+          ;; with the docstring rather than after the card.
+          ,(append definition (source-stexi name module-name))))))
 
 
 (define (definition-node? node)
@@ -894,7 +987,8 @@ the other side of the manual a keystroke away. |#
                    (match:substring block-commentary 1)
                    commentary))]
 
-    `(*fragment* ,@(docstring->stexi text (module-id module-name)))))
+    (parameterize ((*documenting-module* module-name))
+      `(*fragment* ,@(docstring->stexi text (module-id module-name))))))
 
 
 (define (module-documentation module-api grouped-api-objects)

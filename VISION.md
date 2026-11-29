@@ -125,45 +125,38 @@ These are the changes to the HTML and to the reference chapters that would
 add the most, in the order of what they are worth rather than what they cost.
 The whole-manual search with its `/` key, the trail and the module pager, the
 source caption with its repository link, the diagram that follows the theme,
-and the coverage a module page and the statistics chapter now report are
-built and have come off the list; what is left is unbuilt.
+the coverage a module page and the statistics chapter now report, and the
+references a docstring's mentions become are built and have come off the list;
+what is left is unbuilt.
 
-1. **Prose that points at definitions.** A docstring that says `@code{fold}`
-   is text; only the Overview row is a link. Turning `@code{name}` mentions
-   that name an exported symbol of the chapter into references makes the
-   reading itself navigation, and the same pass can report a mention that
-   matches nothing, which today is a promise the tool cannot see. The rule to
-   keep: link only when the name is unambiguous in the chapter, and leave it
-   alone otherwise. Why: docstrings are where a reader spends the time, and
-   this is the content-level version of the dependency graphs.
-2. **References checked when the chapter is built.** A `@ref` to a node that
+1. **References checked when the chapter is built.** A `@ref` to a node that
    no longer exists, or an Overview link whose anchor moved, is knowable at
    generation time. Extending `dokgen check` and `maak docs` to fail on a
    dangling reference needs the policy the in-scope note above asks for. Why:
    this is the vision's first promise, and the graphs, the link lists and the
    map each added a new way to point at a section that might not be there.
-3. **A map grouped by namespace.** The library map is one flat row of nodes;
+2. **A map grouped by namespace.** The library map is one flat row of nodes;
    at forty modules that is a hairball even scrolled. Drawing
    `(sift checkers base)` inside a `checkers` subgraph is a small change to
    the source the map generates and turns it into a shape a reader can hold.
    Why: the map's value falls as it gets flatter, and the libraries that need
    it most are the ones that use namespaces.
-4. **A permalink for a definition.** A second button beside "copy signature"
+3. **A permalink for a definition.** A second button beside "copy signature"
    that copies the page's address with the definition's anchor. Why: anchors
    are already stable and built from the module and the name; what is missing
    is the gesture that puts a definition in an issue, a chat or a commit
    message.
-5. **Diagrams a screen reader can describe.** Mermaid accepts `accTitle` and
+4. **Diagrams a screen reader can describe.** Mermaid accepts `accTitle` and
    `accDescr`; a generated graph can carry "What (dokgen data) draws on:
    exceptions, commands and templates stexi", and the map a sentence about its
    size. A diagram that is only a picture is silent to a screen reader. Why:
    accessibility, and the description is free because the graph already knows
    what it draws.
-6. **Zoom for the map.** Sideways scrolling keeps a wide map legible but not
+5. **Zoom for the map.** Sideways scrolling keeps a wide map legible but not
    overviewable. A fit and actual size toggle, or a click to enlarge, gives
    both readings. Why: the map is the one element designed to be wider than
    the page.
-7. **Statistics that answer what the map raises.** Which module the most
+6. **Statistics that answer what the map raises.** Which module the most
    others draw on, which is largest by lines, how much of each module's API
    is documented. Why: the statistics chapter is the page a maintainer opens
    first, and coupling is the natural companion to a map that shows it.

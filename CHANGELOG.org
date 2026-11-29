@@ -6,6 +6,19 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.23.0 — 2026-11-29
+
+** Added
+
+- A docstring's ~@code{name}~ mention becomes a cross-reference to the
+  definition when the chapter documents that name, so a reader can open a
+  name where prose meets it.  The link keeps the name as its text, so Info
+  and print read the same as before.
+- ~dokgen api~ reports the mentions it cannot place: a name two modules
+  export (left as code, because prose does not guess) and a name the
+  module defines without exporting it.  For example:
+  ~mention: (dokgen cli) sources is defined here but not exported~.
+
 * 0.22.0 — 2026-11-29
 
 ** Added

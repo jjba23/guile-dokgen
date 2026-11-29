@@ -24,6 +24,7 @@ shell script from test/ instead of installing mermaid-cli or gnuplot. |#
 (define LIBRARY "test/examplelib")
 (define CLEAN_LIBRARY "test/cleanlib")
 (define PLOT_LIBRARY "test/plotlib")
+(define PROSE_LIBRARY "test/proselib")
 
 (define FAKE_MERMAID "sh test/fake-mermaid %i %o")
 (define FAKE_GNUPLOT "sh test/fake-gnuplot %i %o")
@@ -88,6 +89,22 @@ returned."
                (let ((where (chapter-into "written")))
                  (assert-true (file-exists?
                                (format #f "~a/index.texi" where)))))
+         (test "a docstring mention of a name the chapter documents is a reference"
+               (assert-contains
+                #:expect (chapter-of (chapter-into "prose-references"
+                                                   #:library PROSE_LIBRARY))
+                #:got "@ref{proselib_prose_helper,helper}"
+                #:name "the mention points at the definition"))
+         (test "a mention of a name the module keeps private is reported"
+               (assert-contains
+                #:expect (with-output-to-string
+                           (lambda ()
+                             (api (list PROSE_LIBRARY)
+                                  (format #f "~a/prose-report" TEST_ROOT)
+                                  "" "")))
+                #:got (string-append
+                       "mention: (proselib prose) private-helper is defined")
+                #:name "the report says where the name is not"))
          (test "the module has a node of its own, so a reader can find it"
                (assert-contains #:expect (chapter-of (chapter-into "named"))
                                 #:got "@node examplelib_diagrammed"))

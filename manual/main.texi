@@ -8,7 +8,7 @@
 
 
 @c HEADER
-@set VERSION 0.22.0
+@set VERSION 0.23.0
 @settitle Guile Dokgen
 @documentlanguage en
 @documentencoding UTF-8
@@ -289,6 +289,21 @@ name and the name of the object: the procedure @code{call} of the module
 @code{(dokgen cli)} is @code{dokgen_cli_call}. A chapter written by hand
 can therefore point at a definition with @code{@@ref@{dokgen_cli_call@}},
 and a name that is renamed breaks the reference rather than the prose.
+
+Those references are also made without being written.  A docstring that
+wraps a name in @samp{@@code@{fold@}} carries a link to the definition of
+@code{fold} when the chapter documents it, so a reader who meets a name
+in prose can open it instead of searching for it; the mention is written
+as @samp{@@ref@{dokgen_data_fold,fold@}}, with the name still shown, so
+the chapter reads the same as Info and in print.  A name two modules
+export stays code, because prose is no place to guess which one was meant,
+and a name a module defines without exporting it stays code too, since
+the chapter has no section to send the reader to.  @command{dokgen api}
+reports both when it writes the chapter, as @samp{mention: (dokgen cli)
+sources is defined here but not exported}, so a promise the chapter cannot
+keep is visible rather than silent.  A mention that is no name at all,
+such as @samp{@@code@{#true@}} or @samp{@@code@{maak docs@}}, is left alone
+and says nothing.
 
 The section of a module opens with how many names it documents and of
 which kinds.  When the module exports a procedure or a macro with no
@@ -707,6 +722,14 @@ provided, @var{DEFAULT_DOC_PATH} is used. The chapter is
 @appendix Version History
 
 @table @dfn
+@item Version 0.23.0, November 29, 2026
+@itemize
+@item
+A docstring's @code{@@code@{name@}} mention of a name the chapter documents
+is written as a cross-reference to its definition, so prose is navigation.
+A mention of a name more than one module exports, or of a name a module
+keeps to itself, is left as code and reported when the chapter is built.
+@end itemize
 @item Version 0.22.0, November 29, 2026
 @itemize
 @item

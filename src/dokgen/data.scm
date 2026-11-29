@@ -32,6 +32,7 @@ formats. See, for example, the templates used to work with the
             get-file-paths
             definition-location
             group-api-objects
+            module-defined-names
             module-dependencies
             module-dependents
             record-field
@@ -228,6 +229,50 @@ formats. See, for example, the templates used to work with the
          (if (pair? defined)
              (eq? (car defined) name)
              (eq? defined name)))))
+
+;; What each module's file defines, asked for once per module: a chapter
+;; reads many docstrings, and every one of them may name something.
+(define defined-names-cache '())
+
+(define (module-defined-names module-name)
+  "Return every name the file of MODULE-NAME defines at the top level.
+
+  This is the module's own idea of what it holds, so it includes the names
+  it does not export, which is the distance between what a docstring can
+  mention and what a chapter can point at.
+
+  @strong{module-name} (list of symbols):
+    For example: @code{'(mylib amodule)}.
+
+  @strong{Return value} (list of symbols, or @code{#false}):
+    The names, in the order the file defines them, or @code{#false} when
+    no file holds the module."
+  (let [(cached (assoc module-name defined-names-cache))]
+    (if cached
+        (cdr cached)
+        (let* [(file (module-file module-name))
+               (names
+                (and file
+                     (let* [(text (call-with-input-file file get-string-all))
+                            (port (open-input-string text))]
+                       (let loop [(names '())]
+                         (let [(form (read port))]
+                           (cond
+                            [(eof-object? form) (reverse names)]
+                            [(and (pair? form)
+                                  (memq (car form) DEFINITION_FORMS)
+                                  (pair? (cdr form)))
+                             (let [(defined (cadr form))]
+                               (loop (cond
+                                      [(symbol? defined) (cons defined names)]
+                                      [(and (pair? defined)
+                                            (symbol? (car defined)))
+                                       (cons (car defined) names)]
+                                      [else names])))]
+                            [else (loop names)]))))))]
+          (set! defined-names-cache
+                (acons module-name names defined-names-cache))
+          names))))
 
 (define (count-newlines text)
   "Return how many newlines @var{text} holds."
