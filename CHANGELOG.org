@@ -6,6 +6,13 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.23.2 — 2026-11-29
+
+** Documentation
+
+- The README's badges wear ggg 2.3.0: every finish draws a subtler rim, and the
+  collection's own badges take the crystal glass.
+
 * 0.23.1 — 2026-11-29
 
 ** Fixed
