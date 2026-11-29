@@ -8,7 +8,7 @@
 
 
 @c HEADER
-@set VERSION 0.21.0
+@set VERSION 0.22.0
 @settitle Guile Dokgen
 @documentlanguage en
 @documentencoding UTF-8
@@ -291,8 +291,13 @@ can therefore point at a definition with @code{@@ref@{dokgen_cli_call@}},
 and a name that is renamed breaks the reference rather than the prose.
 
 The section of a module opens with how many names it documents and of
-which kinds, and with a graph of the modules it draws on and the modules
-that draw on it: a Mermaid diagram whose nodes are those modules, whose
+which kinds.  When the module exports a procedure or a macro with no
+documentation string, the section also says how many of its names have
+none and names them, as in @samp{2 of 3 names have no docstring:
+blank-docstring, undocumented}, so the gap sits where the reader meets the
+names rather than in a report from another command; a module that
+documents everything says nothing.  The section then draws a graph of the
+modules it draws on and the modules that draw on it: a Mermaid diagram whose nodes are those modules, whose
 solid arrows point from the module to what it imports, and whose dotted
 arrows come in from the modules that import it, so a reader sees both what
 to open next and what is built on what they are reading.  Only the modules
@@ -651,7 +656,10 @@ because a reader can reproduce it with a search.
 @item Documentation
 How many of the exported procedures and macros carry a documentation
 string, which is the number @command{dokgen check} fails a build over
-(@pxref{Checking}).
+(@pxref{Checking}).  Below that sentence is a table of every module: the
+names it exports, how many of them are documented and how many are
+missing, so the chapter says where the gaps are and not only how many
+there are.
 
 @item Authors and churn
 What the repository's history says: how many commits there are, when the
@@ -699,6 +707,17 @@ provided, @var{DEFAULT_DOC_PATH} is used. The chapter is
 @appendix Version History
 
 @table @dfn
+@item Version 0.22.0, November 29, 2026
+@itemize
+@item
+A module section names the names it does not document: @samp{2 of 3 names
+have no docstring: blank-docstring, undocumented}, counted against the
+procedures and macros the module exports, and left out when there is no
+gap.
+@item
+The statistics chapter tables the coverage of every module: the names it
+exports, how many carry a documentation string and how many are missing.
+@end itemize
 @item Version 0.21.0, November 29, 2026
 @itemize
 @item

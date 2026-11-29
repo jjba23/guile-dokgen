@@ -91,6 +91,8 @@ in the wrong place is a page a reader sees and a maintainer never does. |#
                           (decisions . 1) (bytes . 40))))
                (blank . 1) (comment . 2) (code . 4) (decisions . 1) (bytes . 50)))
     (coverage . (3 . 4))
+    (module-coverage . (((examplelib mixed) 1 3 (undocumented blank-docstring))
+                       ((examplelib diagrammed) 1 1 ())))
     (modules . 2)
     (git . ,history)))
 
@@ -796,7 +798,8 @@ into the @code{@@anchor} of the chapter."
          (test "a tree with no history reports its size and nothing invented"
                (let ((nodes (stats-chapter (example-statistics #false))))
                  (assert-equal
-                  #:expect '("Size" "The largest files" "Documentation")
+                  #:expect '("Size" "The largest files" "Documentation"
+                             "Which modules are documented")
                   #:got (chapter-sections nodes))
                  (assert-true
                   (holds? (any (lambda (node)
@@ -812,6 +815,7 @@ into the @code{@@anchor} of the chapter."
                                             (example-history)))))
                  (assert-equal
                   #:expect '("Size" "The largest files" "Documentation"
+                             "Which modules are documented"
                              "Authors" "The files that change most")
                   #:got (chapter-sections nodes))
                  (assert-true
@@ -822,7 +826,30 @@ into the @code{@@anchor} of the chapter."
                                       (string-contains (second node)
                                                        "3 of the 4 exported")))
                                nodes))
-                  #:name "the documented names are counted against the exported ones")))))
+                  #:name "the documented names are counted against the exported ones")))
+         (test "the chapter says which modules are documented"
+               (let ((nodes (stats-chapter (example-statistics #false))))
+                 (assert-true (any-text? nodes "(examplelib mixed)")
+                              #:name "every module is a row of the table")
+                 (assert-true (any-text? nodes "missing")
+                              #:name "the table counts what is missing")
+                 (assert-true (any-text? nodes "(examplelib diagrammed)")
+                              #:name "a module with no gap is a row too")))))
+
+(define documentation-coverage-suite
+  (suite "What a module leaves undocumented"
+         (test "a module names the names it does not document"
+               (let [(nodes (module-section '(examplelib mixed)))]
+                 (assert-true (any-text? nodes "2 of 3 names have no docstring")
+                              #:name "the gap is counted against the module")
+                 (assert-true (any-text? nodes "undocumented")
+                              #:name "one gap is named")
+                 (assert-true (any-text? nodes "blank-docstring")
+                              #:name "and so is the other")))
+         (test "a module that documents every name says nothing"
+               (assert-false (any-text? (module-section '(examplelib diagrammed))
+                                        "have no docstring")
+                             #:name "no gap means no line"))))
 
 (define (spec)
   (veritas-run api-binding-suite
@@ -835,4 +862,5 @@ into the @code{@@anchor} of the chapter."
                api-chapter-suite
                counted-kinds-suite
                procedure-parameters-suite
-               stats-chapter-suite))
+               stats-chapter-suite
+               documentation-coverage-suite))

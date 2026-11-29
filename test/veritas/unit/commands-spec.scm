@@ -172,7 +172,22 @@ returned."
                                 #:got "lines of code"))
          (test "how much of the API is documented is reported"
                (assert-contains #:expect (stats-of (stats-into "coverage"))
-                                #:got "2 of the 4 exported"))))
+                                #:got "2 of the 4 exported"))
+         (test "every module is a row of the coverage table"
+               (let ((chapter (stats-of (stats-into "table"))))
+                 (assert-contains #:expect chapter
+                                 #:got "@section Which modules are documented"
+                                 #:name "the table has a section")
+                 (assert-contains #:expect chapter
+                                 #:got "(examplelib mixed)"
+                                 #:name "a module with gaps is a row")
+                 (assert-contains #:expect chapter
+                                 #:got "(examplelib diagrammed)"
+                                 #:name "so is a module without them")))
+         (test "the page counts the same gap the table does"
+               (assert-contains #:expect (chapter-of (chapter-into "gaps"))
+                                #:got "2 of 3 names have no docstring: "
+                                #:name "the module section names the gap"))))
 
 (define (forget-destinations . _context)
   "Remove every destination this run wrote.

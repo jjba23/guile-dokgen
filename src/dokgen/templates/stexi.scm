@@ -897,6 +897,41 @@ the other side of the manual a keystroke away. |#
     `(*fragment* ,@(docstring->stexi text (module-id module-name)))))
 
 
+(define (module-documentation module-api grouped-api-objects)
+  "Return the paragraph that names a module's undocumented exports.
+
+  @strong{module-api} (interface):
+    The module's public interface, as @code{resolve-interface} returns it.
+
+  @strong{grouped-api-objects} (alist):
+    What @code{group-api-objects} returned for the same interface.
+
+  @strong{Return value} (stexi or @code{#false}):
+    A paragraph naming the procedures and macros the module exports
+    without a documentation string, counted against every name that could
+    carry one, so a reader sees the gap where it is rather than in a
+    report from another command.  @code{#false} when there is no gap: a
+    module that documents everything says nothing."
+  (let* [(gaps (undocumented-symbols module-api))
+         (names (+ (length (or (assoc-ref grouped-api-objects
+                                          "procedures")
+                               '()))
+                   (length (or (assoc-ref grouped-api-objects "macros")
+                               '()))))]
+    (and (pair? gaps)
+         `(para ,(format #f "~a of ~a names ~a no docstring: "
+                         (length gaps)
+                         names
+                         (if (= 1 (length gaps)) "has" "have"))
+                ,@(let loop [(rest gaps)]
+                    (if (null? rest)
+                        '()
+                        (append (list `(code ,(symbol->string (car rest))))
+                                (if (null? (cdr rest))
+                                    '()
+                                    (cons ", " (loop (cdr rest)))))))
+                "."))))
+
 (define* (module-section module-name #:optional (documented (list module-name)))
   "Return the module documentation as an stexi section.
 
@@ -921,6 +956,8 @@ the other side of the manual a keystroke away. |#
       (node (% (name ,node-name)))
       (section ,(format #f "~a" module-name))
       ,@(if counts (list `(para ,counts)) '())
+      ,@(let [(coverage (module-documentation module-api grouped-api-objects))]
+          (if coverage (list coverage) '()))
       ,(module-description module-name)
       ,@(module-dependency-stexi module-name documented)
       ,(module-overview grouped-api-objects module-name)
@@ -1255,6 +1292,29 @@ the other side of the manual a keystroke away. |#
      ("bytes" ,(number->string (assoc-ref totals 'bytes)))
      ("decision points" ,(number->string (assoc-ref totals 'decisions))))))
 
+(define (coverage-table rows)
+  "Return the documentation coverage of every module as lines of a table.
+
+  @strong{rows} (list of lists):
+    One row per module: its name, the names it documents, the names it
+    exports, and the ones left without documentation.
+
+  @strong{Return value} (string):
+    A table whose columns line up, headed so that a reader knows what the
+    numbers count."
+  (padded-rows
+   (cons '("module" "names" "documented" "missing")
+         (map (lambda (row)
+                (let* [(name (first row))
+                       (documented (second row))
+                       (exported (third row))
+                       (gaps (fourth row))]
+                  (list (format #f "~a" name)
+                        (number->string exported)
+                        (number->string documented)
+                        (number->string (length gaps)))))
+              rows))))
+
 (define (stats-chapter statistics)
   "Return the statistics of a project as an stexi chapter.
 
@@ -1273,6 +1333,7 @@ the other side of the manual a keystroke away. |#
          (documented (car coverage))
          (exported (cdr coverage))
          (modules (assoc-ref statistics 'modules))
+         (module-coverage (or (assoc-ref statistics 'module-coverage) '()))
          (git (assoc-ref statistics 'git))
          (churn (and git (assoc-ref git 'files)))
          (percentage
@@ -1304,6 +1365,14 @@ and the decision points that sit beside it.")
                  (format #f "~a of the ~a exported procedures and macros have a documentation string (~a%)."
                          documented exported (inexact->exact (round percentage)))
                  "The tree exports no procedure or macro, so there is nothing to document."))
+
+      ,@(if (pair? module-coverage)
+            `((section "Which modules are documented")
+              (para "The procedures and macros every module exports, and how
+many of them carry a documentation string.  A name left over is a gap
+" (command "dokgen check") " reports.")
+              (example ,(coverage-table module-coverage)))
+            '())
 
       ,@(if (and git (pair? churn))
             `((section "Authors")

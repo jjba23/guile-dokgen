@@ -294,6 +294,26 @@ graph LR
         '(0 . 0)
         module-names))
 
+(define (module-coverage module-names)
+  "Return what each of MODULE-NAMES documents, one row per module.
+
+  @strong{module-names} (list of lists of symbols):
+    The modules to inspect, in the order a reader meets them.
+
+  @strong{Return value} (list of lists):
+    One row per module: its name, how many of its procedures and macros
+    carry a documentation string, how many it exports, and the names left
+    without one.  The counts are the ones @code{undocumented-symbols}
+    reports, so the table and @code{dokgen check} cannot disagree."
+  (map (lambda (module-name)
+         (let* [(interface (resolve-interface module-name))
+                (groups (data:group-api-objects interface))
+                (exported (+ (length (or (assoc-ref groups "procedures") '()))
+                             (length (or (assoc-ref groups "macros") '()))))
+                (gaps (data:undocumented-symbols interface))]
+           (list module-name (- exported (length gaps)) exported gaps)))
+       module-names))
+
 (define* (stats sources #:optional (destination DEFAULT_DOC_PATH))
   "Measure the tree SOURCES hold and write its statistics chapter.
 
@@ -326,6 +346,7 @@ graph LR
          (history (measured-history (stats:git-stats parent) measured))
          (statistics `((totals . ,totals)
                        (coverage . ,coverage)
+                       (module-coverage . ,(module-coverage module-names))
                        (modules . ,(length module-names))
                        (git . ,history)))
          (path (string-append destination

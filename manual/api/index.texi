@@ -3939,7 +3939,7 @@ This is a record of the type @code{<configuration>}, with 18 fields:
    (synopsis "Generate API documentation.")
    (description
     "This is the command-line interface of Guile Dokgen, a software to generate API documentation for GNU Guile Scheme projects.")
-   (version "0.21.0")
+   (version "0.22.0")
    (license expat)
    (author "Josep Bigorra")
 
@@ -4308,6 +4308,7 @@ directory, and the numbers a reader of a terminal wants are printed.
          (history (measured-history (stats:git-stats parent) measured))
          (statistics `((totals . ,totals)
                        (coverage . ,coverage)
+                       (module-coverage . ,(module-coverage module-names))
                        (modules . ,(length module-names))
                        (git . ,history)))
          (path (string-append destination
@@ -4331,7 +4332,7 @@ directory, and the numbers a reader of a terminal wants are printed.
     (format #true "Statistics saved to ~a~%" destination)))
 @end example
 
-Source: src/dokgen/commands.scm:297
+Source: src/dokgen/commands.scm:317
 
 @end deffn
 
@@ -6637,6 +6638,8 @@ exports and their definitions.
       (node (% (name ,node-name)))
       (section ,(format #f "~a" module-name))
       ,@@(if counts (list `(para ,counts)) '())
+      ,@@(let [(coverage (module-documentation module-api grouped-api-objects))]
+          (if coverage (list coverage) '()))
       ,(module-description module-name)
       ,@@(module-dependency-stexi module-name documented)
       ,(module-overview grouped-api-objects module-name)
@@ -6649,7 +6652,7 @@ exports and their definitions.
          grouped-api-objects))))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:900
+Source: src/dokgen/templates/stexi.scm:935
 
 @end deffn
 
@@ -6714,7 +6717,7 @@ Default values for optional and keyword parameters are not included.
      " ")))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:1032
+Source: src/dokgen/templates/stexi.scm:1069
 
 @end deffn
 
@@ -6757,6 +6760,7 @@ what churns.
          (documented (car coverage))
          (exported (cdr coverage))
          (modules (assoc-ref statistics 'modules))
+         (module-coverage (or (assoc-ref statistics 'module-coverage) '()))
          (git (assoc-ref statistics 'git))
          (churn (and git (assoc-ref git 'files)))
          (percentage
@@ -6789,6 +6793,14 @@ and the decision points that sit beside it.")
                          documented exported (inexact->exact (round percentage)))
                  "The tree exports no procedure or macro, so there is nothing to document."))
 
+      ,@@(if (pair? module-coverage)
+            `((section "Which modules are documented")
+              (para "The procedures and macros every module exports, and how
+many of them carry a documentation string.  A name left over is a gap
+" (command "dokgen check") " reports.")
+              (example ,(coverage-table module-coverage)))
+            '())
+
       ,@@(if (and git (pair? churn))
             `((section "Authors")
               (para "The people the repository's history names, with the
@@ -6813,7 +6825,7 @@ it grades nothing: a file with many of them is a file that branches
 often."))))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:1258
+Source: src/dokgen/templates/stexi.scm:1318
 
 @end deffn
 
