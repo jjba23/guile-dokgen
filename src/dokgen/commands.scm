@@ -224,21 +224,28 @@ graph LR
       ;; here, where the renderer the run was given is in place.  The names
       ;; the chapter documents are known before any of it is written, and
       ;; the mentions it cannot place are gathered as it is.
-      (parameterize ((stexi:*chapter-names* (chapter-names module-names))
-                     (stexi:*mention-report* '()))
-        (let [(sections (map (lambda (module-name)
-                               (stexi:module-section module-name module-names))
-                             module-names))]
-          (save (stexi->texi (stexi:api-chapter module-names sections))
-              api-file-path)
-          ;; One index of the whole chapter, because a page of a split
-          ;; manual can only see its own headings.
-          (save (stexi:manual-index-json module-names
-                                         sections
-                                         (stexi:library-title module-names)
-                                         repository)
-                index-file-path))
-        (report-mentions (stexi:*mention-report*)))
+      (stexi:with-chapter-names
+       (chapter-names module-names)
+       (lambda ()
+         (let [(result
+                (stexi:with-mention-report
+                 (lambda ()
+                   (let [(sections (map (lambda (module-name)
+                                          (stexi:module-section module-name
+                                                                module-names))
+                                        module-names))]
+                     (save (stexi->texi (stexi:api-chapter module-names sections))
+                         api-file-path)
+                     ;; One index of the whole chapter, because a page of a
+                     ;; split manual can only see its own headings.
+                     (save (stexi:manual-index-json
+                            module-names
+                            sections
+                            (stexi:library-title module-names)
+                            repository)
+                           index-file-path))
+                   #true)))]
+           (report-mentions (second result)))))
       ;; The chapter is readable as it is; these two make it pleasant to
       ;; read in a browser, beside the Texinfo a manual can copy.
       (assets:write-assets! destination))

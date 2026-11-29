@@ -6,6 +6,14 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.23.1 — 2026-11-29
+
+** Fixed
+
+- The state a chapter is built with is a parameter no longer exported, so
+  the chapter cannot document it and its live value.  ~maak docs~ writes
+  the same chapter on every run again, which ~maak docs-check~ needs.
+
 * 0.23.0 — 2026-11-29
 
 ** Added

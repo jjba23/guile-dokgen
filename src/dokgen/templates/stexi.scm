@@ -24,10 +24,7 @@ of the Texinfo documentation of a given software project. |#
   #:use-module (srfi srfi-13)
   #:use-module (texinfo)
   #:use-module (texinfo reflection)
-  #:export (*chapter-names*
-            *documenting-module*
-            *mention-report*
-            api-binding
+  #:export (api-binding
             api-chapter
             docstring->stexi
             library-title
@@ -39,7 +36,10 @@ of the Texinfo documentation of a given software project. |#
             module-overview
             module-section
             procedure-parameters
-            stats-chapter))
+            stats-chapter
+            with-chapter-names
+            with-documenting-module
+            with-mention-report))
 
 
 ;;; HELPERS
@@ -57,6 +57,54 @@ of the Texinfo documentation of a given software project. |#
 ;; The mentions that could not become a reference, gathered as the chapter is
 ;; written and reported when it is done.
 (define *mention-report* (make-parameter '()))
+
+(define (with-chapter-names names thunk)
+  "Call THUNK with NAMES as the names the chapter documents.
+
+  A docstring written inside THUNK turns a mention of one of them into a
+  reference to its definition.
+
+  @strong{names} (list):
+    An alist of the exported names, each with the modules that export it,
+    as @code{(name module ...)}, so that a name two modules export is in
+    the table twice rather than resolved by a guess.
+
+  @strong{thunk} (procedure):
+    What writes the chapter.
+
+  @strong{Return value} (anything):
+    What THUNK returns."
+  (parameterize ((*chapter-names* names))
+    (thunk)))
+
+(define (with-documenting-module module-name thunk)
+  "Call THUNK with MODULE-NAME as the module whose prose is being written.
+
+  The module is what tells a mention of a name it keeps to itself from
+  code that is no name at all, so that only the first is reported.
+
+  @strong{module-name} (list of symbols):
+    For example: @code{'(mylib amodule)}.
+
+  @strong{thunk} (procedure):
+    What writes the module's prose.
+
+  @strong{Return value} (anything):
+    What THUNK returns."
+  (parameterize ((*documenting-module* module-name))
+    (thunk)))
+
+(define (with-mention-report thunk)
+  "Call THUNK and return what it returned with the mentions it could not link.
+
+  @strong{thunk} (procedure):
+    What writes the chapter.
+
+  @strong{Return value} (list):
+    What THUNK returned, and the mentions it gathered, each as the kind
+    that stopped it, the module it is written in and the name it spells."
+  (parameterize ((*mention-report* '()))
+    (list (thunk) (*mention-report*))))
 
 (define (record-mention! kind module-name symbol . rest)
   "Remember that SYMBOL, in the prose of MODULE-NAME, could not be linked.
@@ -347,32 +395,34 @@ of the Texinfo documentation of a given software project. |#
 
   @strong{Return value} (stexi):
     An stexi fragment that documents the @var{value}."
-  (parameterize ((*documenting-module* module-name))
-    (let* [(name-string (symbol->string name))
-           (anchor-id (string-append (module-id module-name)
-                                     "_"
-                                     name-string))
-           (definition
-            (cond
-             [(macro? value) (macro name value)]
-             ;; NOTE: Parameter detection must come before procedure
-             ;; detection because parameters are ambiguous objects: they
-             ;; are both parameters and procedures, and we want to render
-             ;; them as the former.
-             [(parameter? value) (parameter name value)]
-             [(procedure? value) (procedure name value)]
-             [(record-type? value) (record-type name value)]
-             [(record? value) (record-variable name value)]
-             [else
-              (variable name value)]))]
+  (with-documenting-module
+   module-name
+   (lambda ()
+     (let* [(name-string (symbol->string name))
+            (anchor-id (string-append (module-id module-name)
+                                      "_"
+                                      name-string))
+            (definition
+             (cond
+              [(macro? value) (macro name value)]
+              ;; NOTE: Parameter detection must come before procedure
+              ;; detection because parameters are ambiguous objects: they
+              ;; are both parameters and procedures, and we want to render
+              ;; them as the former.
+              [(parameter? value) (parameter name value)]
+              [(procedure? value) (procedure name value)]
+              [(record-type? value) (record-type name value)]
+              [(record? value) (record-variable name value)]
+              [else
+               (variable name value)]))]
 
-        `(*fragment*
-          (anchor (% (name ,anchor-id)))
-          ;; Texinfo wants an anchor on a line of its own.
-          "\n"
-          ;; The source goes inside the definition, where the page keeps it
-          ;; with the docstring rather than after the card.
-          ,(append definition (source-stexi name module-name))))))
+       `(*fragment*
+         (anchor (% (name ,anchor-id)))
+         ;; Texinfo wants an anchor on a line of its own.
+         "\n"
+         ;; The source goes inside the definition, where the page keeps it
+         ;; with the docstring rather than after the card.
+         ,(append definition (source-stexi name module-name)))))))
 
 
 (define (definition-node? node)
@@ -987,8 +1037,9 @@ the other side of the manual a keystroke away. |#
                    (match:substring block-commentary 1)
                    commentary))]
 
-    (parameterize ((*documenting-module* module-name))
-      `(*fragment* ,@(docstring->stexi text (module-id module-name))))))
+    (with-documenting-module
+     module-name
+     (lambda () `(*fragment* ,@(docstring->stexi text (module-id module-name)))))))
 
 
 (define (module-documentation module-api grouped-api-objects)

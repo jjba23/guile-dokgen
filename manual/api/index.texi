@@ -5,8 +5,8 @@
 @node API
 @chapter Dokgen API
 The API reference for @code{dokgen}: 10 modules and 62 exported names,
-generated from the source and the docstrings in it.  They are 48
-procedures, 6 parameters, 1 record type and 7 variables.  Every module
+generated from the source and the docstrings in it.  They are 51
+procedures, 3 parameters, 1 record type and 7 variables.  Every module
 has a section of its own and every name links to its definition; the
 index filters all of them.
 
@@ -3940,7 +3940,7 @@ This is a record of the type @code{<configuration>}, with 18 fields:
    (synopsis "Generate API documentation.")
    (description
     "This is the command-line interface of Guile Dokgen, a software to generate API documentation for GNU Guile Scheme projects.")
-   (version "0.23.0")
+   (version "0.23.1")
    (license expat)
    (author "Josep Bigorra")
 
@@ -4190,21 +4190,28 @@ reported as it is met.
       ;; here, where the renderer the run was given is in place.  The names
       ;; the chapter documents are known before any of it is written, and
       ;; the mentions it cannot place are gathered as it is.
-      (parameterize ((stexi:*chapter-names* (chapter-names module-names))
-                     (stexi:*mention-report* '()))
-        (let [(sections (map (lambda (module-name)
-                               (stexi:module-section module-name module-names))
-                             module-names))]
-          (save (stexi->texi (stexi:api-chapter module-names sections))
-              api-file-path)
-          ;; One index of the whole chapter, because a page of a split
-          ;; manual can only see its own headings.
-          (save (stexi:manual-index-json module-names
-                                         sections
-                                         (stexi:library-title module-names)
-                                         repository)
-                index-file-path))
-        (report-mentions (stexi:*mention-report*)))
+      (stexi:with-chapter-names
+       (chapter-names module-names)
+       (lambda ()
+         (let [(result
+                (stexi:with-mention-report
+                 (lambda ()
+                   (let [(sections (map (lambda (module-name)
+                                          (stexi:module-section module-name
+                                                                module-names))
+                                        module-names))]
+                     (save (stexi->texi (stexi:api-chapter module-names sections))
+                         api-file-path)
+                     ;; One index of the whole chapter, because a page of a
+                     ;; split manual can only see its own headings.
+                     (save (stexi:manual-index-json
+                            module-names
+                            sections
+                            (stexi:library-title module-names)
+                            repository)
+                           index-file-path))
+                   #true)))]
+           (report-mentions (second result)))))
       ;; The chapter is readable as it is; these two make it pleasant to
       ;; read in a browser, beside the Texinfo a manual can copy.
       (assets:write-assets! destination))
@@ -4264,7 +4271,7 @@ the caller decides what an undocumented name means for the exit status.
     gap))
 @end example
 
-Source: src/dokgen/commands.scm:248
+Source: src/dokgen/commands.scm:255
 
 @end deffn
 
@@ -4346,7 +4353,7 @@ directory, and the numbers a reader of a terminal wants are printed.
     (format #true "Statistics saved to ~a~%" destination)))
 @end example
 
-Source: src/dokgen/commands.scm:369
+Source: src/dokgen/commands.scm:376
 
 @end deffn
 
@@ -6052,7 +6059,7 @@ Source: src/dokgen/stats.scm:240
 
 @node dokgen_templates_stexi
 @section (dokgen templates stexi)
-This section documents 16 names: 3 parameters and 13 procedures.
+This section documents 16 names: 16 procedures.
 
 
 @c %start of fragment
@@ -6093,18 +6100,6 @@ Drawn on by: @ref{dokgen_commands,(dokgen commands)}.
 
 @subsection Overview
 @itemize 
-@item
-@ref{dokgen_templates_stexi_*chapter-names*,*chapter-names*} — A parameter object.
-
-
-@item
-@ref{dokgen_templates_stexi_*documenting-module*,*documenting-module*} — A parameter object.
-
-
-@item
-@ref{dokgen_templates_stexi_*mention-report*,*mention-report*} — A parameter object.
-
-
 @item
 @ref{dokgen_templates_stexi_api-binding,api-binding} — Return the API binding name-value as an stexi fragment.
 
@@ -6157,80 +6152,21 @@ Drawn on by: @ref{dokgen_commands,(dokgen commands)}.
 @ref{dokgen_templates_stexi_stats-chapter,stats-chapter} — Return the statistics of a project as an stexi chapter.
 
 
+@item
+@ref{dokgen_templates_stexi_with-chapter-names,with-chapter-names} — Call THUNK with NAMES as the names the chapter documents.
+
+
+@item
+@ref{dokgen_templates_stexi_with-documenting-module,with-documenting-module} — Call THUNK with MODULE-NAME as the module whose prose is being written.
+
+
+@item
+@ref{dokgen_templates_stexi_with-mention-report,with-mention-report} — Call THUNK and return what it returned with the mentions it could not
+link.
+
+
 @end itemize
 
-
-@c %end of fragment
-
-@c %start of fragment
-
-@subsection Parameters
-
-@c %start of fragment
-
-@anchor{dokgen_templates_stexi_*chapter-names*}
-@defvr Parameter *chapter-names*
-Default value:
-
-@verbatim 
-((save (dokgen writer)) (DEFAULT_SPACE_INDENT_SIZE (dokgen utils)) (tabs->spaces (dokgen utils)) (trim (dokgen utils)) (unindent (dokgen utils)) (min-indent (dokgen utils)) (procedure-parameters (dokgen templates stexi)) (*chapter-names* (dokgen templates stexi)) (manual-index-json (dokgen templates stexi)) (library-title (dokgen templates stexi)) (module-map-graph (dokgen templates stexi)) (api-binding (dokgen templates stexi)) (stats-chapter (dokgen templates stexi)) (manual-index (dokgen templates stexi)) (module-section (dokgen templates stexi)) (module-overview (dokgen templates stexi)) (module-description (dokgen templates stexi)) (*documenting-module* (dokgen templates stexi)) (module-dependency-graph (dokgen templates stexi)) (docstring->stexi (dokgen templates stexi)) (api-chapter (dokgen templates stexi)) (*mention-report* (dokgen templates stexi)) (project-stats (dokgen stats)) (git-log (dokgen stats)) (analyze-source (dokgen stats)) (git-stats (dokgen stats)) (analyze-file (dokgen stats)) (parse-git-log (dokgen stats)) (&residual-export-exception (dokgen exceptions)) (residual-export-exception-exporter-module (dokgen exceptions)) (residual-export-exception-exported-residue (dokgen exceptions)) (residual-export-exception? (dokgen exceptions)) (make-residual-export-exception (dokgen exceptions)) (residual-export-exception-reason (dokgen exceptions)) (DEFAULT_MERMAID_COMMAND (dokgen diagrams)) (diagram-stem (dokgen diagrams)) (*mermaid-command* (dokgen diagrams)) (MERMAID_SOURCE_MARKER (dokgen diagrams)) (DEFAULT_GNUPLOT_COMMAND (dokgen diagrams)) (*diagram-destination* (dokgen diagrams)) (diagram-blocks (dokgen diagrams)) (*gnuplot-command* (dokgen diagrams)) (diagram-stexi (dokgen diagrams)) (definition-source (dokgen data)) (module-defined-names (dokgen data)) (module-dependencies (dokgen data)) (get-file-paths (dokgen data)) (record-field (dokgen data)) (api-symbols (dokgen data)) (undocumented-symbols (dokgen data)) (module-dependents (dokgen data)) (group-api-objects (dokgen data)) (definition-location (dokgen data)) (file-path->module-name (dokgen data)) (api (dokgen commands)) (DEFAULT_DOC_PATH (dokgen commands)) (stats (dokgen commands)) (check (dokgen commands)) (call (dokgen cli)) (spec (dokgen cli)) (SCRIPT (dokgen assets)) (STYLESHEET (dokgen assets)) (write-assets! (dokgen assets)))
-@end verbatim
-
-@anchor{dk_source_dokgen_templates_stexi_*chapter-names*}
-@example 
-(define *chapter-names* (make-parameter '()))
-@end example
-
-Source: src/dokgen/templates/stexi.scm:51
-
-@end defvr
-
-
-@c %end of fragment
-
-@c %start of fragment
-
-@anchor{dokgen_templates_stexi_*documenting-module*}
-@defvr Parameter *documenting-module*
-Default value:
-
-@verbatim 
-(dokgen templates stexi)
-@end verbatim
-
-@anchor{dk_source_dokgen_templates_stexi_*documenting-module*}
-@example 
-(define *documenting-module* (make-parameter #false))
-@end example
-
-Source: src/dokgen/templates/stexi.scm:55
-
-@end defvr
-
-
-@c %end of fragment
-
-@c %start of fragment
-
-@anchor{dokgen_templates_stexi_*mention-report*}
-@defvr Parameter *mention-report*
-Default value:
-
-@verbatim 
-((unexported (dokgen stats) count-lines) (unexported (dokgen cli) destination) (unexported (dokgen cli) sources))
-@end verbatim
-
-@anchor{dk_source_dokgen_templates_stexi_*mention-report*}
-@example 
-(define *mention-report* (make-parameter '()))
-@end example
-
-Source: src/dokgen/templates/stexi.scm:59
-
-@end defvr
-
-
-@c %end of fragment
 
 @c %end of fragment
 
@@ -6275,35 +6211,37 @@ binding is defined.  For example: @code{'(mylib amodule)}.
 
   @@strong@{Return value@} (stexi):
     An stexi fragment that documents the @@var@{value@}."
-  (parameterize ((*documenting-module* module-name))
-    (let* [(name-string (symbol->string name))
-           (anchor-id (string-append (module-id module-name)
-                                     "_"
-                                     name-string))
-           (definition
-            (cond
-             [(macro? value) (macro name value)]
-             ;; NOTE: Parameter detection must come before procedure
-             ;; detection because parameters are ambiguous objects: they
-             ;; are both parameters and procedures, and we want to render
-             ;; them as the former.
-             [(parameter? value) (parameter name value)]
-             [(procedure? value) (procedure name value)]
-             [(record-type? value) (record-type name value)]
-             [(record? value) (record-variable name value)]
-             [else
-              (variable name value)]))]
+  (with-documenting-module
+   module-name
+   (lambda ()
+     (let* [(name-string (symbol->string name))
+            (anchor-id (string-append (module-id module-name)
+                                      "_"
+                                      name-string))
+            (definition
+             (cond
+              [(macro? value) (macro name value)]
+              ;; NOTE: Parameter detection must come before procedure
+              ;; detection because parameters are ambiguous objects: they
+              ;; are both parameters and procedures, and we want to render
+              ;; them as the former.
+              [(parameter? value) (parameter name value)]
+              [(procedure? value) (procedure name value)]
+              [(record-type? value) (record-type name value)]
+              [(record? value) (record-variable name value)]
+              [else
+               (variable name value)]))]
 
-        `(*fragment*
-          (anchor (% (name ,anchor-id)))
-          ;; Texinfo wants an anchor on a line of its own.
-          "\n"
-          ;; The source goes inside the definition, where the page keeps it
-          ;; with the docstring rather than after the card.
-          ,(append definition (source-stexi name module-name))))))
+       `(*fragment*
+         (anchor (% (name ,anchor-id)))
+         ;; Texinfo wants an anchor on a line of its own.
+         "\n"
+         ;; The source goes inside the definition, where the page keeps it
+         ;; with the docstring rather than after the card.
+         ,(append definition (source-stexi name module-name)))))))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:333
+Source: src/dokgen/templates/stexi.scm:381
 
 @end deffn
 
@@ -6374,7 +6312,7 @@ the manual; an edit to this page is lost.")
     ,@@sections))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:673
+Source: src/dokgen/templates/stexi.scm:723
 
 @end deffn
 
@@ -6429,7 +6367,7 @@ in the order they are written.
     (diagram-blocks (unindent docstring)))))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:242
+Source: src/dokgen/templates/stexi.scm:290
 
 @end deffn
 
@@ -6471,7 +6409,7 @@ first letter upcased and @samp{API} after it, so a reader arrives at
                        " API"))))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:488
+Source: src/dokgen/templates/stexi.scm:538
 
 @end deffn
 
@@ -6533,7 +6471,7 @@ previous and next meaningful.
                sections)))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:762
+Source: src/dokgen/templates/stexi.scm:812
 
 @end deffn
 
@@ -6597,7 +6535,7 @@ split manual.
      "\n  ]\n@}\n")))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:827
+Source: src/dokgen/templates/stexi.scm:877
 
 @end deffn
 
@@ -6663,7 +6601,7 @@ from and to the modules that are built from it.
     (string-join (append (list "graph LR") definitions uses used) "\n")))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:870
+Source: src/dokgen/templates/stexi.scm:920
 
 @end deffn
 
@@ -6701,11 +6639,12 @@ amodule)}.
                    (match:substring block-commentary 1)
                    commentary))]
 
-    (parameterize ((*documenting-module* module-name))
-      `(*fragment* ,@@(docstring->stexi text (module-id module-name))))))
+    (with-documenting-module
+     module-name
+     (lambda () `(*fragment* ,@@(docstring->stexi text (module-id module-name)))))))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:972
+Source: src/dokgen/templates/stexi.scm:1022
 
 @end deffn
 
@@ -6769,7 +6708,7 @@ size and scrolled rather than shrunk until its labels are gone.
                  "\n")))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:573
+Source: src/dokgen/templates/stexi.scm:623
 
 @end deffn
 
@@ -6820,7 +6759,7 @@ them scans first.
                              objects)))))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:217
+Source: src/dokgen/templates/stexi.scm:265
 
 @end deffn
 
@@ -6885,7 +6824,7 @@ exports and their definitions.
          grouped-api-objects))))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:1029
+Source: src/dokgen/templates/stexi.scm:1080
 
 @end deffn
 
@@ -6950,7 +6889,7 @@ Default values for optional and keyword parameters are not included.
      " ")))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:1163
+Source: src/dokgen/templates/stexi.scm:1214
 
 @end deffn
 
@@ -7058,7 +6997,131 @@ it grades nothing: a file with many of them is a file that branches
 often."))))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:1412
+Source: src/dokgen/templates/stexi.scm:1463
+
+@end deffn
+
+
+@c %end of fragment
+
+@c %start of fragment
+
+@anchor{dokgen_templates_stexi_with-chapter-names}
+@deffn Procedure with-chapter-names names thunk
+Call THUNK with NAMES as the names the chapter documents.
+
+A docstring written inside THUNK turns a mention of one of them into a
+reference to its definition.
+
+@strong{names} (list): An alist of the exported names, each with the
+modules that export it, as @code{(name module ...)}, so that a name two
+modules export is in the table twice rather than resolved by a guess.
+
+@strong{thunk} (procedure): What writes the chapter.
+
+@strong{Return value} (anything): What THUNK returns.
+
+@anchor{dk_source_dokgen_templates_stexi_with-chapter-names}
+@example 
+(define (with-chapter-names names thunk)
+  "Call THUNK with NAMES as the names the chapter documents.
+
+  A docstring written inside THUNK turns a mention of one of them into a
+  reference to its definition.
+
+  @@strong@{names@} (list):
+    An alist of the exported names, each with the modules that export it,
+    as @@code@{(name module ...)@}, so that a name two modules export is in
+    the table twice rather than resolved by a guess.
+
+  @@strong@{thunk@} (procedure):
+    What writes the chapter.
+
+  @@strong@{Return value@} (anything):
+    What THUNK returns."
+  (parameterize ((*chapter-names* names))
+    (thunk)))
+@end example
+
+Source: src/dokgen/templates/stexi.scm:61
+
+@end deffn
+
+
+@c %end of fragment
+
+@c %start of fragment
+
+@anchor{dokgen_templates_stexi_with-documenting-module}
+@deffn Procedure with-documenting-module module-name thunk
+Call THUNK with MODULE-NAME as the module whose prose is being written.
+
+The module is what tells a mention of a name it keeps to itself from
+code that is no name at all, so that only the first is reported.
+
+@strong{module-name} (list of symbols): For example: @code{'(mylib
+amodule)}.
+
+@strong{thunk} (procedure): What writes the module's prose.
+
+@strong{Return value} (anything): What THUNK returns.
+
+@anchor{dk_source_dokgen_templates_stexi_with-documenting-module}
+@example 
+(define (with-documenting-module module-name thunk)
+  "Call THUNK with MODULE-NAME as the module whose prose is being written.
+
+  The module is what tells a mention of a name it keeps to itself from
+  code that is no name at all, so that only the first is reported.
+
+  @@strong@{module-name@} (list of symbols):
+    For example: @@code@{'(mylib amodule)@}.
+
+  @@strong@{thunk@} (procedure):
+    What writes the module's prose.
+
+  @@strong@{Return value@} (anything):
+    What THUNK returns."
+  (parameterize ((*documenting-module* module-name))
+    (thunk)))
+@end example
+
+Source: src/dokgen/templates/stexi.scm:80
+
+@end deffn
+
+
+@c %end of fragment
+
+@c %start of fragment
+
+@anchor{dokgen_templates_stexi_with-mention-report}
+@deffn Procedure with-mention-report thunk
+Call THUNK and return what it returned with the mentions it could not
+link.
+
+@strong{thunk} (procedure): What writes the chapter.
+
+@strong{Return value} (list): What THUNK returned, and the mentions it
+gathered, each as the kind that stopped it, the module it is written in
+and the name it spells.
+
+@anchor{dk_source_dokgen_templates_stexi_with-mention-report}
+@example 
+(define (with-mention-report thunk)
+  "Call THUNK and return what it returned with the mentions it could not link.
+
+  @@strong@{thunk@} (procedure):
+    What writes the chapter.
+
+  @@strong@{Return value@} (list):
+    What THUNK returned, and the mentions it gathered, each as the kind
+    that stopped it, the module it is written in and the name it spells."
+  (parameterize ((*mention-report* '()))
+    (list (thunk) (*mention-report*))))
+@end example
+
+Source: src/dokgen/templates/stexi.scm:97
 
 @end deffn
 
