@@ -132,6 +132,22 @@ something read off the tree. |#
                (assert-contains #:expect SCRIPT
                                 #:got "redrawDiagrams();"
                                 #:name "the theme button calls it"))
+         (test "the page follows the system until the reader chooses a theme"
+               (assert-contains #:expect SCRIPT
+                                #:got "function savedTheme"
+                                #:name "only a choice the reader made is read back")
+               (assert-contains #:expect SCRIPT
+                                #:got "function followSystemTheme"
+                                #:name "a change while the page is open is heard")
+               (assert-contains #:expect SCRIPT
+                                #:got "addEventListener(\"change\""
+                                #:name "on the colour scheme the system reports")
+               (assert-contains #:expect SCRIPT
+                                #:got "applyTheme(theme, chosen)"
+                                #:name "starting on a theme is told apart from choosing one")
+               (assert-contains #:expect SCRIPT
+                                #:got "\", true)"
+                                #:name "the button remembers the reader's choice"))
          (test "the plate under a diagram is a surface, not a sheet of white"
                (assert-contains #:expect STYLESHEET
                                 #:got "background: var(--dk-card);"

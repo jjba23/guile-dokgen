@@ -24,6 +24,9 @@
     "use strict";
 
     var THEME_KEY = "dokgen-theme";
+    /* What marks a stored theme as one the reader picked, rather than the
+       one the page happened to open on. */
+    var CHOSEN = ":chosen";
     var root = document.documentElement;
     var body = document.body;
     var phone = window.matchMedia("(max-width: 1024px)");
@@ -109,25 +112,77 @@
 
     /* --- the theme ---------------------------------------------------- */
 
-    function preferredTheme() {
-        var saved = null;
+    /* A theme is the reader's only once they have said so.  Until then the
+       page starts on whatever the system reports and follows it while it
+       is open; the button is what turns a choice into a remembered one. */
+
+    function forgetTheme() {
         try {
-            saved = window.localStorage.getItem(THEME_KEY);
+            window.localStorage.removeItem(THEME_KEY);
         } catch (error) {
-            saved = null;
+            /* A reader with storage turned off has nothing to forget. */
         }
-        if (saved === "light" || saved === "dark") {
-            return saved;
-        }
-        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     }
 
-    function applyTheme(theme) {
-        root.setAttribute("data-dk-theme", theme);
+    function savedTheme() {
+        var value = null;
         try {
-            window.localStorage.setItem(THEME_KEY, theme);
+            value = window.localStorage.getItem(THEME_KEY);
+        } catch (error) {
+            value = null;
+        }
+        if (!value) {
+            return null;
+        }
+        if (value.slice(-CHOSEN.length) !== CHOSEN) {
+            /* Written by a version that remembered the theme it started
+               on, which is not a choice the reader made. */
+            forgetTheme();
+            return null;
+        }
+        var theme = value.slice(0, -CHOSEN.length);
+        return theme === "light" || theme === "dark" ? theme : null;
+    }
+
+    function systemTheme() {
+        return window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+    }
+
+    function currentTheme() {
+        return root.getAttribute("data-dk-theme") === "dark" ? "dark" : "light";
+    }
+
+    function applyTheme(theme, chosen) {
+        root.setAttribute("data-dk-theme", theme);
+        if (!chosen) {
+            return;
+        }
+        try {
+            window.localStorage.setItem(THEME_KEY, theme + CHOSEN);
         } catch (error) {
             /* A reader with storage turned off gets the theme for the visit. */
+        }
+    }
+
+    /* The system can change while the page is open -- a laptop that dims
+       itself at night -- so the page listens and follows, unless the
+       reader has picked a theme of their own.  A new theme is a new
+       palette, so the diagrams are drawn again with it. */
+    function followSystemTheme() {
+        var scheme = window.matchMedia("(prefers-color-scheme: dark)");
+        var follow = function (event) {
+            if (savedTheme()) {
+                return;
+            }
+            applyTheme(event.matches ? "dark" : "light", false);
+            redrawDiagrams();
+        };
+        if (scheme.addEventListener) {
+            scheme.addEventListener("change", follow);
+        } else if (scheme.addListener) {
+            scheme.addListener(follow);
         }
     }
 
@@ -1504,7 +1559,7 @@
         bar.appendChild(progress);
 
         theme.addEventListener("click", function () {
-            applyTheme(root.getAttribute("data-dk-theme") === "dark" ? "light" : "dark");
+            applyTheme(currentTheme() === "dark" ? "light" : "dark", true);
             redrawDiagrams();
         });
         top.addEventListener("click", function () {
@@ -1769,7 +1824,8 @@
 
     /* --- start -------------------------------------------------------- */
 
-    applyTheme(preferredTheme());
+    applyTheme(savedTheme() || systemTheme(), false);
+    followSystemTheme();
     retitle();
     addCopyButtons();
     addSourcePanels();
