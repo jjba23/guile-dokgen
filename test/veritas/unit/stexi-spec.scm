@@ -488,7 +488,21 @@ into the @code{@@anchor} of the chapter."
          (test "the chapter is named the way a manual includes it"
                (assert-equal
                 #:expect '(node (% (name "API")))
-                #:got (second (cdr (api-chapter '((somelib amodule)) '())))))))
+                #:got (second (cdr (api-chapter '((somelib amodule)) '())))))
+         (test "the chapter is titled with the library it documents"
+               (let ((title (find (lambda (node)
+                                    (and (pair? node) (eq? (car node) 'chapter)))
+                                  (api-chapter '((somelib amodule)
+                                                 (somelib bmodule))
+                                               '()))))
+                 (assert-equal #:expect "Somelib API" #:got (second title))))
+         (test "modules with no name in common keep the plain title"
+               (let ((title (find (lambda (node)
+                                    (and (pair? node) (eq? (car node) 'chapter)))
+                                  (api-chapter '((somelib amodule)
+                                                 (otherlib bmodule))
+                                               '()))))
+                 (assert-equal #:expect "API" #:got (second title))))))
 
 (define counted-kinds-suite
   (suite "What the chapter says it documents"

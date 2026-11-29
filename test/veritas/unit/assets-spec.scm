@@ -61,7 +61,18 @@ something read off the tree. |#
                                 #:name "the colour the source is read in"))
          (test "the surfaces that sit over the page are blurred"
                (assert-contains #:expect STYLESHEET
-                                #:got "backdrop-filter"))))
+                                #:got "backdrop-filter"))
+         (test "a module's overview is an outline a reader can scan"
+               (assert-contains #:expect STYLESHEET
+                                #:got "ul.dk-outline"
+                                #:name "the rows the overview is read in"))
+         (test "the code a definition carries can be copied"
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-code-copy"
+                                #:name "the button beside a block of code"))
+         (test "a long page says how far the reader has read"
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-progress"))))
 
 
 (define script-suite
@@ -69,6 +80,10 @@ something read off the tree. |#
          (test "the index holds the definitions by the id their anchors carry"
                (assert-contains #:expect SCRIPT
                                 #:got "def-block"))
+         (test "a definition the build did not label is still a card"
+               (assert-contains #:expect SCRIPT
+                                #:got "classList.add(\"def-block\")"
+                                #:name "the card class is put back"))
          (test "a diagram the renderer left as source is drawn"
                (assert-contains #:expect SCRIPT
                                 #:got "dokgen-mermaid.js"
@@ -101,6 +116,17 @@ something read off the tree. |#
                (assert-contains #:expect SCRIPT
                                 #:got "dk_005fsource_005f"
                                 #:name "the marker is found by its escaped id"))
+         (test "the overview becomes the outline of the module"
+               (assert-contains #:expect SCRIPT
+                                #:got "dk-outline"
+                                #:name "the list is rebuilt as rows"))
+         (test "the reader's place is found without measuring every card"
+               (assert-contains #:expect SCRIPT
+                                #:got "marks[middle].at"
+                                #:name "a search over offsets measured once"))
+         (test "a block of code can be copied, not only a signature"
+               (assert-contains #:expect SCRIPT
+                                #:got "Copy the source of this definition"))
          (test "the source a panel reveals is coloured"
                (assert-contains #:expect SCRIPT
                                 #:got "dk-tok-"

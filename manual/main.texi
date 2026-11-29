@@ -8,7 +8,7 @@
 
 
 @c HEADER
-@set VERSION 0.12.0
+@set VERSION 0.13.0
 @settitle Guile Dokgen
 @documentlanguage en
 @documentencoding UTF-8
@@ -173,11 +173,13 @@ index, so the table of contents texi2any writes into the body gives way to
 the one that stays in view -- on a single-page manual, the body's own
 table of contents as well.  The index opens the top level, marks the
 heading or definition the reader has reached, filters every row, copies a
-signature, and opens the source a definition carries: a reader of Scheme
-colours a comment, a string, a character, a number and the words a form is
-built from.  A reader without JavaScript keeps the body's table of
-contents, the navigation and every definition the chapter wrote, laid out
-in one readable column.
+signature, an example or the source of a definition, and opens the source
+a definition carries: a reader of Scheme colours a comment, a string, a
+character, a number and the words a form is built from.  A module's
+overview is read as the outline an editor shows, and a row of the index
+counts the names under it.  A reader without JavaScript keeps the body's
+table of contents, the navigation and every definition the chapter wrote,
+laid out in one readable column.
 @item dokgen-mermaid.js
 A bundled copy of @url{https://mermaid.js.org/, mermaid} (version 11),
 2.5 MB, loaded only by a page whose chapter carries a diagram no renderer
@@ -189,6 +191,18 @@ to the definitions they hold.  A chapter page in a split manual has no
 sections of its own, so there it lists the pages that follow instead.  The
 top level is open, so a chapter shows its sections at once; the definitions
 under them wait for a click.
+
+The index says what page it is: the manual's title, the chapter's own name
+below it, and how many sections and names the page holds.  Two buttons
+beside it open or fold every group at once, and the arrow keys walk the
+rows the filter leaves, so a name is a keystroke away.  A line along the
+bottom of the bar says how much of the page is left.
+
+A module's overview is the module's shape: every name it exports, the
+kind of thing it is, the arguments it takes and the sentence that
+documents it, laid out in the rows an editor's outline shows instead of
+the bullets the chapter writes.  A chip above the rows narrows them to one
+kind, and a page without JavaScript keeps the bullets.
 
 None of the three is required, and nothing in the chapter depends on them:
 a manual that ignores them still reads.  A build that uses them copies them
@@ -219,7 +233,10 @@ source.
 The chapter opens with a sentence about what it documents: the name the
 modules share, how many modules there are, how many names they export and
 which kinds those names are, so a reader knows what the page is before
-meeting the first definition.  A short guide then says how to use the
+meeting the first definition.  It is titled the same way: the procedure
+@code{api-chapter} takes the name its modules share, upcased, and
+@samp{API} after it, so a reader arrives at @samp{Sift API} and not at the
+@samp{API} that every reference calls itself.  A short guide then says how to use the
 index, and a note says that the chapter is generated and where to correct
 it.  When the index is built, a chapter landing page does not repeat its
 section pages in the body as well.  The sections and the definitions are
@@ -605,6 +622,28 @@ provided, @var{DEFAULT_DOC_PATH} is used. The chapter is
 @appendix Version History
 
 @table @dfn
+@item Version 0.13.0, November 29, 2026
+@itemize
+@item
+The chapter is titled after the library it documents, so a reader arrives
+at @samp{Sift API} and not at the @samp{API} every reference calls itself.
+@item
+A module's @dfn{Overview} is read as the outline an editor shows: the kind
+of each name, the arguments it takes and the sentence that documents it,
+with a chip per kind.  The index counts the names under each row, opens or
+folds every group at once, and takes the arrow keys in its filter.
+@item
+Every example and every source panel can be copied, beside the signature
+that was already copyable, and the bar shows how much of a long page is
+left.
+@item
+Scrolling a long page measures the definitions once instead of on every
+frame, and the cards no longer carry a blur each.
+@item
+A build whose @command{texi2any} labels no definition block still gets the
+cards, the index, the copy buttons and the source panels.
+@end itemize
+
 @item Version 0.12.0, November 26, 2026
 @itemize
 @item

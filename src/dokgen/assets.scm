@@ -10,8 +10,9 @@ output never see them.  They are what makes the HTML a reader expects
 from reference documentation: one index down the side holding the
 sections and every definition (a drawer on a phone), a card for each
 definition with its signature at the top, a button that copies a
-signature, a theme that follows the reader, and diagrams that sit on a
-plate of their own.  The index replaces the table of contents texi2any
+signature, a block of code or a definition's source, a module's overview
+read as the outline of its names, a theme that follows the reader, and
+diagrams that sit on a plate of their own.  The index replaces the table of contents texi2any
 writes into the body: a page with the same list twice makes a reader
 choose, and the list down the side is the one that stays in view.
 
@@ -157,12 +158,26 @@ html {
     background: var(--dk-bg);
 }
 
+/* The wash of accent behind the page is a layer of its own, fixed once.
+   Painted as the body's background with background-attachment: fixed it
+   is repainted on every scroll frame, which a page of five hundred
+   definitions cannot afford. */
+body::before {
+    content: \"\";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(120% 80% at 12% -10%, color-mix(in srgb, var(--dk-accent) 7%, transparent), transparent 62%);
+}
+
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
     }
 
     .dk-index,
+    .dk-code-copy,
     .dk-toggle::before {
         transition: none;
     }
@@ -182,10 +197,6 @@ body:not(.dk-has-index) {
     padding: 0 clamp(1.1rem, 3vw, 2.8rem) 6rem;
     color: var(--dk-fg);
     background-color: var(--dk-bg);
-    /* A wash of the accent behind the page, so the surfaces over it have
-       something to blur. */
-    background-image: radial-gradient(120% 80% at 12% -10%, color-mix(in srgb, var(--dk-accent) 7%, transparent), transparent 62%);
-    background-attachment: fixed;
     font-family: var(--dk-sans);
     font-size: 1rem;
     line-height: 1.68;
@@ -343,8 +354,6 @@ body.dk-has-index {
     padding: 0 clamp(1.1rem, 3vw, 2.8rem) 6rem;
     color: var(--dk-fg);
     background-color: var(--dk-bg);
-    background-image: radial-gradient(120% 80% at 12% -10%, color-mix(in srgb, var(--dk-accent) 7%, transparent), transparent 62%);
-    background-attachment: fixed;
     font-family: var(--dk-sans);
     font-size: 1rem;
     line-height: 1.68;
@@ -530,6 +539,7 @@ body.dk-has-index pre.verbatim {
 }
 
 body.dk-has-index div.example {
+    position: relative;
     margin: 1rem 0;
     padding: 0.85rem 1rem;
     background: var(--dk-code);
@@ -684,6 +694,18 @@ body.dk-has-index blockquote {
     display: none;
 }
 
+/* How much of a long page is left, drawn along the bottom of the bar. */
+.dk-progress {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 0;
+    height: 2px;
+    background: var(--dk-accent);
+    opacity: 0.9;
+    pointer-events: none;
+}
+
 .dk-scrim {
     display: none;
 }
@@ -706,19 +728,62 @@ body.dk-has-index blockquote {
 .dk-index-head {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 1.1rem 1rem 0.55rem;
+    gap: 0.15rem;
+    padding: 0.95rem 0.55rem 0.2rem 0.85rem;
 }
 
+/* The page names itself here: the library the chapter documents, not the
+   word every reference calls itself. */
 .dk-index-head h2 {
     flex: 1;
+    min-width: 0;
     margin: 0;
+    overflow: hidden;
+    color: var(--dk-fg);
+    font-family: var(--dk-serif);
+    font-size: 0.98rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dk-index-site {
+    margin: 0 0.85rem 0.15rem;
     color: var(--dk-muted);
     font-family: var(--dk-sans);
-    font-size: 0.66rem;
+    font-size: 0.6rem;
     font-weight: 600;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
+}
+
+.dk-index-meta {
+    margin: 0 0.85rem 0.6rem;
+    color: var(--dk-muted);
+    font-family: var(--dk-sans);
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+}
+
+.dk-index-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--dk-muted);
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+    font: 600 0.82rem/1 var(--dk-sans);
+    cursor: pointer;
+}
+
+.dk-index-tool:hover {
+    color: var(--dk-accent-strong);
+    background: var(--dk-accent-soft);
 }
 
 .dk-index-close {
@@ -793,6 +858,9 @@ body.dk-has-index blockquote {
 }
 
 .dk-row > a {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
     flex: 1;
     min-width: 0;
     padding: 0.28rem 0.45rem;
@@ -820,6 +888,18 @@ body.dk-has-index blockquote {
 
 .dk-row > a:hover {
     background: var(--dk-accent-soft);
+}
+
+/* How many definitions a section holds, the way an editor counts the
+   nodes under a folded one. */
+.dk-count {
+    flex: none;
+    margin-left: auto;
+    color: var(--dk-muted);
+    font-family: var(--dk-sans);
+    font-size: 0.64rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
 }
 
 .dk-row > a[aria-current=\"location\"] {
@@ -964,6 +1044,147 @@ dl.def-block > dd strong.strong {
     color: var(--dk-fg);
 }
 
+/* --- the overview, as an outline ------------------------------------ */
+
+/* A module opens with every name it exports.  Read as bullets it is a
+   list of six hundred lines; read as rows it is the outline an editor
+   shows: what kind of thing each name is, the arguments it takes and the
+   sentence that documents it.  The chapter writes a plain list, so a
+   reader without the script still gets one. */
+
+.dk-outline-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 1rem 0 0.3rem;
+}
+
+.dk-outline-count {
+    margin-right: auto;
+    color: var(--dk-muted);
+    font-family: var(--dk-sans);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.dk-outline-kind-filter {
+    padding: 0.14rem 0.5rem;
+    color: var(--dk-muted);
+    background: transparent;
+    border: 1px solid var(--dk-border);
+    border-radius: 999px;
+    font: 500 0.68rem/1.5 var(--dk-sans);
+    cursor: pointer;
+}
+
+.dk-outline-kind-filter:hover {
+    color: var(--dk-accent-strong);
+    border-color: var(--dk-accent);
+}
+
+.dk-outline-kind-filter[aria-pressed=\"true\"] {
+    color: var(--dk-accent-strong);
+    background: var(--dk-accent-soft);
+    border-color: var(--dk-accent);
+}
+
+body.dk-has-index ul.dk-outline {
+    margin: 0 0 1.6rem;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+    background: var(--dk-card);
+    border: 1px solid var(--dk-border);
+    border-radius: var(--dk-radius);
+    font-size: 0.85rem;
+}
+
+body.dk-has-index ul.dk-outline > li {
+    display: grid;
+    grid-template-columns: 4.9rem minmax(0, 1.05fr) minmax(0, 1.3fr);
+    gap: 0.1rem 0.9rem;
+    align-items: baseline;
+    margin: 0;
+    padding: 0.42rem 0.8rem;
+    border-top: 1px solid var(--dk-border);
+}
+
+body.dk-has-index ul.dk-outline > li:first-child {
+    border-top: 0;
+}
+
+body.dk-has-index ul.dk-outline > li:hover {
+    background: var(--dk-accent-soft);
+}
+
+body.dk-has-index ul.dk-outline > li[hidden] {
+    display: none;
+}
+
+.dk-outline-kind {
+    justify-self: start;
+    padding: 0.04rem 0.4rem;
+    color: var(--dk-accent-strong);
+    background: var(--dk-accent-soft);
+    border-radius: 999px;
+    font-family: var(--dk-sans);
+    font-size: 0.54rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.dk-outline-name {
+    min-width: 0;
+    font-family: var(--dk-mono);
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+}
+
+.dk-outline-name a {
+    color: var(--dk-fg);
+    text-decoration: none;
+    border-bottom: 0;
+}
+
+body.dk-has-index ul.dk-outline > li:hover .dk-outline-name a {
+    color: var(--dk-accent-strong);
+}
+
+.dk-outline-signature {
+    display: block;
+    margin-top: 0.08rem;
+    overflow: hidden;
+    color: var(--dk-muted);
+    font-family: var(--dk-mono);
+    font-size: 0.72rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dk-outline-summary {
+    min-width: 0;
+    color: var(--dk-muted);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+    body.dk-has-index ul.dk-outline > li {
+        grid-template-columns: 4.2rem minmax(0, 1fr);
+        row-gap: 0.2rem;
+    }
+
+    .dk-outline-summary {
+        grid-column: 2;
+    }
+}
+
 /* --- what the script adds ------------------------------------------- */
 
 .dk-copy {
@@ -988,6 +1209,51 @@ dl.def-block > dd strong.strong {
     background: var(--dk-accent-soft);
 }
 
+/* The button that copies a block of code sits in its corner, out of the
+   way until the pointer or the keyboard comes near it. */
+
+.dk-code-copy {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.3rem;
+    z-index: 1;
+    padding: 0.18rem 0.45rem;
+    color: var(--dk-muted);
+    background: color-mix(in srgb, var(--dk-card) 88%, transparent);
+    border: 1px solid var(--dk-border);
+    border-radius: 5px;
+    font: 500 0.66rem/1.4 var(--dk-sans);
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.12s var(--dk-ease);
+}
+
+div.example:hover > .dk-code-copy,
+div.example:focus-within > .dk-code-copy,
+details.dk-source:hover > .dk-code-copy,
+details.dk-source:focus-within > .dk-code-copy,
+.dk-code-copy:focus-visible {
+    opacity: 1;
+}
+
+/* A page read with a finger has no hover to reveal it. */
+@media (hover: none) {
+    .dk-code-copy {
+        opacity: 1;
+    }
+}
+
+.dk-code-copy:hover {
+    color: var(--dk-accent-strong);
+    border-color: var(--dk-accent);
+}
+
+.dk-code-copy[data-dk-copied=\"yes\"] {
+    color: var(--dk-accent-strong);
+    border-color: var(--dk-accent);
+}
+
 /* --- the source of a definition ------------------------------------- */
 
 /* The script folds the example the chapter marks into this panel, so the
@@ -995,6 +1261,7 @@ dl.def-block > dd strong.strong {
    reader without the script gets the example as the chapter wrote it. */
 
 details.dk-source {
+    position: relative;
     margin-top: 0.8rem;
     border-top: 1px solid var(--dk-border);
 }
@@ -1090,10 +1357,11 @@ details.dk-source pre {
         background: color-mix(in srgb, var(--dk-signature) 70%, transparent);
     }
 
+    /* A blur per card is a blur per definition, and a long page has
+       hundreds of them composited again on every scroll frame.  The cards
+       stay translucent; the bar and the index keep the blur. */
     dl.def-block {
-        background: color-mix(in srgb, var(--dk-card) 78%, transparent);
-        -webkit-backdrop-filter: blur(10px) saturate(120%);
-        backdrop-filter: blur(10px) saturate(120%);
+        background: color-mix(in srgb, var(--dk-card) 88%, transparent);
     }
 
     dl.def-block > dt.def-line {
@@ -1138,6 +1406,9 @@ img.image {
 .dk-index a:focus-visible,
 .dk-icon:focus-visible,
 .dk-copy:focus-visible,
+.dk-code-copy:focus-visible,
+.dk-index-tool:focus-visible,
+.dk-outline-kind-filter:focus-visible,
 .dk-toggle:focus-visible,
 .dk-skip:focus-visible,
 .dk-source > summary:focus-visible,
@@ -1252,9 +1523,12 @@ img.image {
 @media print {
     .dk-index,
     .dk-bar,
+    .dk-progress,
     .dk-skip,
     .dk-scrim,
-    .dk-copy {
+    .dk-copy,
+    .dk-code-copy,
+    .dk-outline-bar {
         display: none !important;
     }
 
@@ -1314,8 +1588,10 @@ img.image {
  * and every definition, a filter over it, a bar with the theme and, on a
  * phone, the button that opens the index as a drawer.  It also folds the
  * body's own table of contents away, because the index already is one,
- * opens the source a definition carries in a panel of coloured code, and
- * draws a diagram the build left as source from the bundled renderer.
+ * opens the source a definition carries in a panel of coloured code, reads
+ * a module's overview as the outline of its names, copies a signature, an
+ * example or a panel of source, and draws a diagram the build left as
+ * source from the bundled renderer.
  *
  * Everything is progressive: the page is complete without this file, and
  * every feature is one selector away from disappearing if the HTML it
@@ -1335,8 +1611,37 @@ img.image {
         Array.prototype.forEach.call(list, fn);
     }
 
+    /* The definition cards, under the class texi2any gives them and, on a
+       build that gives them none, under the category every definition
+       carries: the page is the same page, and the index, the signatures
+       and the source panels do not disappear with a class name. */
+    var definitionCache = null;
+
     function definitions() {
-        return document.querySelectorAll(\"dl.def-block\");
+        if (definitionCache) {
+            return definitionCache;
+        }
+        var found = document.querySelectorAll(\"dl.def-block\");
+        if (!found.length) {
+            var list = [];
+            each(document.querySelectorAll(\"dl > dt .category-def\"), function (category) {
+                var block = category.closest(\"dl\");
+                if (block && list.indexOf(block) === -1) {
+                    list.push(block);
+                }
+            });
+            each(list, function (block) {
+                block.classList.add(\"def-block\");
+                each(block.children, function (child) {
+                    if (child.tagName === \"DT\") {
+                        child.classList.add(\"def-line\");
+                    }
+                });
+            });
+            found = list;
+        }
+        definitionCache = found;
+        return found;
     }
 
     function tidy(text) {
@@ -1405,6 +1710,48 @@ img.image {
         }
     }
 
+    /* --- copied text -------------------------------------------------- */
+
+    /* One button says what it did and then says it again, whether it
+       copied a signature, an example or the source of a definition. */
+
+    function flash(button, said) {
+        var label = button.getAttribute(\"data-dk-label\") || button.textContent;
+        button.setAttribute(\"data-dk-label\", label);
+        button.textContent = said;
+        button.setAttribute(\"data-dk-copied\", \"yes\");
+        window.setTimeout(function () {
+            button.textContent = label;
+            button.removeAttribute(\"data-dk-copied\");
+        }, 1400);
+    }
+
+    function copyText(text, button) {
+        var wrote = navigator.clipboard && navigator.clipboard.writeText(text);
+        if (!wrote || !wrote.then) {
+            flash(button, \"copy failed\");
+            return;
+        }
+        wrote.then(function () {
+            flash(button, \"copied\");
+        })[\"catch\"](function () {
+            flash(button, \"copy failed\");
+        });
+    }
+
+    function copyButton(description, text) {
+        var button = document.createElement(\"button\");
+        button.type = \"button\";
+        button.className = \"dk-code-copy\";
+        button.textContent = \"copy\";
+        button.title = description;
+        button.setAttribute(\"aria-label\", description);
+        button.addEventListener(\"click\", function () {
+            copyText(text, button);
+        });
+        return button;
+    }
+
     /* --- copyable signatures ------------------------------------------ */
 
     function addCopyButtons() {
@@ -1421,19 +1768,7 @@ img.image {
             button.title = \"Copy \" + signature;
             button.setAttribute(\"aria-label\", \"Copy the signature of \" + signature);
             button.addEventListener(\"click\", function () {
-                var wrote = navigator.clipboard && navigator.clipboard.writeText(signature);
-                if (wrote && wrote.then) {
-                    wrote.then(function () {
-                        button.textContent = \"copied\";
-                        button.setAttribute(\"data-dk-copied\", \"yes\");
-                        window.setTimeout(function () {
-                            button.textContent = \"copy\";
-                            button.removeAttribute(\"data-dk-copied\");
-                        }, 1400);
-                    })[\"catch\"](function () {
-                        button.textContent = \"copy failed\";
-                    });
-                }
+                copyText(signature, button);
             });
             line.appendChild(button);
         });
@@ -1513,9 +1848,223 @@ img.image {
             var summary = document.createElement(\"summary\");
             summary.textContent = \"Source\";
             panel.appendChild(summary);
+            panel.appendChild(copyButton(\"Copy the source of this definition\",
+                                         pre.textContent));
             block.parentNode.insertBefore(panel, block);
             panel.appendChild(block);
             pre.innerHTML = colourise(pre.textContent);
+        });
+    }
+
+    /* A docstring's own example is code a reader wants to run, so it gets
+       the same button; the code inside a source panel keeps its own. */
+    function addExampleCopies() {
+        each(document.querySelectorAll(\"div.example\"), function (block) {
+            if (block.closest(\"details.dk-source\")) {
+                return;
+            }
+            var pre = block.querySelector(\"pre\");
+            if (!pre) {
+                return;
+            }
+            /* A diagram's example is mermaid source with the marker this
+               page looks for on the end; the reader wants the diagram. */
+            var diagram = diagramSource(pre);
+            block.appendChild(diagram
+                ? copyButton(\"Copy this diagram's source\", diagram)
+                : copyButton(\"Copy this example\", pre.textContent));
+        });
+    }
+
+    /* --- the overview, as an outline ---------------------------------- */
+
+    /* The chapter writes each module's overview as a plain list of a name
+       and a sentence.  Here it becomes the outline an editor shows: the
+       kind of thing, the name with the arguments it takes, and the
+       sentence, with the kinds a reader can narrow the list down to. */
+
+    var SHORT_KIND = {
+        \"Macro\": \"macro\",
+        \"Procedure\": \"proc\",
+        \"Variable\": \"var\",
+        \"Parameter\": \"param\",
+        \"Record type\": \"record\",
+        \"Record Type\": \"record\",
+        \"Record\": \"record\"
+    };
+
+    function shortKind(kind) {
+        return SHORT_KIND[kind] || (kind ? kind.toLowerCase() : \"name\");
+    }
+
+    function kindLabel(kind) {
+        return kind.charAt(0).toUpperCase() + kind.slice(1);
+    }
+
+    /* The definition a name in the overview points at: the anchor sits
+       before the card, and a heading's id sits on the card. */
+    function definitionFor(link) {
+        var target = targetOf(link);
+        if (!target) {
+            return null;
+        }
+        if (target.tagName === \"DL\") {
+            return target;
+        }
+        var owner = target.closest ? target.closest(\"dl.def-block\") : null;
+        if (owner) {
+            return owner;
+        }
+        var next = target.nextElementSibling;
+        if (next && next.tagName !== \"DL\") {
+            next = next.nextElementSibling;
+        }
+        return next && next.tagName === \"DL\" ? next : null;
+    }
+
+    function outlineRow(item) {
+        var link = item.querySelector(\"a[href^='#']\");
+        if (!link) {
+            return null;
+        }
+        var block = definitionFor(link);
+        var kind = block ? kindOf(block) : \"\";
+        var name = (block ? nameOf(block) : \"\") || tidy(link.textContent);
+        var signature = block ? signatureOf(block) : \"\";
+
+        var row = document.createElement(\"li\");
+        row.className = \"dk-outline-row\";
+        row.setAttribute(\"data-dk-kind\", shortKind(kind));
+
+        var badge = document.createElement(\"span\");
+        badge.className = \"dk-outline-kind\";
+        badge.textContent = shortKind(kind);
+        badge.title = kind || \"name\";
+
+        var cell = document.createElement(\"div\");
+        cell.className = \"dk-outline-name\";
+        cell.appendChild(link);
+
+        if (signature && signature !== name) {
+            var rest = signature.slice(name.length).replace(/^\\s+/, \"\");
+            if (rest) {
+                var takes = document.createElement(\"span\");
+                takes.className = \"dk-outline-signature\";
+                takes.textContent = rest;
+                cell.appendChild(takes);
+            }
+        }
+
+        /* What the chapter wrote after the name is the sentence beside it,
+           moved as the nodes it was so its links and code stay. */
+        var summary = document.createElement(\"div\");
+        summary.className = \"dk-outline-summary\";
+        var node = link.nextSibling;
+        while (node) {
+            var following = node.nextSibling;
+            summary.appendChild(node);
+            node = following;
+        }
+        if (summary.firstChild && summary.firstChild.nodeType === 3) {
+            summary.firstChild.textContent =
+                summary.firstChild.textContent.replace(/^\\s*[—–-]\\s*/, \"\");
+        }
+
+        row.appendChild(badge);
+        row.appendChild(cell);
+        row.appendChild(summary);
+        return row;
+    }
+
+    function outlineFor(heading) {
+        var list = heading.nextElementSibling;
+        while (list && list.tagName !== \"UL\") {
+            list = list.nextElementSibling;
+        }
+        if (!list || !list.classList.contains(\"itemize\")) {
+            return null;
+        }
+
+        var rows = [];
+        each(list.children, function (item) {
+            var row = outlineRow(item);
+            if (row) {
+                rows.push(row);
+            }
+        });
+        if (!rows.length) {
+            return null;
+        }
+
+        list.textContent = \"\";
+        list.className = \"itemize dk-outline\";
+        each(rows, function (row) {
+            list.appendChild(row);
+        });
+
+        var bar = document.createElement(\"div\");
+        bar.className = \"dk-outline-bar\";
+        var count = document.createElement(\"span\");
+        count.className = \"dk-outline-count\";
+        bar.appendChild(count);
+
+        function say(shown) {
+            count.textContent = shown === rows.length
+                ? rows.length + (rows.length === 1 ? \" name\" : \" names\")
+                : shown + \" of \" + rows.length + \" names\";
+        }
+        say(rows.length);
+
+        var kinds = [];
+        each(rows, function (row) {
+            var kind = row.getAttribute(\"data-dk-kind\");
+            if (kinds.indexOf(kind) === -1) {
+                kinds.push(kind);
+            }
+        });
+
+        var chips = [];
+        if (kinds.length > 1) {
+            var chip = function (label, kind) {
+                var button = document.createElement(\"button\");
+                button.type = \"button\";
+                button.className = \"dk-outline-kind-filter\";
+                button.textContent = label;
+                button.setAttribute(\"aria-pressed\", kind === \"all\" ? \"true\" : \"false\");
+                button.addEventListener(\"click\", function () {
+                    var shown = 0;
+                    each(rows, function (row) {
+                        var hit = kind === \"all\" || row.getAttribute(\"data-dk-kind\") === kind;
+                        row.hidden = !hit;
+                        if (hit) {
+                            shown += 1;
+                        }
+                    });
+                    each(chips, function (other) {
+                        other.setAttribute(\"aria-pressed\",
+                                           other === button ? \"true\" : \"false\");
+                    });
+                    say(shown);
+                });
+                chips.push(button);
+                return button;
+            };
+            bar.appendChild(chip(\"All\", \"all\"));
+            each(kinds.sort(), function (kind) {
+                bar.appendChild(chip(kindLabel(kind), kind));
+            });
+        }
+
+        heading.parentNode.insertBefore(bar, list);
+        return { list: list, rows: rows };
+    }
+
+    function buildOutlines() {
+        each(document.querySelectorAll(\"h3.subsection, h4.subsection, h3.heading, h4.heading\"), function (heading) {
+            if (tidy(heading.textContent).toLowerCase() !== \"overview\") {
+                return;
+            }
+            outlineFor(heading);
         });
     }
 
@@ -1557,12 +2106,32 @@ img.image {
         var head = document.createElement(\"div\");
         head.className = \"dk-index-head\";
         var title = document.createElement(\"h2\");
-        title.textContent = \"Contents\";
+        title.textContent = pageTitle();
+        title.title = title.textContent;
+        var expand = indexTool(\"⊞\", \"Expand every group\");
+        var collapse = indexTool(\"⊟\", \"Collapse every group\");
         var close = createIcon(\"✕\", \"Close the contents\");
         close.className += \" dk-index-close\";
         head.appendChild(title);
+        head.appendChild(expand);
+        head.appendChild(collapse);
         head.appendChild(close);
         nav.appendChild(head);
+
+        /* The manual's own title above the page's, and what the page holds
+           below it: the two things a reference says about itself before
+           its list. */
+        var site = document.querySelector(\"h1.settitle\");
+        if (site && tidy(site.textContent)) {
+            var kicker = document.createElement(\"p\");
+            kicker.className = \"dk-index-site\";
+            kicker.textContent = tidy(site.textContent);
+            nav.appendChild(kicker);
+        }
+
+        var meta = document.createElement(\"p\");
+        meta.className = \"dk-index-meta\";
+        nav.appendChild(meta);
 
         var filter = document.createElement(\"input\");
         filter.type = \"search\";
@@ -1676,6 +2245,15 @@ img.image {
             };
         }
 
+        function countIn(group) {
+            var count = document.createElement(\"span\");
+            count.className = \"dk-count\";
+            count.textContent = String(group.entries.length);
+            count.title = group.entries.length
+                + (group.entries.length === 1 ? \" name\" : \" names\");
+            group.link.appendChild(count);
+        }
+
         function finishGroup(group) {
             if (!group.list || !group.list.children.length) {
                 if (group.list) {
@@ -1697,6 +2275,7 @@ img.image {
             });
             group.row.insertBefore(toggle, group.link);
             group.toggle = toggle;
+            countIn(group);
         }
 
         /* A page that holds its own sections is indexed from its
@@ -1794,6 +2373,9 @@ img.image {
                 item.appendChild(group.list);
             }
             group.link = anchor;
+            if (group.entries.length) {
+                countIn(group);
+            }
             return group;
         }
 
@@ -1885,16 +2467,45 @@ img.image {
                 watched.push(target);
             }
         });
-        function mark() {
-            // The bar is inserted after the index, so it is looked up now.
+        /* The reader's place is read from offsets measured once, not from
+           a rectangle per card per frame: a page of five hundred
+           definitions carries a thousand of them, and measuring all of
+           them on every frame is what makes it stutter.  The offsets are
+           in document order, so the one in view is a binary search away
+           and a frame reads no layout at all. */
+        var marks = [];
+        var line = 96;
+
+        function measure() {
             var bar = document.querySelector(\".dk-bar\");
-            var line = (bar ? bar.getBoundingClientRect().bottom : 0) + 32;
-            var found = null;
+            line = (bar ? bar.getBoundingClientRect().height : 44) + 32;
+            var list = [];
             each(watched, function (target) {
-                if (target.getBoundingClientRect().top <= line) {
-                    found = byTarget.get(target);
-                }
+                list.push({
+                    at: target.getBoundingClientRect().top + window.scrollY,
+                    item: byTarget.get(target)
+                });
             });
+            list.sort(function (first, second) {
+                return first.at - second.at;
+            });
+            marks = list;
+        }
+
+        function place() {
+            var y = window.scrollY + line;
+            var low = 0;
+            var high = marks.length - 1;
+            var found = null;
+            while (low <= high) {
+                var middle = (low + high) >> 1;
+                if (marks[middle].at <= y) {
+                    found = marks[middle].item;
+                    low = middle + 1;
+                } else {
+                    high = middle - 1;
+                }
+            }
             if (!found && groups.length) {
                 found = groups[0];
             }
@@ -1903,20 +2514,44 @@ img.image {
             }
         }
 
+        var waiting = false;
+        var progress = null;
+
+        function frame() {
+            waiting = false;
+            if (progress === null) {
+                progress = document.querySelector(\".dk-progress\") || false;
+            }
+            place();
+            if (progress) {
+                var room = document.documentElement.scrollHeight - window.innerHeight;
+                progress.style.width = (room > 0
+                    ? Math.min(100, (window.scrollY / room) * 100)
+                    : 0) + \"%\";
+            }
+        }
+
+        function later() {
+            if (!waiting) {
+                waiting = true;
+                window.requestAnimationFrame(frame);
+            }
+        }
+
         if (watched.length) {
-            var waiting = false;
-            var later = function () {
-                waiting = false;
-                mark();
-            };
-            window.addEventListener(\"scroll\", function () {
-                if (!waiting) {
-                    waiting = true;
-                    window.requestAnimationFrame(later);
-                }
-            }, { passive: true });
-            window.addEventListener(\"resize\", later);
-            mark();
+            measure();
+            window.addEventListener(\"scroll\", later, { passive: true });
+            window.addEventListener(\"resize\", function () {
+                measure();
+                later();
+            });
+            /* Web fonts and a diagram land after the first paint and move
+               every offset with them. */
+            window.addEventListener(\"load\", function () {
+                measure();
+                later();
+            });
+            place();
         }
 
         filter.addEventListener(\"input\", function () {
@@ -1967,7 +2602,62 @@ img.image {
             }
         });
 
-        return { nav: nav, filter: filter, close: close, groups: groups };
+        /* The filter is where a reader lands after pressing /: the arrow
+           keys walk the rows it left, so a name is a keystroke away and
+           not a reach for the mouse. */
+        filter.addEventListener(\"keydown\", function (event) {
+            if (event.key !== \"ArrowDown\" && event.key !== \"ArrowUp\" && event.key !== \"Escape\") {
+                return;
+            }
+            if (event.key === \"Escape\") {
+                filter.value = \"\";
+                filter.dispatchEvent(new Event(\"input\"));
+                return;
+            }
+            var links = [];
+            each(nav.querySelectorAll(\"a[href^='#']\"), function (link) {
+                var item = link.closest(\"li\");
+                if (item && !item.hidden && link.getClientRects().length) {
+                    links.push(link);
+                }
+            });
+            if (!links.length) {
+                return;
+            }
+            event.preventDefault();
+            var at = links.indexOf(document.activeElement);
+            var next = event.key === \"ArrowDown\"
+                ? Math.min(at + 1, links.length - 1)
+                : Math.max(at - 1, 0);
+            links[next].focus();
+        });
+
+        meta.textContent = (groups.length
+            ? groups.length + (groups.length === 1 ? \" section · \" : \" sections · \")
+            : \"\") + entries.length + (entries.length === 1 ? \" name\" : \" names\");
+
+        expand.addEventListener(\"click\", function () {
+            each(groups, function (group) {
+                if (group.list) {
+                    openGroup(group, true);
+                }
+            });
+        });
+        collapse.addEventListener(\"click\", function () {
+            each(groups, function (group) {
+                if (group.list) {
+                    openGroup(group, false);
+                }
+            });
+        });
+
+        return {
+            nav: nav,
+            filter: filter,
+            close: close,
+            groups: groups,
+            remeasure: measure
+        };
     }
 
     /* --- the bar and the drawer --------------------------------------- */
@@ -1982,13 +2672,34 @@ img.image {
         return button;
     }
 
+    /* A small button in the index's own head: the same piece as the bar's
+       icons, one step quieter. */
+    function indexTool(label, text) {
+        var button = createIcon(text, label);
+        button.className = \"dk-index-tool\";
+        return button;
+    }
+
     function pageTitle() {
-        var heading = document.querySelector(\"h2.chapter, h3.section, h4.subsection, h1\");
+        /* The chapter names the page; a section only does so when the
+           page holds no chapter of its own. */
+        var heading = document.querySelector(\"h2.chapter\")
+            || document.querySelector(\"h3.section\")
+            || document.querySelector(\"h4.subsection\")
+            || document.querySelector(\"h1\");
         var title = heading ? tidy(heading.textContent) : \"\";
         if (!title) {
             title = tidy(document.title);
         }
         return title || \"Contents\";
+    }
+
+    /* texi2any titles a manual that sets none \"Untitled Document\"; the tab
+       a reader keeps open deserves the page's own name. */
+    function retitle() {
+        if (!document.title || /^\\s*(untitled document)?\\s*$/i.test(document.title)) {
+            document.title = pageTitle();
+        }
     }
 
     function buildBar(index) {
@@ -2011,10 +2722,15 @@ img.image {
         var theme = createIcon(\"◐\", \"Switch between a light and a dark page\");
         theme.className += \" dk-theme\";
 
+        var progress = document.createElement(\"div\");
+        progress.className = \"dk-progress\";
+        progress.setAttribute(\"aria-hidden\", \"true\");
+
         bar.appendChild(menu);
         bar.appendChild(title);
         bar.appendChild(top);
         bar.appendChild(theme);
+        bar.appendChild(progress);
 
         theme.addEventListener(\"click\", function () {
             applyTheme(root.getAttribute(\"data-dk-theme\") === \"dark\" ? \"light\" : \"dark\");
@@ -2022,8 +2738,13 @@ img.image {
         top.addEventListener(\"click\", function () {
             window.scrollTo({ top: 0, behavior: reduceMotion() ? \"auto\" : \"smooth\" });
         });
+        var atTop = true;
         window.addEventListener(\"scroll\", function () {
-            top.hidden = window.scrollY < 640;
+            var next = window.scrollY < 640;
+            if (next !== atTop) {
+                atTop = next;
+                top.hidden = next;
+            }
         }, { passive: true });
 
         return { bar: bar, menu: menu, theme: theme, top: top };
@@ -2202,8 +2923,11 @@ img.image {
     /* --- start -------------------------------------------------------- */
 
     applyTheme(preferredTheme());
+    retitle();
     addCopyButtons();
     addSourcePanels();
+    addExampleCopies();
+    buildOutlines();
     renderDiagrams();
 
     var index = buildIndex();
@@ -2226,6 +2950,7 @@ img.image {
         }
         /* The index was built before the bar existed; measuring now that
            both are in the page marks the reader's place on arrival. */
+        index.remeasure();
         window.dispatchEvent(new Event(\"scroll\"));
     }
 }());

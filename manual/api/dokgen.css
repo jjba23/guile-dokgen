@@ -115,12 +115,26 @@ html {
     background: var(--dk-bg);
 }
 
+/* The wash of accent behind the page is a layer of its own, fixed once.
+   Painted as the body's background with background-attachment: fixed it
+   is repainted on every scroll frame, which a page of five hundred
+   definitions cannot afford. */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(120% 80% at 12% -10%, color-mix(in srgb, var(--dk-accent) 7%, transparent), transparent 62%);
+}
+
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
     }
 
     .dk-index,
+    .dk-code-copy,
     .dk-toggle::before {
         transition: none;
     }
@@ -140,10 +154,6 @@ body:not(.dk-has-index) {
     padding: 0 clamp(1.1rem, 3vw, 2.8rem) 6rem;
     color: var(--dk-fg);
     background-color: var(--dk-bg);
-    /* A wash of the accent behind the page, so the surfaces over it have
-       something to blur. */
-    background-image: radial-gradient(120% 80% at 12% -10%, color-mix(in srgb, var(--dk-accent) 7%, transparent), transparent 62%);
-    background-attachment: fixed;
     font-family: var(--dk-sans);
     font-size: 1rem;
     line-height: 1.68;
@@ -301,8 +311,6 @@ body.dk-has-index {
     padding: 0 clamp(1.1rem, 3vw, 2.8rem) 6rem;
     color: var(--dk-fg);
     background-color: var(--dk-bg);
-    background-image: radial-gradient(120% 80% at 12% -10%, color-mix(in srgb, var(--dk-accent) 7%, transparent), transparent 62%);
-    background-attachment: fixed;
     font-family: var(--dk-sans);
     font-size: 1rem;
     line-height: 1.68;
@@ -488,6 +496,7 @@ body.dk-has-index pre.verbatim {
 }
 
 body.dk-has-index div.example {
+    position: relative;
     margin: 1rem 0;
     padding: 0.85rem 1rem;
     background: var(--dk-code);
@@ -642,6 +651,18 @@ body.dk-has-index blockquote {
     display: none;
 }
 
+/* How much of a long page is left, drawn along the bottom of the bar. */
+.dk-progress {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 0;
+    height: 2px;
+    background: var(--dk-accent);
+    opacity: 0.9;
+    pointer-events: none;
+}
+
 .dk-scrim {
     display: none;
 }
@@ -664,19 +685,62 @@ body.dk-has-index blockquote {
 .dk-index-head {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 1.1rem 1rem 0.55rem;
+    gap: 0.15rem;
+    padding: 0.95rem 0.55rem 0.2rem 0.85rem;
 }
 
+/* The page names itself here: the library the chapter documents, not the
+   word every reference calls itself. */
 .dk-index-head h2 {
     flex: 1;
+    min-width: 0;
     margin: 0;
+    overflow: hidden;
+    color: var(--dk-fg);
+    font-family: var(--dk-serif);
+    font-size: 0.98rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dk-index-site {
+    margin: 0 0.85rem 0.15rem;
     color: var(--dk-muted);
     font-family: var(--dk-sans);
-    font-size: 0.66rem;
+    font-size: 0.6rem;
     font-weight: 600;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
+}
+
+.dk-index-meta {
+    margin: 0 0.85rem 0.6rem;
+    color: var(--dk-muted);
+    font-family: var(--dk-sans);
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+}
+
+.dk-index-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--dk-muted);
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+    font: 600 0.82rem/1 var(--dk-sans);
+    cursor: pointer;
+}
+
+.dk-index-tool:hover {
+    color: var(--dk-accent-strong);
+    background: var(--dk-accent-soft);
 }
 
 .dk-index-close {
@@ -751,6 +815,9 @@ body.dk-has-index blockquote {
 }
 
 .dk-row > a {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
     flex: 1;
     min-width: 0;
     padding: 0.28rem 0.45rem;
@@ -778,6 +845,18 @@ body.dk-has-index blockquote {
 
 .dk-row > a:hover {
     background: var(--dk-accent-soft);
+}
+
+/* How many definitions a section holds, the way an editor counts the
+   nodes under a folded one. */
+.dk-count {
+    flex: none;
+    margin-left: auto;
+    color: var(--dk-muted);
+    font-family: var(--dk-sans);
+    font-size: 0.64rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
 }
 
 .dk-row > a[aria-current="location"] {
@@ -922,6 +1001,147 @@ dl.def-block > dd strong.strong {
     color: var(--dk-fg);
 }
 
+/* --- the overview, as an outline ------------------------------------ */
+
+/* A module opens with every name it exports.  Read as bullets it is a
+   list of six hundred lines; read as rows it is the outline an editor
+   shows: what kind of thing each name is, the arguments it takes and the
+   sentence that documents it.  The chapter writes a plain list, so a
+   reader without the script still gets one. */
+
+.dk-outline-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 1rem 0 0.3rem;
+}
+
+.dk-outline-count {
+    margin-right: auto;
+    color: var(--dk-muted);
+    font-family: var(--dk-sans);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.dk-outline-kind-filter {
+    padding: 0.14rem 0.5rem;
+    color: var(--dk-muted);
+    background: transparent;
+    border: 1px solid var(--dk-border);
+    border-radius: 999px;
+    font: 500 0.68rem/1.5 var(--dk-sans);
+    cursor: pointer;
+}
+
+.dk-outline-kind-filter:hover {
+    color: var(--dk-accent-strong);
+    border-color: var(--dk-accent);
+}
+
+.dk-outline-kind-filter[aria-pressed="true"] {
+    color: var(--dk-accent-strong);
+    background: var(--dk-accent-soft);
+    border-color: var(--dk-accent);
+}
+
+body.dk-has-index ul.dk-outline {
+    margin: 0 0 1.6rem;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+    background: var(--dk-card);
+    border: 1px solid var(--dk-border);
+    border-radius: var(--dk-radius);
+    font-size: 0.85rem;
+}
+
+body.dk-has-index ul.dk-outline > li {
+    display: grid;
+    grid-template-columns: 4.9rem minmax(0, 1.05fr) minmax(0, 1.3fr);
+    gap: 0.1rem 0.9rem;
+    align-items: baseline;
+    margin: 0;
+    padding: 0.42rem 0.8rem;
+    border-top: 1px solid var(--dk-border);
+}
+
+body.dk-has-index ul.dk-outline > li:first-child {
+    border-top: 0;
+}
+
+body.dk-has-index ul.dk-outline > li:hover {
+    background: var(--dk-accent-soft);
+}
+
+body.dk-has-index ul.dk-outline > li[hidden] {
+    display: none;
+}
+
+.dk-outline-kind {
+    justify-self: start;
+    padding: 0.04rem 0.4rem;
+    color: var(--dk-accent-strong);
+    background: var(--dk-accent-soft);
+    border-radius: 999px;
+    font-family: var(--dk-sans);
+    font-size: 0.54rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.dk-outline-name {
+    min-width: 0;
+    font-family: var(--dk-mono);
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+}
+
+.dk-outline-name a {
+    color: var(--dk-fg);
+    text-decoration: none;
+    border-bottom: 0;
+}
+
+body.dk-has-index ul.dk-outline > li:hover .dk-outline-name a {
+    color: var(--dk-accent-strong);
+}
+
+.dk-outline-signature {
+    display: block;
+    margin-top: 0.08rem;
+    overflow: hidden;
+    color: var(--dk-muted);
+    font-family: var(--dk-mono);
+    font-size: 0.72rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dk-outline-summary {
+    min-width: 0;
+    color: var(--dk-muted);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+    body.dk-has-index ul.dk-outline > li {
+        grid-template-columns: 4.2rem minmax(0, 1fr);
+        row-gap: 0.2rem;
+    }
+
+    .dk-outline-summary {
+        grid-column: 2;
+    }
+}
+
 /* --- what the script adds ------------------------------------------- */
 
 .dk-copy {
@@ -946,6 +1166,51 @@ dl.def-block > dd strong.strong {
     background: var(--dk-accent-soft);
 }
 
+/* The button that copies a block of code sits in its corner, out of the
+   way until the pointer or the keyboard comes near it. */
+
+.dk-code-copy {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.3rem;
+    z-index: 1;
+    padding: 0.18rem 0.45rem;
+    color: var(--dk-muted);
+    background: color-mix(in srgb, var(--dk-card) 88%, transparent);
+    border: 1px solid var(--dk-border);
+    border-radius: 5px;
+    font: 500 0.66rem/1.4 var(--dk-sans);
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.12s var(--dk-ease);
+}
+
+div.example:hover > .dk-code-copy,
+div.example:focus-within > .dk-code-copy,
+details.dk-source:hover > .dk-code-copy,
+details.dk-source:focus-within > .dk-code-copy,
+.dk-code-copy:focus-visible {
+    opacity: 1;
+}
+
+/* A page read with a finger has no hover to reveal it. */
+@media (hover: none) {
+    .dk-code-copy {
+        opacity: 1;
+    }
+}
+
+.dk-code-copy:hover {
+    color: var(--dk-accent-strong);
+    border-color: var(--dk-accent);
+}
+
+.dk-code-copy[data-dk-copied="yes"] {
+    color: var(--dk-accent-strong);
+    border-color: var(--dk-accent);
+}
+
 /* --- the source of a definition ------------------------------------- */
 
 /* The script folds the example the chapter marks into this panel, so the
@@ -953,6 +1218,7 @@ dl.def-block > dd strong.strong {
    reader without the script gets the example as the chapter wrote it. */
 
 details.dk-source {
+    position: relative;
     margin-top: 0.8rem;
     border-top: 1px solid var(--dk-border);
 }
@@ -1048,10 +1314,11 @@ details.dk-source pre {
         background: color-mix(in srgb, var(--dk-signature) 70%, transparent);
     }
 
+    /* A blur per card is a blur per definition, and a long page has
+       hundreds of them composited again on every scroll frame.  The cards
+       stay translucent; the bar and the index keep the blur. */
     dl.def-block {
-        background: color-mix(in srgb, var(--dk-card) 78%, transparent);
-        -webkit-backdrop-filter: blur(10px) saturate(120%);
-        backdrop-filter: blur(10px) saturate(120%);
+        background: color-mix(in srgb, var(--dk-card) 88%, transparent);
     }
 
     dl.def-block > dt.def-line {
@@ -1096,6 +1363,9 @@ img.image {
 .dk-index a:focus-visible,
 .dk-icon:focus-visible,
 .dk-copy:focus-visible,
+.dk-code-copy:focus-visible,
+.dk-index-tool:focus-visible,
+.dk-outline-kind-filter:focus-visible,
 .dk-toggle:focus-visible,
 .dk-skip:focus-visible,
 .dk-source > summary:focus-visible,
@@ -1210,9 +1480,12 @@ img.image {
 @media print {
     .dk-index,
     .dk-bar,
+    .dk-progress,
     .dk-skip,
     .dk-scrim,
-    .dk-copy {
+    .dk-copy,
+    .dk-code-copy,
+    .dk-outline-bar {
         display: none !important;
     }
 

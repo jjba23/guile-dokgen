@@ -6,6 +6,33 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.13.0 — 2026-11-29
+
+** Added
+
+- A module's ~Overview~ is read as the outline an editor shows: one row per
+  name with its kind, the arguments it takes and the sentence that documents
+  it, narrowed by a chip per kind.  A reader without JavaScript keeps the
+  plain list the chapter writes.
+- Every example and every definition's source panel can be copied, beside the
+  signature that was already copyable.
+- The index names the page it belongs to, counts the sections and names it
+  holds, counts the names under each row, and opens or folds every group at
+  once.  Its filter takes the arrow keys, and the bar shows how much of the
+  page is left.
+- The chapter is titled after the library it documents -- ~Sift API~ rather
+  than ~API~ -- so a reference says whose it is.
+
+** Changed
+
+- Scrolling a long page no longer measures every definition on every frame:
+  the reader's place is a binary search over offsets taken once.  The cards
+  no longer carry a blur each, and the accent wash behind the page is a fixed
+  layer instead of a fixed background.
+- A build whose texi2any labels no definition block still gets the cards, the
+  index, the copy buttons and the source panels: the script recognises a
+  definition by the category every one of them carries.
+
 * 0.12.0 — 2026-11-26
 
 ** Added
