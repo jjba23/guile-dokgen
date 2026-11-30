@@ -6,6 +6,14 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.23.4 — 2026-11-30
+
+** Documentation
+
+- The README's badges wear ggg 2.4.0: every badge of its main set is a plate
+  lit from behind, rounded into a capsule and rimmed with a bright hairline,
+  so the copies under ~badges/~ come from that set.
+
 * 0.23.2 — 2026-11-29
 
 ** Documentation
