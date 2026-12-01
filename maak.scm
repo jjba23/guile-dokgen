@@ -121,18 +121,17 @@ The program documents itself: the reference is not written by hand, and a
 procedure that is exported is in it, and the numbers this chapter reports
 are the ones its own tree holds.
 
-The diagrams the sources carry are not drawn here.  The renderer is a
-JavaScript tool the pinned environment does not have, so the images under
-manual/api/diagrams are committed, and this task only points the reference
-at the ones that are there -- which is what keeps the reference the same
-wherever it is generated, and `maak docs-check' able to notice a diagram
-that changed without its image following."
+The diagrams the sources carry are drawn here, by whichever renderer is
+installed: `mmdc` for a mermaid diagram, `gnuplot` for a plot.  The images
+they write are committed under manual/api/diagrams, so a chapter generated
+where no renderer is installed -- the pinned environment has neither --
+points at the images already there, and both builds write the same
+reference.  That is what makes a page carry a drawing instead of the text
+that describes one, and what `maak docs-check' reads as a diagram that
+changed without its image following."
   (time-machine-manifest-shell
    (list "sh" "bin/dokgen" "api"
          "--destination" "manual/api"
-         ;; Quoted, so the empty value survives the shell the task runs in.
-         "--mermaid-command" (shell-quote "")
-         "--gnuplot-command" (shell-quote "")
          "./src/dokgen")
    #:verbose? #t)
   (stats))

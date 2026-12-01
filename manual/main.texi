@@ -393,7 +393,13 @@ chapter shows it with @code{@@image}.  If none is, the source is written
 into the chapter with a marker, and the bundled renderer in the page draws
 it in the reader's browser: a project shows its mermaid diagrams without
 installing @code{mmdc} or adding a build step.  A reader without
-JavaScript, and every Info and print reader, sees the source instead.
+JavaScript, and every Info and print reader, sees the source instead, and
+so does a reader whose page could not load the bundled renderer.
+
+An image is worth committing beside its source even in a project that
+relies on the page: a build with no renderer installed points the chapter
+at the image that is already there, so a published page carries a drawing
+rather than a block of code it hopes a browser will turn into one.
 
 A gnuplot block is the same fence with a plot in it:
 
@@ -442,9 +448,9 @@ page; a gnuplot plot is an SVG and stays sharp at any size.
 
 When a diagram has no image --- because no renderer is installed, or
 because the one that ran failed --- the source is written into the manual
-under the line ``Mermaid diagram:'' or ``Gnuplot diagram, as source:''.
-A diagram that silently disappeared would be worse than one a reader has
-to copy.
+under the line ``Mermaid diagram, as source:'' or ``Gnuplot diagram, as
+source:''.  A diagram that silently disappeared would be worse than one a
+reader has to copy.
 
 Two things are left to the manual that includes the chapter, because
 Texinfo keeps them out of it.  @command{texi2any} looks for an image where

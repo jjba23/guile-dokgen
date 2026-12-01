@@ -47,37 +47,7 @@ Every module and what it draws on: the shape of the library in one
 picture, before opening any one of them.  A module many arrows point at
 is the one the rest is built on.
 
-Mermaid diagram, as source:
-
-@example 
-graph LR
-  m0["(dokgen assets)"]
-  m1["(dokgen cli)"]
-  m2["(dokgen commands)"]
-  m3["(dokgen data)"]
-  m4["(dokgen diagrams)"]
-  m5["(dokgen exceptions)"]
-  m6["(dokgen stats)"]
-  m7["(dokgen templates stexi)"]
-  m8["(dokgen utils)"]
-  m9["(dokgen writer)"]
-  m0 --> m9
-  m1 --> m2
-  m1 --> m4
-  m2 --> m0
-  m2 --> m3
-  m2 --> m4
-  m2 --> m6
-  m2 --> m7
-  m2 --> m9
-  m3 --> m5
-  m4 --> m9
-  m7 --> m3
-  m7 --> m4
-  m7 --> m8
-%% dokgen-map
-%% dokgen-mermaid
-@end example
+@image{diagrams/API-e59e1352,,,Mermaid diagram}
 
 @example 
 module                    names  draws on  used by
@@ -132,17 +102,7 @@ manual' does it.
 This module draws on the modules below, and they draw on it.  A solid
 arrow points from a module to the one it draws on.
 
-Mermaid diagram, as source:
-
-@example 
-graph LR
-  m0["(dokgen assets)"]
-  m1["(dokgen writer)"]
-  m2["(dokgen commands)"]
-  m0 --> m1
-  m2 -.-> m0
-%% dokgen-mermaid
-@end example
+@image{diagrams/dokgen_assets-7150efc9,,,Mermaid diagram}
 
 Draws on: @ref{dokgen_writer,(dokgen writer)}.
 
@@ -3810,17 +3770,7 @@ procedure that carries it out.
 @c %end of fragment
 This module draws on the modules below.
 
-Mermaid diagram, as source:
-
-@example 
-graph LR
-  m0["(dokgen cli)"]
-  m1["(dokgen commands)"]
-  m2["(dokgen diagrams)"]
-  m0 --> m1
-  m0 --> m2
-%% dokgen-mermaid
-@end example
+@image{diagrams/dokgen_cli-f96027dd,,,Mermaid diagram}
 
 Draws on: @ref{dokgen_commands,(dokgen commands)} and
 @ref{dokgen_diagrams,(dokgen diagrams)}.
@@ -3940,7 +3890,7 @@ This is a record of the type @code{<configuration>}, with 18 fields:
    (synopsis "Generate API documentation.")
    (description
     "This is the command-line interface of Guile Dokgen, a software to generate API documentation for GNU Guile Scheme projects.")
-   (version "0.23.4")
+   (version "0.23.5")
    (license expat)
    (author "Josep Bigorra")
 
@@ -4007,27 +3957,7 @@ exported names are documented nowhere.
 This module draws on the modules below, and they draw on it.  A solid
 arrow points from a module to the one it draws on.
 
-Mermaid diagram, as source:
-
-@example 
-graph LR
-  m0["(dokgen commands)"]
-  m1["(dokgen assets)"]
-  m2["(dokgen data)"]
-  m3["(dokgen diagrams)"]
-  m4["(dokgen stats)"]
-  m5["(dokgen templates stexi)"]
-  m6["(dokgen writer)"]
-  m7["(dokgen cli)"]
-  m0 --> m1
-  m0 --> m2
-  m0 --> m3
-  m0 --> m4
-  m0 --> m5
-  m0 --> m6
-  m7 -.-> m0
-%% dokgen-mermaid
-@end example
+@image{diagrams/dokgen_commands-691d1580,,,Mermaid diagram}
 
 Draws on: @ref{dokgen_assets,(dokgen assets)}, @ref{dokgen_data,(dokgen
 data)}, @ref{dokgen_diagrams,(dokgen diagrams)},
@@ -4412,19 +4342,7 @@ example, the templates used to work with the
 This module draws on the modules below, and they draw on it.  A solid
 arrow points from a module to the one it draws on.
 
-Mermaid diagram, as source:
-
-@example 
-graph LR
-  m0["(dokgen data)"]
-  m1["(dokgen exceptions)"]
-  m2["(dokgen commands)"]
-  m3["(dokgen templates stexi)"]
-  m0 --> m1
-  m2 -.-> m0
-  m3 -.-> m0
-%% dokgen-mermaid
-@end example
+@image{diagrams/dokgen_data-4b1df56f,,,Mermaid diagram}
 
 Draws on: @ref{dokgen_exceptions,(dokgen exceptions)}.
 
@@ -5150,21 +5068,7 @@ stays readable when the program is missing.
 This module draws on the modules below, and they draw on it.  A solid
 arrow points from a module to the one it draws on.
 
-Mermaid diagram, as source:
-
-@example 
-graph LR
-  m0["(dokgen diagrams)"]
-  m1["(dokgen writer)"]
-  m2["(dokgen cli)"]
-  m3["(dokgen commands)"]
-  m4["(dokgen templates stexi)"]
-  m0 --> m1
-  m2 -.-> m0
-  m3 -.-> m0
-  m4 -.-> m0
-%% dokgen-mermaid
-@end example
+@image{diagrams/dokgen_diagrams-6a30d21a,,,Mermaid diagram}
 
 Draws on: @ref{dokgen_writer,(dokgen writer)}.
 
@@ -5250,7 +5154,7 @@ Source: src/dokgen/diagrams.scm:108
 Default value:
 
 @verbatim 
-""
+"gnuplot %i"
 @end verbatim
 
 @anchor{dk_source_dokgen_diagrams_*gnuplot-command*}
@@ -5272,7 +5176,7 @@ Source: src/dokgen/diagrams.scm:110
 Default value:
 
 @verbatim 
-""
+"mmdc --input %i --output %o.png --scale 2 --backgroundColor transparent"
 @end verbatim
 
 @anchor{dk_source_dokgen_diagrams_*mermaid-command*}
@@ -5555,15 +5459,7 @@ exports is a name the manual can document.
 @c %end of fragment
 The modules below draw on this one.
 
-Mermaid diagram, as source:
-
-@example 
-graph LR
-  m0["(dokgen exceptions)"]
-  m1["(dokgen data)"]
-  m1 -.-> m0
-%% dokgen-mermaid
-@end example
+@image{diagrams/dokgen_exceptions-8781f781,,,Mermaid diagram}
 
 Drawn on by: @ref{dokgen_data,(dokgen data)}.
 
@@ -5726,15 +5622,7 @@ building a repository.
 @c %end of fragment
 The modules below draw on this one.
 
-Mermaid diagram, as source:
-
-@example 
-graph LR
-  m0["(dokgen stats)"]
-  m1["(dokgen commands)"]
-  m1 -.-> m0
-%% dokgen-mermaid
-@end example
+@image{diagrams/dokgen_stats-a3400a40,,,Mermaid diagram}
 
 Drawn on by: @ref{dokgen_commands,(dokgen commands)}.
 
@@ -6074,21 +5962,7 @@ given software project.
 This module draws on the modules below, and they draw on it.  A solid
 arrow points from a module to the one it draws on.
 
-Mermaid diagram, as source:
-
-@example 
-graph LR
-  m0["(dokgen templates stexi)"]
-  m1["(dokgen data)"]
-  m2["(dokgen diagrams)"]
-  m3["(dokgen utils)"]
-  m4["(dokgen commands)"]
-  m0 --> m1
-  m0 --> m2
-  m0 --> m3
-  m4 -.-> m0
-%% dokgen-mermaid
-@end example
+@image{diagrams/dokgen_templates_stexi-d5be1c5c,,,Mermaid diagram}
 
 Draws on: @ref{dokgen_data,(dokgen data)}, @ref{dokgen_diagrams,(dokgen
 diagrams)} and @ref{dokgen_utils,(dokgen utils)}.
@@ -7152,15 +7026,7 @@ its value is 2.
 @c %end of fragment
 The modules below draw on this one.
 
-Mermaid diagram, as source:
-
-@example 
-graph LR
-  m0["(dokgen utils)"]
-  m1["(dokgen templates stexi)"]
-  m1 -.-> m0
-%% dokgen-mermaid
-@end example
+@image{diagrams/dokgen_utils-4661c640,,,Mermaid diagram}
 
 Drawn on by: @ref{dokgen_templates_stexi,(dokgen templates stexi)}.
 
@@ -7428,19 +7294,7 @@ Procedures for writing data to disk.
 @c %end of fragment
 The modules below draw on this one.
 
-Mermaid diagram, as source:
-
-@example 
-graph LR
-  m0["(dokgen writer)"]
-  m1["(dokgen assets)"]
-  m2["(dokgen commands)"]
-  m3["(dokgen diagrams)"]
-  m1 -.-> m0
-  m2 -.-> m0
-  m3 -.-> m0
-%% dokgen-mermaid
-@end example
+@image{diagrams/dokgen_writer-63ee4dc5,,,Mermaid diagram}
 
 Drawn on by: @ref{dokgen_assets,(dokgen assets)},
 @ref{dokgen_commands,(dokgen commands)} and @ref{dokgen_diagrams,(dokgen

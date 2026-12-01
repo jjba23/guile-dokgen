@@ -79,18 +79,20 @@ module's description is its `;;; Commentary:` or a `#| ... |#` block, and every
 exported name has one.  Run `maak docs` to see how they render.
 
 A docstring may carry a mermaid or gnuplot diagram as a fenced block; the
-manual's *Diagrams* chapter says how each is drawn.  The HTML does not need a
-renderer: a mermaid diagram with no image is drawn in the page from the
-bundled `mermaid.min.js`, and a gnuplot diagram is drawn at build time when
-`gnuplot` is installed.  This project still commits its images so that Info
-and print output have them.  `maak docs` writes each diagram's `.mmd` or `.gp`
-next to the reference and points at the image beside it, so a diagram that
-changed without its image following is a stale reference that
-`maak docs-check` reports.  Draw one with
+manual's *Diagrams* chapter says how each is drawn.  `maak docs` writes each
+diagram's `.mmd` or `.gp` next to the reference and draws it when its renderer
+is on the `PATH`: `mmdc` for mermaid, which `npm install -g
+@mermaid-js/mermaid-cli` puts there, and `gnuplot` for a plot.  Commit the
+image with the source, because that is what a build without the renderer
+shows: it points the chapter at the image that is there, so the page carries a
+drawing instead of code, in the HTML as well as in Info and print.  A diagram
+that changed without its image following is a stale reference that `maak
+docs-check` reports, and one with no image at all is drawn in the page from
+the bundled `mermaid.min.js`.  Draw a diagram on its own with
 
 ```shell
-npx --yes @mermaid-js/mermaid-cli@11 \
-    --input manual/api/diagrams/NAME.mmd --output manual/api/diagrams/NAME.png
+npx --yes @mermaid-js/mermaid-cli@11 --input manual/api/diagrams/NAME.mmd \
+    --output manual/api/diagrams/NAME.png --scale 2 --backgroundColor transparent
 gnuplot -e 'set terminal svg; set output "manual/api/diagrams/NAME.svg"' \
     manual/api/diagrams/NAME.gp
 ```
