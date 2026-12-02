@@ -728,6 +728,21 @@ provided, @var{DEFAULT_DOC_PATH} is used. The chapter is
 @appendix Version History
 
 @table @dfn
+@item Version 0.23.8, December 2, 2026
+@itemize
+@item
+A page asks for the manual's index once rather than once per definition: a
+caption that names the file a definition came from wanted
+@file{dokgen-index.json}, and the index was only remembered after its answer
+arrived, so a reference page of several hundred definitions opened that many
+requests for the one file.  A chapter built without an index is no longer
+asked for one on every keystroke of the filter.
+@item
+A release carries the version into @code{@@set VERSION}, the website and the
+README badge again.  A second, shadowed release ritual had left the three of
+them at 0.23.6 while the source said 0.23.7, and the check that would have
+noticed was reading an empty list of copies.
+@end itemize
 @item Version 0.23.6, December 1, 2026
 @itemize
 @item
