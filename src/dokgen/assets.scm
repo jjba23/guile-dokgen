@@ -2281,6 +2281,7 @@ img.image {
        name, so that the filter on a module page can reach the rest of the
        manual without going home first. */
     var manualIndex = null;
+    var manualWaiting = null;
 
     function manualBase() {
         var base = \"\";
@@ -2292,26 +2293,43 @@ img.image {
         return base;
     }
 
+    /* A page writes a caption for every definition it holds, and each of
+       them wants the index: they wait on the one request rather than ask
+       for the file once apiece.  A request that fails is not made again,
+       so a chapter built without an index is not asked for on every
+       keystroke. */
     function loadManual(done) {
-        if (manualIndex) {
-            done(manualIndex);
+        if (manualIndex !== null) {
+            done(manualIndex || null);
             return;
         }
         if (!window.fetch || !window.JSON) {
             done(null);
             return;
         }
+        if (manualWaiting) {
+            manualWaiting.push(done);
+            return;
+        }
+        manualWaiting = [done];
+        var settle = function (data) {
+            if (!manualWaiting) {
+                return;
+            }
+            manualIndex = data || false;
+            var waiting = manualWaiting;
+            manualWaiting = null;
+            each(waiting, function (callback) {
+                callback(manualIndex || null);
+            });
+        };
         window.fetch(manualBase() + \"dokgen-index.json\")
             .then(function (response) {
                 return response.ok ? response.json() : null;
             })
-            .then(function (data) {
-                manualIndex = data || false;
-                done(manualIndex || null);
-            })
+            .then(settle)
             .catch(function () {
-                manualIndex = false;
-                done(null);
+                settle(null);
             });
     }
 

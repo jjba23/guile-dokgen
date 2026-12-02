@@ -171,6 +171,10 @@ something read off the tree. |#
                (assert-contains #:expect SCRIPT
                                 #:got "press /"
                                 #:name "and which key reaches it"))
+         (test "the manual's index is asked for once, not once per caption"
+               (assert-contains #:expect SCRIPT
+                                #:got "manualWaiting"
+                                #:name "a page's callers share one request"))
          (test "a module page says where it is and what is next"
                (assert-contains #:expect SCRIPT
                                 #:got "dk-trail"
