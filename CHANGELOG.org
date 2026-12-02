@@ -6,6 +6,13 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.23.8 (2026-12-02)
+
+** Changed
+
+- The manual's index is asked for once for the whole page, not once per definition: the reference page that writes a caption for every definition opened hundreds of requests for dokgen-index.json, and now waits on the one already in flight.
+  A release carries the version into the manual, the website and the README badge again: a shadowed second ritual had left the three at 0.23.6 while the source said 0.23.7, and the check that would have noticed was reading an empty list of copies.
+
 * 0.23.7 (2026-12-02)
 
 ** Changed
