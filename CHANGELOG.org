@@ -6,6 +6,12 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.23.7 (2026-12-02)
+
+** Changed
+
+- Builds against Guix master at ecbebf72 and the channel that carries jointhefreeworld 2.0.9; nothing else changed.
+
 * 0.23.6 (2026-12-01)
 
 ** Changed
