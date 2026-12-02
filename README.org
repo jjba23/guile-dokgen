@@ -8,7 +8,7 @@
 #+options: toc:2 num:nil
 #+language: en
 
-[[https://github.com/jjba23/guile-dokgen/actions/workflows/ci.yml][https://github.com/jjba23/guile-dokgen/actions/workflows/ci.yml/badge.svg]] [[./badges/license-mit.svg]] [[./badges/release-0.23.6.svg]] [[./badges/guile-3.0+.svg]] [[./badges/guix-channel.svg]]
+[[https://github.com/jjba23/guile-dokgen/actions/workflows/ci.yml][https://github.com/jjba23/guile-dokgen/actions/workflows/ci.yml/badge.svg]] [[./badges/license-mit.svg]] [[./badges/release.svg]] [[./badges/guile-3.0+.svg]] [[./badges/guix-channel.svg]]
 
 /Guile Dokgen/ is a command-line program and accompanying library that
 extracts the API documentation of [[https://www.gnu.org/software/guile/][GNU Guile]] Scheme modules and writes it

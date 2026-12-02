@@ -38,9 +38,6 @@
 
 ;; ====== Maak file constants ======
 
-(define version-file
-  "src/dokgen/cli.scm")
-
 ;; The stylesheet the HTML manual is rendered with: the jointhefreeworld one,
 ;; so the manual looks like the rest of the collection.
 (define manual-css-url
@@ -65,20 +62,6 @@ The shell is handed the script as one word, so the script keeps its pipes, its
   (time-machine-manifest-shell (list "sh" "-c" (shell-quote script))
                                #:verbose? #t))
 
-(define (current-version)
-  "Return the version `src/dokgen/cli.scm' states."
-  (let* ((text (call-with-input-file version-file get-string-all))
-         (found (string-match "\\(version \"([0-9]+\\.[0-9]+\\.[0-9]+)\"\\)" text)))
-    (unless found
-      (task-error "~a does not state a version" #:args (list version-file)))
-    (match:substring found 1)))
-
-(define (valid-version? version)
-  "Return @code{#t} when @var{version} is numbered like 0.5.0."
-  (and (string? version)
-       (string-match "^[0-9]+\\.[0-9]+\\.[0-9]+$" version)
-       #t))
-
 ;; ====== Maak file tasks ======
 
 (define (help)
@@ -88,10 +71,6 @@ The shell is handed the script as one word, so the script keeps its pipes, its
 (define (default)
   "List the tasks this project defines."
   (list-tasks))
-
-(define (version)
-  "Print the version this checkout states."
-  (format #t "guile-dokgen ~a~%" (current-version)))
 
 (define (test)
   "Run every spec the test tree holds.
@@ -253,104 +232,6 @@ is removed afterwards; what the tree keeps is the source."
 (define (clean)
   "Remove build artefacts."
   (delete-file-recursively "reports"))
-
-;;; --- releasing ---
-;;;
-;;; The version is stated once, in the command-line specification, and quoted
-;;; everywhere a reader meets it: the manual's `@set VERSION', the README badge
-;;; and the website.  A release rewrites the number inside a shape it knows and
-;;; touches nothing else -- prose that happens to contain a number is not a
-;;; version -- and `maak version-check' fails when a quotation has drifted, so
-;;; CI notices before a reader does.  The package definition reads the number
-;;; from the source and keeps no copy.
-
-;; Each entry is a file and the shape the number takes in it.
-(define version-quotations
-  '(("src/dokgen/cli.scm" . "(version \"~a\")")
-    ("manual/main.texi" . "@set VERSION ~a")
-    ("README.org" . "release-~a")
-    ("website/index.html" . "v~a")))
-
-(define (quotation-text file)
-  "Return the text of FILE, or fail closed when it cannot be read."
-  (unless (file-exists? file)
-    (task-error "~a quotes the version but does not exist" #:args (list file)))
-  (call-with-input-file file get-string-all))
-
-(define (write-version! old new)
-  "Write NEW over OLD in every file that quotes the version.
-
-A file that does not quote OLD in the shape listed is an error rather than a
-silent skip: a quotation that was not rewritten is the inconsistency this
-exists to prevent."
-  (for-each
-   (lambda (entry)
-     (let* ((file (car entry))
-            (text (quotation-text file))
-            (from (format #f (cdr entry) old))
-            (to (format #f (cdr entry) new)))
-       (unless (string-contains text from)
-         (task-error "~a does not quote ~s" #:args (list file from)))
-       (call-with-output-file file
-         (lambda (port) (display (string-replace-substring text from to) port)))))
-   version-quotations))
-
-(define (version-check)
-  "Fail when a file quotes a version other than the one the source states."
-  (let ((current (current-version)))
-    (for-each
-     (lambda (entry)
-       (let ((expected (format #f (cdr entry) current)))
-         (unless (string-contains (quotation-text (car entry)) expected)
-           (task-error "~a does not quote ~s; run `maak release VERSION'"
-                       #:args (list (car entry) expected)))))
-     version-quotations)
-    (log-info "version ~a is consistent in ~a files"
-              current (length version-quotations))))
-
-(define (release . args)
-  "Cut a release: write the version, run the gates, commit and tag.
-
-With a version, write it into every file that quotes it, run `version-check',
-`check' and `test',
-commit everything tracked as `chore(release): vX.Y.Z' and tag that commit
-`vX.Y.Z'.  The gates run before the commit, so a release that would have been
-broken is never tagged.  A version that is already tagged is refused.
-
-With no argument, say what the current version is and change nothing."
-  (let ((current (current-version))
-        (requested (and (pair? args) (car args))))
-    (cond
-     ((null? args)
-      (format #t "guile-dokgen ~a~%~%To release: maak release VERSION~%"
-              current))
-     ((not (valid-version? requested))
-      (task-error "~s is not a version; a release is numbered like 0.5.0"
-                  #:args (list requested)))
-     (else
-      (let ((tag (~ "v~a" requested)))
-        (when (member tag (git:git-tags))
-          (task-error "~a is already a tag; bump the version first"
-                      #:args (list tag)))
-        (log-info "release: ~a -> ~a" current requested)
-        (write-version! current requested)
-        ;; The reference quotes the version, and the statistics name the
-        ;; commit they were measured at: both are taken again after the
-        ;; version is written and before the tree is tagged.
-        (docs)
-        (version-check)
-        (check)
-        (test)
-        (git:git (list "add" "--all"))
-        (let ((staged (string-trim-both
-                       (git:git-output (list "diff" "--cached" "--name-only")))))
-          (if (string-null? staged)
-              (log-info "release: nothing to commit")
-              (git:git (list "commit" "--message"
-                             (~ "chore(release): v~a" requested))))
-          (git:git (list "tag" "--annotate" tag "--message"
-                         (~ "guile-dokgen ~a" requested)))
-          (log-info "A tag nobody has fetched is not a release yet:~%  git push origin trunk --follow-tags")))))))
 
 ;; ====== Agent skills ======
 
@@ -613,7 +494,11 @@ over general advice, and the narrowest rule here wins over the broadest.
 ;; Every other file that carries the version, and the pattern that finds it
 ;; there.  The first group of each pattern is the version.
 (define version-copies
-  '())
+  '(("manual/main.texi" . "@set VERSION ([0-9]+\\.[0-9]+\\.[0-9]+)")
+    ("website/index.html" . "v([0-9]+\\.[0-9]+\\.[0-9]+)")
+    ;; The badge keeps one name whatever it shows, so that a release rewrites
+    ;; the number instead of renaming a file readers link to.
+    ("badges/release.svg" . ">([0-9]+\\.[0-9]+\\.[0-9]+)<")))
 
 ;; The file the release notes are kept in, the level its release headings are
 ;; written at, and the heading its notes sit under.  #f when the repository
@@ -640,9 +525,10 @@ over general advice, and the narrowest rule here wins over the broadest.
 (define version-paths '())
 
 ;; A file that records the version and has to be regenerated rather than
-;; written -- a lock file naming the package's own version -- is refreshed by
-;; this command once the copies are written.  `()' where there is none.
-(define version-refresh '())
+;; written -- a lock file naming the package's own version, or the API
+;; reference this program generates -- is refreshed by this command once the
+;; copies are written.  `()' where there is none.
+(define version-refresh '("maak" "docs"))
 
 ;; The library's own helpers, bound under names of this block's making: a
 ;; repository is free to name a task `run' or `git', and such a task would
