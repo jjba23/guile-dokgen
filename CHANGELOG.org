@@ -6,6 +6,13 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.25.0 (2026-12-03)
+
+** Changed
+
+- The behaviour a chapter is read with is now written in TypeScript: src/dokgen/dokgen.ts is the source, checked in strict mode by tsconfig.json, and the JavaScript the module carries is compiled from it.  The page a reader gets is the same one; a wrong name, an argument of the wrong sort or a value that may be missing now fails the compile instead of the reader's browser.
+  A new `maak assets' task compiles the TypeScript, folds the result into the string the assets module carries and writes the stylesheet and the script beside the chapter; a new `maak assets-check' task fails when the module no longer says what the TypeScript says, which is the one way the two can drift apart.  Without tsc on the PATH the module keeps the compiled script the tree already carries, the way a build with no renderer keeps a diagram's image.
+
 * 0.24.0 (2026-12-03)
 
 ** Changed
