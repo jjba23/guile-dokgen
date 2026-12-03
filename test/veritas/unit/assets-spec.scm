@@ -91,6 +91,20 @@ something read off the tree. |#
                (assert-contains #:expect SCRIPT
                                 #:got "dk-diagram"
                                 #:name "the diagram gets a plate of its own"))
+         (test "the index opens and folds every group with a drawn icon"
+               (assert-contains #:expect SCRIPT
+                                #:got "dk-glyph"
+                                #:name "the pair is drawn, not typed")
+               (assert-false (string-contains SCRIPT "⊞")
+                             #:name "the boxed plus is gone")
+               (assert-false (string-contains SCRIPT "⊟")
+                             #:name "and the boxed minus with it")
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-glyph"
+                                #:name "the stroke a drawn icon is read with")
+               (assert-contains #:expect STYLESHEET
+                                #:got "border-right: 1.6px solid currentColor"
+                                #:name "and a chevron drawn the same way"))
          (test "the index takes the place of the body's table of contents"
                (assert-contains #:expect SCRIPT
                                 #:got "ul.mini-toc"
@@ -155,6 +169,62 @@ something read off the tree. |#
                (assert-false (string-contains STYLESHEET
                                               "text-align: center;\n    background: #ffffff;")
                              #:name "the old white plate is gone"))
+         (test "a diagram is read through a zoom the reader holds"
+               (assert-contains #:expect SCRIPT
+                                #:got "function zoomDiagram"
+                                #:name "one step of the zoom, and the size it stops at")
+               (assert-contains #:expect SCRIPT
+                                #:got "dk-zoom-level"
+                                #:name "the button that prints the size and resets it")
+               (assert-contains #:expect SCRIPT
+                                #:got "\"wheel\""
+                                #:name "a trackpad pinch zooms the diagram too")
+               (assert-contains #:expect SCRIPT
+                                #:got "dk-diagram-stage"
+                                #:name "the drawing keeps a scroll of its own")
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-diagram-stage"
+                                #:name "and the stylesheet gives it one")
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-zoom-button"
+                                #:name "the pair of buttons beside the size"))
+         (test "a diagram shows one kind of arrow at a time"
+               (assert-contains #:expect SCRIPT
+                                #:got "edge-pattern-dotted"
+                                #:name "the dotted arrows are told apart")
+               (assert-contains #:expect SCRIPT
+                                #:got "dk-layer"
+                                #:name "a chip turns that layer off and on")
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-layer"
+                                #:name "and the chip is drawn as one"))
+         (test "the node under the pointer lights up with its arrows"
+               (assert-contains #:expect SCRIPT
+                                #:got "function light"
+                                #:name "one place decides what is lit")
+               (assert-contains #:expect SCRIPT
+                                #:got "dk-hot"
+                                #:name "the node and the arrows that touch it")
+               (assert-contains #:expect STYLESHEET
+                                #:got "svg.dk-lit .node:not(.dk-hot)"
+                                #:name "the rest of the graph steps back"))
+         (test "a node a reader clicks keeps its light"
+               (assert-contains #:expect SCRIPT
+                                #:got "view.selected"
+                                #:name "the click outlives the pointer leaving")
+               (assert-contains #:expect STYLESHEET
+                                #:got "path.dk-hot"
+                                #:name "an arrow in the light is drawn in the accent"))
+         (test "a picture the build drew is zoomed the same way"
+               (assert-contains #:expect SCRIPT
+                                #:got "function decorateImage"
+                                #:name "a drawing that is a picture is moved too")
+               (assert-contains #:expect SCRIPT
+                                #:got "img.image"
+                                #:name "it is found where texi2any writes it")
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-diagram-tools"
+                                #:name "and it carries the same row of tools"))
          (test "the whole manual is a keystroke from any page"
                (assert-contains #:expect SCRIPT
                                 #:got "dokgen-index.json"

@@ -165,8 +165,8 @@ files beside it:
 The stylesheet: one index down the side holding the sections and every
 definition (a drawer on a phone), a card for each definition with its
 signature at the top, a theme that follows the reader, and diagrams that
-sit on a plate of their own.  A bar holds the page's title, the theme and
-a way back to the top.
+zoom, drag and light up under the pointer.  A bar holds the page's title,
+the theme and a way back to the top.
 @item dokgen.js
 The behaviour: it follows the page's headings and definitions into that
 index, so the table of contents texi2any writes into the body gives way to
@@ -177,7 +177,9 @@ signature, an example or the source of a definition, and opens the source
 a definition carries: a reader of Scheme colours a comment, a string, a
 character, a number and the words a form is built from.  A module's
 overview is read as the outline an editor shows, and a row of the index
-counts the names under it.  A reader without JavaScript keeps the body's
+counts the names under it.  Every drawing -- the graph the renderer drew
+and the image a build drew -- is given a stage of its own, where the
+reader zooms and drags it.  A reader without JavaScript keeps the body's
 table of contents, the navigation and every definition the chapter wrote,
 laid out in one readable column.
 @item dokgen-index.json
@@ -234,6 +236,20 @@ the previous definition, @code{t} returns to the top of the page, and
 @code{/} puts the cursor in the filter, where @code{Escape} clears it.  A
 field keeps the letters for itself while it has the focus, so a filter is
 never typed into the page behind it.
+
+A diagram is a picture a reader moves through.  Every drawing sits in a
+stage of its own: the buttons under it, or a pinch on a trackpad, take it
+from a quarter to four times the size it was drawn at, the button that
+prints that size puts it back, and a drag moves the drawing under the
+pointer while it is wider than the page.  A graph also answers the
+pointer: the node under it is drawn in the accent together with the arrows
+that touch it and the nodes at their other end, and a click keeps that
+light on the node -- the same node again, a click on the plate, or
+@code{Escape} lets it go.  When a graph draws both directions of a
+dependency, a chip under it shows one kind of arrow at a time: @samp{Draws
+on} for the solid arrows and @samp{Drawn on by} for the dotted ones.  None
+of this is the only way in: the modules a graph names are listed under it
+as links, and a reader without JavaScript reads the diagram's source.
 
 A module's overview is the module's shape: every name it exports, the
 kind of thing it is, the arguments it takes and the sentence that
@@ -728,6 +744,29 @@ provided, @var{DEFAULT_DOC_PATH} is used. The chapter is
 @appendix Version History
 
 @table @dfn
+@item Version 0.24.0, December 3, 2026
+@itemize
+@item
+A diagram is a picture a reader moves through: every drawing sits in a
+stage of its own, with buttons (or a trackpad pinch) for a zoom from a
+quarter to four times its drawn size, a button printing that size that
+puts it back, and a drag that pans it.  The map of a whole library keeps
+its own size at 100%, so it is scrolled and zoomed rather than shrunk to a
+smear, and an image the build drew is moved the same way.
+@item
+A graph lights up under the pointer: the node it is over, the arrows that
+touch it and the nodes at their other end take the accent while the rest
+of the graph steps back, and a click keeps that light on a node until the
+node is clicked again, the plate is clicked, or @code{Escape} is pressed.
+@item
+A chip under a dependency graph shows one kind of arrow at a time:
+@samp{Draws on} for the modules the section draws on, @samp{Drawn on by}
+for the modules that draw on it.
+@item
+The index opens and folds every group with a drawn plus and minus rather
+than the boxed glyphs a fallback font gave, and a group's chevron is drawn
+from two edges instead of typed.
+@end itemize
 @item Version 0.23.8, December 2, 2026
 @itemize
 @item

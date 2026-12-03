@@ -12,7 +12,10 @@
  * opens the source a definition carries in a panel of coloured code, reads
  * a module's overview as the outline of its names, copies a signature, an
  * example or a panel of source, and draws a diagram the build left as
- * source from the bundled renderer.
+ * source from the bundled renderer.  Every drawing, that one and the
+ * image a build drew, is moved in a stage of its own, where the reader
+ * zooms and drags it; a graph also offers a chip per kind of arrow and
+ * lights the node under the pointer together with the arrows it touches.
  *
  * Everything is progressive: the page is complete without this file, and
  * every feature is one selector away from disappearing if the HTML it
@@ -807,8 +810,8 @@
         var title = document.createElement("h2");
         title.textContent = pageTitle();
         title.title = title.textContent;
-        var expand = indexTool("⊞", "Expand every group");
-        var collapse = indexTool("⊟", "Collapse every group");
+        var expand = indexTool("Expand every group", EXPAND_ICON);
+        var collapse = indexTool("Collapse every group", COLLAPSE_ICON);
         var close = createIcon("✕", "Close the contents");
         close.className += " dk-index-close";
         head.appendChild(title);
@@ -1518,11 +1521,19 @@
 
     /* A small button in the index's own head: the same piece as the bar's
        icons, one step quieter. */
-    function indexTool(label, text) {
-        var button = createIcon(text, label);
+    function indexTool(description, paths) {
+        var button = createIcon("", description);
         button.className = "dk-index-tool";
+        /* Drawn rather than typed: a boxed plus from a fallback font is a
+           different shape at every size, and reads as chrome beside the
+           chevrons the rows carry. */
+        button.innerHTML = "<svg class=\"dk-glyph\" viewBox=\"0 0 20 20\""
+            + " aria-hidden=\"true\" focusable=\"false\">" + paths + "</svg>";
         return button;
     }
+
+    var EXPAND_ICON = "<path d=\"M10 4.5v11\"/><path d=\"M4.5 10h11\"/>";
+    var COLLAPSE_ICON = "<path d=\"M4.5 10h11\"/>";
 
     function pageTitle() {
         /* The chapter names the page; a section only does so when the
@@ -1801,8 +1812,12 @@
             restore();
             return;
         }
-        if (drawing && drawing.catch) {
-            drawing.catch(restore);
+        if (drawing && drawing.then) {
+            drawing.then(function () {
+                each(boxes, decorateDiagram);
+            }, restore);
+        } else {
+            each(boxes, decorateDiagram);
         }
     }
 
@@ -1840,6 +1855,368 @@
         drawDiagrams(drawnDiagrams);
     }
 
+    /* --- a diagram the reader can move through ------------------------ */
+
+    /* A graph of a whole library is wider than any page, and even a small
+       one hides where an arrow goes as soon as the pointer is over it.  A
+       diagram is therefore given the three things a picture cannot do: a
+       zoom that keeps its labels the reader's own size, a chip per kind of
+       arrow so one direction of a dependency can be read alone, and a
+       light that follows the node under the pointer -- or the one a reader
+       clicked, which stays lit -- taking the arrows that touch it with it.
+       The chapter lists the modules under its graph, so none of this is
+       the only way into a node. */
+
+    var EDGE_KIND = {
+        solid: "Draws on",
+        dotted: "Drawn on by",
+        dashed: "Dashed"
+    };
+
+    /* The diagrams on the page, so Escape is heard once for all of them
+       rather than once per diagram. */
+    var liveViews = [];
+    var escapeWired = false;
+
+    /* mermaid names a node `flowchart-m0-0' under whatever id the svg
+       carries, and an edge `L_<from>_<to>_<n>'. */
+    function nodeKeyOf(element) {
+        var id = element.getAttribute("id") || "";
+        var at = id.lastIndexOf("flowchart-");
+        return at === -1 ? null : id.slice(at + 10).replace(/-\d+$/, "");
+    }
+
+    function edgeEndsOf(edge) {
+        /* The renderer names an edge in its id, and in a data-id when it
+           writes one. */
+        var name = edge.getAttribute("data-id") || edge.getAttribute("id") || "";
+        var parts = String(name).split("_");
+        /* shortcut: a node id with an underscore in it reads as two, which
+           the ids this chapter writes (`m0', `m1') never have; give them
+           one and this reads the graph from the source instead. */
+        return parts[0] === "L" && parts.length >= 4
+            ? [parts[1], parts[parts.length - 2]]
+            : null;
+    }
+
+    /* The dotted edge of a dependency graph also carries mermaid's solid
+       pattern class, so the one that draws the line is looked at first. */
+    function edgeKindOf(edge) {
+        if (edge.classList.contains("edge-pattern-dotted")) {
+            return "dotted";
+        }
+        if (edge.classList.contains("edge-pattern-dashed")) {
+            return "dashed";
+        }
+        return edge.classList.contains("edge-pattern-solid") ? "solid" : null;
+    }
+
+    function toolButton(label, description, className) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = className;
+        button.textContent = label;
+        button.title = description;
+        button.setAttribute("aria-label", description);
+        return button;
+    }
+
+    /* The stage every drawing is moved in, whether it is an svg a renderer
+       wrote or the image a build drew: the plate keeps its size, the
+       drawing scrolls and zooms inside it, and a drag moves the drawing
+       under the pointer.  A drawing that keeps its own size at 100% names
+       it in HOME, and the rest fit the plate.  Returns the zoom's own
+       group for the plate's row of tools, and whether the last pointer
+       gesture was a pan. */
+    function wireStage(plate, drawing, home) {
+        var stage = document.createElement("div");
+        stage.className = "dk-diagram-stage";
+        drawing.parentNode.insertBefore(stage, drawing);
+        stage.appendChild(drawing);
+
+        if (home) {
+            drawing.style.maxWidth = "none";
+            drawing.style.width = Math.round(home) + "px";
+        }
+        var base = drawing.getBoundingClientRect().width
+            || drawing.naturalWidth
+            || 0;
+
+        var out = toolButton("−", "Zoom out of this diagram", "dk-zoom-button");
+        var level = toolButton("100%", "Back to the size the diagram was drawn at",
+                               "dk-zoom-level");
+        var into = toolButton("+", "Zoom into this diagram", "dk-zoom-button");
+
+        function say(percent) {
+            level.textContent = Math.round(percent) + "%";
+        }
+
+        function zoomDiagram(factor) {
+            var current = drawing.getBoundingClientRect().width;
+            if (!current || !base) {
+                return;
+            }
+            /* A quarter to four times the size the diagram was drawn at:
+               past either end its labels are a blur or a single node. */
+            var next = Math.min(Math.max(current * factor, base * 0.25), base * 4);
+            var room = stage.getBoundingClientRect();
+            var middle = (stage.scrollLeft + room.width / 2) / current;
+            drawing.style.maxWidth = "none";
+            drawing.style.width = Math.round(next) + "px";
+            stage.scrollLeft = middle * next - room.width / 2;
+            say((next / base) * 100);
+        }
+
+        function reset() {
+            drawing.style.maxWidth = home ? "none" : "";
+            drawing.style.width = home ? Math.round(home) + "px" : "";
+            stage.scrollLeft = 0;
+            stage.scrollTop = 0;
+            say(100);
+        }
+
+        out.addEventListener("click", function () {
+            zoomDiagram(1 / 1.25);
+        });
+        into.addEventListener("click", function () {
+            zoomDiagram(1.25);
+        });
+        level.addEventListener("click", reset);
+        /* A trackpad pinch arrives as a wheel with the modifier the browser
+           puts on it; a plain wheel is the reader scrolling the page. */
+        stage.addEventListener("wheel", function (event) {
+            if (!event.ctrlKey && !event.metaKey) {
+                return;
+            }
+            event.preventDefault();
+            zoomDiagram(event.deltaY < 0 ? 1.15 : 1 / 1.15);
+        }, { passive: false });
+
+        /* A drawing larger than its stage is dragged: the pointer moves the
+           scroll, which is the only pan a reader needs. */
+        var view = { dragged: false, stage: stage };
+        var drag = null;
+        stage.addEventListener("pointerdown", function (event) {
+            if (event.button !== 0) {
+                return;
+            }
+            view.dragged = false;
+            drag = { x: event.clientX, y: event.clientY,
+                     left: stage.scrollLeft, top: stage.scrollTop };
+        });
+        stage.addEventListener("pointermove", function (event) {
+            if (!drag) {
+                return;
+            }
+            var dx = event.clientX - drag.x;
+            var dy = event.clientY - drag.y;
+            if (!view.dragged && Math.abs(dx) + Math.abs(dy) < 4) {
+                return;
+            }
+            view.dragged = true;
+            stage.classList.add("dk-panning");
+            stage.scrollLeft = drag.left - dx;
+            stage.scrollTop = drag.top - dy;
+        });
+        function release() {
+            drag = null;
+            stage.classList.remove("dk-panning");
+        }
+        stage.addEventListener("pointerup", release);
+        stage.addEventListener("pointerleave", release);
+
+        var group = document.createElement("div");
+        group.className = "dk-zoom";
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", "Zoom this diagram");
+        group.appendChild(out);
+        group.appendChild(level);
+        group.appendChild(into);
+        view.group = group;
+        return view;
+    }
+
+    function toolsRow(layers, group) {
+        var tools = document.createElement("div");
+        tools.className = "dk-diagram-tools";
+        if (layers) {
+            tools.appendChild(layers);
+        }
+        tools.appendChild(group);
+        return tools;
+    }
+
+    function decorateDiagram(box) {
+        var svg = box.querySelector("svg");
+        if (!svg || box.getAttribute("data-dk-wired") === "yes") {
+            return;
+        }
+        box.setAttribute("data-dk-wired", "yes");
+        /* A map keeps the size its layout gave it, because shrunk to the
+           page its labels are a smear; the zoom and the drag are how the
+           rest of it is read. */
+        var home = box.classList.contains("dk-map") && svg.viewBox
+            ? svg.viewBox.baseVal.width
+            : 0;
+        var pan = wireStage(box, svg, home);
+
+        /* What is lit: the node and the arrows that touch it, and the nodes
+           at their other end.  One function, so the pointer, a click and
+           the key that clears it cannot disagree. */
+        var nodes = {};
+        each(svg.querySelectorAll("g.node"), function (element) {
+            var key = nodeKeyOf(element);
+            if (key) {
+                nodes[key] = { element: element, edges: [], near: [] };
+            }
+        });
+        var edges = [];
+        var kinds = [];
+        each(svg.querySelectorAll("path.flowchart-link"), function (element) {
+            var kind = edgeKindOf(element);
+            var ends = edgeEndsOf(element);
+            edges.push({ element: element, kind: kind });
+            if (kind && kinds.indexOf(kind) === -1) {
+                kinds.push(kind);
+            }
+            each(ends || [], function (key, side) {
+                var node = nodes[key];
+                if (!node) {
+                    return;
+                }
+                node.edges.push(element);
+                var other = nodes[ends[1 - side]];
+                if (other && other !== node) {
+                    node.near.push(other.element);
+                }
+            });
+        });
+
+        function clearHot() {
+            each(svg.querySelectorAll(".dk-hot"), function (element) {
+                element.classList.remove("dk-hot");
+            });
+            svg.classList.remove("dk-lit");
+        }
+
+        function light(key) {
+            clearHot();
+            var node = key && nodes[key];
+            if (!node) {
+                return;
+            }
+            node.element.classList.add("dk-hot");
+            each(node.near, function (element) {
+                element.classList.add("dk-hot");
+            });
+            each(node.edges, function (element) {
+                element.classList.add("dk-hot");
+            });
+            svg.classList.add("dk-lit");
+        }
+
+        var view = { selected: null, svg: svg };
+
+        each(svg.querySelectorAll("g.node"), function (element) {
+            var key = nodeKeyOf(element);
+            if (!key) {
+                return;
+            }
+            element.addEventListener("pointerenter", function () {
+                if (!view.selected) {
+                    light(key);
+                }
+            });
+            element.addEventListener("pointerleave", function () {
+                if (!view.selected) {
+                    light(null);
+                }
+            });
+        });
+        /* A click keeps one node lit with the rest of the graph back; the
+           same node again, a click on the plate, or Escape lets it go.  A
+           drag across a node is a pan, not a choice. */
+        svg.addEventListener("click", function (event) {
+            if (pan.dragged) {
+                pan.dragged = false;
+                return;
+            }
+            var node = event.target.closest ? event.target.closest("g.node") : null;
+            var key = node ? nodeKeyOf(node) : null;
+            view.selected = key && view.selected !== key ? key : null;
+            light(view.selected);
+        });
+        view.clear = function () {
+            view.selected = null;
+            clearHot();
+        };
+        /* A diagram the page no longer holds is no longer watched. */
+        liveViews = liveViews.filter(function (live) {
+            return live.svg.isConnected;
+        });
+        liveViews.push(view);
+        if (!escapeWired) {
+            escapeWired = true;
+            document.addEventListener("keydown", function (event) {
+                if (event.key !== "Escape") {
+                    return;
+                }
+                each(liveViews, function (live) {
+                    live.clear();
+                });
+            });
+        }
+
+        /* One chip per kind of arrow, and only when there is more than one
+           to choose between. */
+        var layers = document.createElement("div");
+        layers.className = "dk-layers";
+        if (kinds.length > 1) {
+            each(kinds, function (kind) {
+                var label = EDGE_KIND[kind] || kind;
+                var chip = toolButton(label, "Show the arrows that mean "
+                                      + label.toLowerCase(), "dk-layer");
+                chip.setAttribute("aria-pressed", "true");
+                chip.addEventListener("click", function () {
+                    var on = chip.getAttribute("aria-pressed") !== "true";
+                    chip.setAttribute("aria-pressed", on ? "true" : "false");
+                    each(edges, function (edge) {
+                        if (edge.kind === kind) {
+                            edge.element.style.display = on ? "" : "none";
+                        }
+                    });
+                });
+                layers.appendChild(chip);
+            });
+        }
+        box.appendChild(toolsRow(layers, pan.group));
+    }
+
+    /* An image the build drew has no nodes to light and no layers to
+       choose: it gets the stage and the zoom, which is what a map too wide
+       for the page needs to be read at all. */
+    function decorateImage(image) {
+        if (image.getAttribute("data-dk-wired") === "yes") {
+            return;
+        }
+        image.setAttribute("data-dk-wired", "yes");
+        var holder = image.parentNode;
+        var plate = document.createElement("div");
+        plate.className = "dk-diagram";
+        if (holder.tagName === "P" && !holder.textContent.trim()) {
+            holder.parentNode.insertBefore(plate, holder);
+            holder.parentNode.removeChild(holder);
+        } else {
+            holder.insertBefore(plate, image);
+        }
+        plate.appendChild(image);
+        plate.appendChild(toolsRow(null, wireStage(plate, image).group));
+    }
+
+    function decorateDiagrams() {
+        each(document.querySelectorAll("img.image"), decorateImage);
+    }
+
     /* --- start -------------------------------------------------------- */
 
     applyTheme(savedTheme() || systemTheme(), false);
@@ -1850,6 +2227,7 @@
     addExampleCopies();
     buildOutlines();
     renderDiagrams();
+    decorateDiagrams();
 
     var index = buildIndex();
     if (index) {

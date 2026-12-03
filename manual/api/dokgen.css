@@ -8,7 +8,7 @@
  * index down the side with the sections and every definition, a card per
  * definition, a signature that can be copied, the source of a definition
  * behind a panel a reader opens, a light and a dark page, and diagrams
- * that sit on a plate of their own.
+ * that zoom, drag and light up under the pointer.
  *
  * Nothing here is required: the chapter is complete Texinfo without it,
  * and Info and print output never see a line of it.  Every rule is either
@@ -743,6 +743,18 @@ body.dk-has-index blockquote {
     background: var(--dk-accent-soft);
 }
 
+/* The icons a button draws for itself: one stroke weight, one set of
+   corners, the same shape on every machine. */
+.dk-glyph {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 .dk-index-close {
     display: none;
 }
@@ -878,14 +890,26 @@ body.dk-has-index blockquote {
     cursor: pointer;
 }
 
+.dk-toggle:hover {
+    color: var(--dk-accent-strong);
+    background: var(--dk-accent-soft);
+}
+
+/* The chevron is drawn from two edges rather than typed: at this size the
+   triangle a fallback font gives is a smudge.  It points right while the
+   group is folded and turns down when it opens. */
 .dk-toggle::before {
-    content: "▸";
-    font-size: 0.66rem;
-    transition: transform 0.15s ease;
+    content: "";
+    width: 0.34rem;
+    height: 0.34rem;
+    border-right: 1.6px solid currentColor;
+    border-bottom: 1.6px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 0.15s var(--dk-ease);
 }
 
 .dk-toggle[aria-expanded="true"]::before {
-    transform: rotate(90deg);
+    transform: rotate(45deg);
 }
 
 .dk-toggle-empty {
@@ -1336,7 +1360,7 @@ img.image {
     display: block;
     max-width: 100%;
     height: auto;
-    margin: 1rem auto;
+    margin: 0 auto;
     padding: 0.5rem;
     background: #ffffff;
     border: 1px solid var(--dk-border);
@@ -1344,19 +1368,38 @@ img.image {
 }
 
 .dk-diagram {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
     margin: 1rem 0;
     padding: 0.75rem 1rem;
-    overflow-x: auto;
-    text-align: center;
     color: var(--dk-fg);
     background: var(--dk-card);
     border: 1px solid var(--dk-border);
     border-radius: var(--dk-radius);
 }
 
+/* The drawing moves inside a stage of its own: the plate keeps its size,
+   the tools under it stay where they were put, and a graph wider than the
+   page scrolls instead of pushing the page sideways. */
+.dk-diagram-stage {
+    max-width: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    text-align: center;
+}
+
+.dk-diagram-stage.dk-panning {
+    cursor: grabbing;
+    user-select: none;
+}
+
 .dk-diagram svg {
+    display: block;
     max-width: 100%;
     height: auto;
+    margin: 0 auto;
+    cursor: grab;
 }
 
 /* The map of a whole library is wider than any page: it keeps its own
@@ -1366,6 +1409,111 @@ img.image {
 .dk-map svg {
     max-width: none !important;
     height: auto;
+}
+
+/* The row under a drawing: a chip per kind of arrow on the left, the zoom
+   on the right. */
+.dk-diagram-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.dk-layers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-right: auto;
+}
+
+.dk-layer {
+    padding: 0.14rem 0.5rem;
+    color: var(--dk-muted);
+    background: transparent;
+    border: 1px solid var(--dk-border);
+    border-radius: 999px;
+    font: 500 0.68rem/1.5 var(--dk-sans);
+    cursor: pointer;
+}
+
+.dk-layer:hover {
+    color: var(--dk-accent-strong);
+    border-color: var(--dk-accent);
+}
+
+.dk-layer[aria-pressed="true"] {
+    color: var(--dk-accent-strong);
+    background: var(--dk-accent-soft);
+    border-color: var(--dk-accent);
+}
+
+.dk-zoom {
+    display: flex;
+    align-items: center;
+    gap: 0.1rem;
+    margin-left: auto;
+}
+
+.dk-zoom-button,
+.dk-zoom-level {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    padding: 0 0.35rem;
+    color: var(--dk-muted);
+    background: transparent;
+    border: 1px solid var(--dk-border);
+    border-radius: 5px;
+    font: 600 0.78rem/1 var(--dk-sans);
+    cursor: pointer;
+}
+
+/* The button that prints the zoom is also the one that undoes it. */
+.dk-zoom-level {
+    min-width: 3rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.dk-zoom-button:hover,
+.dk-zoom-level:hover {
+    color: var(--dk-accent-strong);
+    background: var(--dk-accent-soft);
+    border-color: var(--dk-accent);
+}
+
+/* The node the pointer is over, or the one the reader clicked, and the
+   arrows that touch it: the rest of the graph steps back.  Mermaid writes
+   the fill and the stroke of a node inline, so the class insists. */
+.dk-diagram svg .node.dk-hot .label-container {
+    stroke: var(--dk-accent) !important;
+    stroke-width: 2px !important;
+}
+
+.dk-diagram svg path.dk-hot {
+    stroke: var(--dk-accent-strong) !important;
+    stroke-width: 2px !important;
+}
+
+.dk-diagram svg .node,
+.dk-diagram svg .edgePaths > path {
+    transition: opacity 0.12s var(--dk-ease);
+}
+
+.dk-diagram svg.dk-lit .node:not(.dk-hot),
+.dk-diagram svg.dk-lit .edgePaths > path:not(.dk-hot),
+.dk-diagram svg.dk-lit .edgeLabels > *:not(.dk-hot) {
+    opacity: 0.14;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dk-diagram svg .node,
+    .dk-diagram svg .edgePaths > path {
+        transition: none;
+    }
 }
 
 /* --- the trail, the pager, and the rest of the manual ---------------- */
@@ -1486,6 +1634,9 @@ img.image {
 .dk-outline-kind-filter:focus-visible,
 .dk-toggle:focus-visible,
 .dk-skip:focus-visible,
+.dk-layer:focus-visible,
+.dk-zoom-button:focus-visible,
+.dk-zoom-level:focus-visible,
 .dk-source > summary:focus-visible,
 .dk-index-filter:focus-visible {
     outline: 2px solid var(--dk-accent);
@@ -1603,6 +1754,7 @@ img.image {
     .dk-scrim,
     .dk-copy,
     .dk-code-copy,
+    .dk-diagram-tools,
     .dk-outline-bar {
         display: none !important;
     }
