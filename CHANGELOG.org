@@ -6,6 +6,14 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.24.0 (2026-12-03)
+
+** Changed
+
+- A diagram is a picture a reader moves through: every drawing sits in a stage of its own with a zoom, from a quarter to four times the size it was drawn at, a button that prints that size and puts it back, and a drag that pans it.  The map of a whole library keeps its own size at 100%, so it is scrolled and zoomed instead of shrunk to a smear, and an image a build drew gets the same stage.
+  A graph lights up under the pointer: the node it is over, the arrows that touch it and the nodes at their other end take the accent while the rest of the graph steps back, and a click keeps that light on a node until the node, the plate or Escape lets it go.  A chip under a dependency graph shows one kind of arrow at a time, "Draws on" for the modules a section draws on and "Drawn on by" for the modules that draw on it.
+  The index opens and folds every group with a drawn plus and minus rather than the boxed glyphs a fallback font gave, and a group's chevron is drawn from two edges instead of typed.
+
 * 0.23.9 (2026-12-02)
 
 ** Changed
