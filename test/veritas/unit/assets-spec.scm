@@ -225,6 +225,14 @@ something read off the tree. |#
                (assert-contains #:expect STYLESHEET
                                 #:got ".dk-diagram-tools"
                                 #:name "and it carries the same row of tools"))
+         (test "the module carries the compiled script, not the source it is written in"
+               (assert-contains #:expect SCRIPT
+                                #:got "(function () {"
+                                #:name "the page gets a script in a closure of its own")
+               (assert-false (string-contains SCRIPT "interface ")
+                             #:name "no type declaration is shipped")
+               (assert-false (string-contains SCRIPT ": string")
+                             #:name "and no annotation either"))
          (test "the whole manual is a keystroke from any page"
                (assert-contains #:expect SCRIPT
                                 #:got "dokgen-index.json"

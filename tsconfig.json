@@ -1,0 +1,19 @@
+{
+    "compilerOptions": {
+        "target": "ES2017",
+        "lib": ["DOM", "ES2017"],
+        "module": "esnext",
+        "strict": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": false,
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true,
+        "noEmitOnError": true,
+        "removeComments": false,
+        "sourceMap": false,
+        "newLine": "lf",
+        "rootDir": "src/dokgen",
+        "outDir": "reports"
+    },
+    "files": ["src/dokgen/dokgen.ts"]
+}

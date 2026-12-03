@@ -1847,7 +1847,8 @@ img.image {
 
 ;; The script, written to @file{dokgen.js} beside the chapter.
 (define SCRIPT
-  "/* dokgen.js --- the behaviour of an API chapter.
+  "\"use strict\";
+/* dokgen.js --- the behaviour of an API chapter.
  *
  * SPDX-License-Identifier: MIT
  * Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -1871,10 +1872,8 @@ img.image {
  * looks for is not there.  No network and no global of its own: the
  * renderer is a local file, loaded only when a page needs it.
  */
-
 (function () {
     \"use strict\";
-
     var THEME_KEY = \"dokgen-theme\";
     /* What marks a stored theme as one the reader picked, rather than the
        one the page happened to open on. */
@@ -1882,17 +1881,16 @@ img.image {
     var root = document.documentElement;
     var body = document.body;
     var phone = window.matchMedia(\"(max-width: 1024px)\");
-
+    /* The one loop in this file: a node list, an array and a collection of
+       children are walked the same way. */
     function each(list, fn) {
         Array.prototype.forEach.call(list, fn);
     }
-
     /* The definition cards, under the class texi2any gives them and, on a
        build that gives them none, under the category every definition
        carries: the page is the same page, and the index, the signatures
        and the source panels do not disappear with a class name. */
     var definitionCache = null;
-
     function definitions() {
         if (definitionCache) {
             return definitionCache;
@@ -1919,7 +1917,6 @@ img.image {
         definitionCache = found;
         return found;
     }
-
     function tidy(text) {
         return (text || \"\")
             .replace(/\\s+/g, \" \")
@@ -1927,7 +1924,6 @@ img.image {
             .replace(/^\\d+(\\.\\d+)*\\s+/, \"\")
             .trim();
     }
-
     function signatureOf(block) {
         var line = block.querySelector(\":scope > dt\");
         if (!line) {
@@ -1941,46 +1937,40 @@ img.image {
         }
         return text.replace(/\\s+/g, \" \").trim();
     }
-
     function nameOf(block) {
         var name = block.querySelector(\":scope > dt .def-name\");
         return name ? name.textContent.trim() : \"\";
     }
-
     function kindOf(block) {
         var kind = block.querySelector(\".category-def\");
         return kind ? kind.textContent.replace(/[:\\s]+$/, \"\").trim() : \"\";
     }
-
     function summaryOf(block) {
         var statement = block.querySelector(\":scope > dd\");
         var first = statement && statement.querySelector(\"p\");
         return first ? first.textContent.replace(/\\s+/g, \" \").trim() : \"\";
     }
-
     function reduceMotion() {
         return window.matchMedia(\"(prefers-reduced-motion: reduce)\").matches;
     }
-
     /* --- the theme ---------------------------------------------------- */
-
     /* A theme is the reader's only once they have said so.  Until then the
        page starts on whatever the system reports and follows it while it
        is open; the button is what turns a choice into a remembered one. */
-
     function forgetTheme() {
         try {
             window.localStorage.removeItem(THEME_KEY);
-        } catch (error) {
+        }
+        catch (error) {
             /* A reader with storage turned off has nothing to forget. */
         }
     }
-
     function savedTheme() {
         var value = null;
         try {
             value = window.localStorage.getItem(THEME_KEY);
-        } catch (error) {
+        }
+        catch (error) {
             value = null;
         }
         if (!value) {
@@ -1995,17 +1985,14 @@ img.image {
         var theme = value.slice(0, -CHOSEN.length);
         return theme === \"light\" || theme === \"dark\" ? theme : null;
     }
-
     function systemTheme() {
         return window.matchMedia(\"(prefers-color-scheme: dark)\").matches
             ? \"dark\"
             : \"light\";
     }
-
     function currentTheme() {
         return root.getAttribute(\"data-dk-theme\") === \"dark\" ? \"dark\" : \"light\";
     }
-
     function applyTheme(theme, chosen) {
         root.setAttribute(\"data-dk-theme\", theme);
         if (!chosen) {
@@ -2013,11 +2000,11 @@ img.image {
         }
         try {
             window.localStorage.setItem(THEME_KEY, theme + CHOSEN);
-        } catch (error) {
+        }
+        catch (error) {
             /* A reader with storage turned off gets the theme for the visit. */
         }
     }
-
     /* The system can change while the page is open -- a laptop that dims
        itself at night -- so the page listens and follows, unless the
        reader has picked a theme of their own.  A new theme is a new
@@ -2033,16 +2020,14 @@ img.image {
         };
         if (scheme.addEventListener) {
             scheme.addEventListener(\"change\", follow);
-        } else if (scheme.addListener) {
+        }
+        else if (scheme.addListener) {
             scheme.addListener(follow);
         }
     }
-
     /* --- copied text -------------------------------------------------- */
-
     /* One button says what it did and then says it again, whether it
        copied a signature, an example or the source of a definition. */
-
     function flash(button, said) {
         var label = button.getAttribute(\"data-dk-label\") || button.textContent;
         button.setAttribute(\"data-dk-label\", label);
@@ -2053,7 +2038,6 @@ img.image {
             button.removeAttribute(\"data-dk-copied\");
         }, 1400);
     }
-
     function copyText(text, button) {
         var wrote = navigator.clipboard && navigator.clipboard.writeText(text);
         if (!wrote || !wrote.then) {
@@ -2066,7 +2050,6 @@ img.image {
             flash(button, \"copy failed\");
         });
     }
-
     function copyButton(description, text) {
         var button = document.createElement(\"button\");
         button.type = \"button\";
@@ -2079,9 +2062,7 @@ img.image {
         });
         return button;
     }
-
     /* --- copyable signatures ------------------------------------------ */
-
     function addCopyButtons() {
         each(definitions(), function (block) {
             var line = block.querySelector(\":scope > dt\");
@@ -2101,14 +2082,11 @@ img.image {
             line.appendChild(button);
         });
     }
-
     /* --- the source of a definition ----------------------------------- */
-
     /* A definition's source is an example the chapter marks with an
        anchor.  texi2any writes the underscore of an anchor's name as an
        escape, so the marker's own id carries it. */
     var SOURCE_MARK = \"dk_005fsource_005f\";
-
     /* The words a reader looks for first: what a form does, not what it is
        called. */
     var SPECIAL = (\"define define* define-public define*-public \"
@@ -2116,19 +2094,15 @@ img.image {
         + \"define-record-type lambda let let* letrec letrec* let-values \"
         + \"if cond case else when unless and or begin do quote quasiquote \"
         + \"unquote set! delay force parameterize guard dynamic-wind\").split(\" \");
-
     var TOKEN = /(;[^\\n]*)|(#\\|[\\s\\S]*?\\|#)|(\"(?:[^\"\\\\]|\\\\.)*\")|(#[tf](?=[\\s()\\[\\]\"';]|$))|(#\\\\(?:[a-zA-Z0-9]+|.))|(#[^\\s()\\[\\]\"';]+)|([()\\[\\]])|(-?\\d+(?:\\.\\d+)?)|([^\\s()\\[\\]\"';]+)|([\\s\\S])/g;
-
     function escapeHtml(text) {
         return text.replace(/&/g, \"&amp;\")
             .replace(/</g, \"&lt;\")
             .replace(/>/g, \"&gt;\");
     }
-
     function isSpecial(word) {
         return SPECIAL.indexOf(word) !== -1;
     }
-
     /* Colour one form: a comment, a string, a character, a number and a
        word are told apart by one expression, which is enough for a page
        that shows code and never runs it.  Every token is escaped, so the
@@ -2138,17 +2112,23 @@ img.image {
             var kind = \"\";
             if (comment || block) {
                 kind = \"comment\";
-            } else if (string) {
+            }
+            else if (string) {
                 kind = \"string\";
-            } else if (bool || char) {
+            }
+            else if (bool || char) {
                 kind = \"constant\";
-            } else if (keyword) {
+            }
+            else if (keyword) {
                 kind = \"keyword\";
-            } else if (bracket) {
+            }
+            else if (bracket) {
                 kind = \"paren\";
-            } else if (number) {
+            }
+            else if (number) {
                 kind = \"number\";
-            } else if (word && isSpecial(word)) {
+            }
+            else if (word && isSpecial(word)) {
                 kind = \"special\";
             }
             var safe = escapeHtml(whole);
@@ -2158,7 +2138,6 @@ img.image {
             return '<span class=\"dk-tok-' + kind + '\">' + safe + '</span>';
         });
     }
-
     /* The marker and the example it guards become one panel: the example
        moves inside a details element, which a reader opens and closes
        without this script.  The source is coloured once, when it is put
@@ -2167,7 +2146,10 @@ img.image {
         var markers = document.querySelectorAll(\"a[id^='\" + SOURCE_MARK + \"']\");
         each(markers, function (marker) {
             var block = marker.nextElementSibling;
-            var pre = block && block.querySelector(\"pre\");
+            if (!block) {
+                return;
+            }
+            var pre = block.querySelector(\"pre\");
             if (!pre) {
                 return;
             }
@@ -2176,8 +2158,7 @@ img.image {
             var summary = document.createElement(\"summary\");
             summary.textContent = \"Source\";
             panel.appendChild(summary);
-            panel.appendChild(copyButton(\"Copy the source of this definition\",
-                                         pre.textContent));
+            panel.appendChild(copyButton(\"Copy the source of this definition\", pre.textContent || \"\"));
             /* The caption the chapter writes under the form, naming the
                file and line it came from, belongs to the panel too.  It
                is read before the block moves, because moving it is what
@@ -2194,7 +2175,6 @@ img.image {
             pre.innerHTML = colourise(pre.textContent);
         });
     }
-
     /* A docstring's own example is code a reader wants to run, so it gets
        the same button; the code inside a source panel keeps its own. */
     function addExampleCopies() {
@@ -2214,14 +2194,11 @@ img.image {
                 : copyButton(\"Copy this example\", pre.textContent));
         });
     }
-
     /* --- the overview, as an outline ---------------------------------- */
-
     /* The chapter writes each module's overview as a plain list of a name
        and a sentence.  Here it becomes the outline an editor shows: the
        kind of thing, the name with the arguments it takes, and the
        sentence, with the kinds a reader can narrow the list down to. */
-
     var SHORT_KIND = {
         \"Macro\": \"macro\",
         \"Procedure\": \"proc\",
@@ -2231,15 +2208,12 @@ img.image {
         \"Record Type\": \"record\",
         \"Record\": \"record\"
     };
-
     function shortKind(kind) {
         return SHORT_KIND[kind] || (kind ? kind.toLowerCase() : \"name\");
     }
-
     function kindLabel(kind) {
         return kind.charAt(0).toUpperCase() + kind.slice(1);
     }
-
     /* The definition a name in the overview points at: the anchor sits
        before the card, and a heading's id sits on the card. */
     function definitionFor(link) {
@@ -2260,7 +2234,6 @@ img.image {
         }
         return next && next.tagName === \"DL\" ? next : null;
     }
-
     function outlineRow(item) {
         var link = item.querySelector(\"a[href^='#']\");
         if (!link) {
@@ -2270,20 +2243,16 @@ img.image {
         var kind = block ? kindOf(block) : \"\";
         var name = (block ? nameOf(block) : \"\") || tidy(link.textContent);
         var signature = block ? signatureOf(block) : \"\";
-
         var row = document.createElement(\"li\");
         row.className = \"dk-outline-row\";
         row.setAttribute(\"data-dk-kind\", shortKind(kind));
-
         var badge = document.createElement(\"span\");
         badge.className = \"dk-outline-kind\";
         badge.textContent = shortKind(kind);
         badge.title = kind || \"name\";
-
         var cell = document.createElement(\"div\");
         cell.className = \"dk-outline-name\";
         cell.appendChild(link);
-
         if (signature && signature !== name) {
             var rest = signature.slice(name.length).replace(/^\\s+/, \"\");
             if (rest) {
@@ -2293,7 +2262,6 @@ img.image {
                 cell.appendChild(takes);
             }
         }
-
         /* What the chapter wrote after the name is the sentence beside it,
            moved as the nodes it was so its links and code stay. */
         var summary = document.createElement(\"div\");
@@ -2306,15 +2274,13 @@ img.image {
         }
         if (summary.firstChild && summary.firstChild.nodeType === 3) {
             summary.firstChild.textContent =
-                summary.firstChild.textContent.replace(/^\\s*[—–-]\\s*/, \"\");
+                (summary.firstChild.textContent || \"\").replace(/^\\s*[—–-]\\s*/, \"\");
         }
-
         row.appendChild(badge);
         row.appendChild(cell);
         row.appendChild(summary);
         return row;
     }
-
     function outlineFor(heading) {
         var list = heading.nextElementSibling;
         while (list && list.tagName !== \"UL\") {
@@ -2323,7 +2289,6 @@ img.image {
         if (!list || !list.classList.contains(\"itemize\")) {
             return null;
         }
-
         var rows = [];
         each(list.children, function (item) {
             var row = outlineRow(item);
@@ -2334,34 +2299,29 @@ img.image {
         if (!rows.length) {
             return null;
         }
-
         list.textContent = \"\";
         list.className = \"itemize dk-outline\";
         each(rows, function (row) {
             list.appendChild(row);
         });
-
         var bar = document.createElement(\"div\");
         bar.className = \"dk-outline-bar\";
         var count = document.createElement(\"span\");
         count.className = \"dk-outline-count\";
         bar.appendChild(count);
-
         function say(shown) {
             count.textContent = shown === rows.length
                 ? rows.length + (rows.length === 1 ? \" name\" : \" names\")
                 : shown + \" of \" + rows.length + \" names\";
         }
         say(rows.length);
-
         var kinds = [];
         each(rows, function (row) {
-            var kind = row.getAttribute(\"data-dk-kind\");
+            var kind = row.getAttribute(\"data-dk-kind\") || \"\";
             if (kinds.indexOf(kind) === -1) {
                 kinds.push(kind);
             }
         });
-
         var chips = [];
         if (kinds.length > 1) {
             var chip = function (label, kind) {
@@ -2380,8 +2340,7 @@ img.image {
                         }
                     });
                     each(chips, function (other) {
-                        other.setAttribute(\"aria-pressed\",
-                                           other === button ? \"true\" : \"false\");
+                        other.setAttribute(\"aria-pressed\", other === button ? \"true\" : \"false\");
                     });
                     say(shown);
                 });
@@ -2393,11 +2352,9 @@ img.image {
                 bar.appendChild(chip(kindLabel(kind), kind));
             });
         }
-
         heading.parentNode.insertBefore(bar, list);
         return { list: list, rows: rows };
     }
-
     function buildOutlines() {
         each(document.querySelectorAll(\"h3.subsection, h4.subsection, h3.heading, h4.heading\"), function (heading) {
             if (tidy(heading.textContent).toLowerCase() !== \"overview\") {
@@ -2406,9 +2363,7 @@ img.image {
             outlineFor(heading);
         });
     }
-
     /* --- the index ---------------------------------------------------- */
-
     function targetOf(link) {
         var href = link.getAttribute(\"href\") || \"\";
         if (href.charAt(0) !== \"#\") {
@@ -2416,7 +2371,6 @@ img.image {
         }
         return document.getElementById(href.slice(1));
     }
-
     function anchorTarget(block, position) {
         var anchor = block.previousElementSibling;
         while (anchor && !(anchor.tagName === \"A\" && anchor.id)) {
@@ -2429,15 +2383,12 @@ img.image {
         block.id = id;
         return block;
     }
-
     /* --- the whole manual -------------------------------------------- */
-
     /* The chapter's index, written beside it: every module, section and
        name, so that the filter on a module page can reach the rest of the
        manual without going home first. */
     var manualIndex = null;
     var manualWaiting = null;
-
     function manualBase() {
         var base = \"\";
         each(document.scripts, function (tag) {
@@ -2447,7 +2398,6 @@ img.image {
         });
         return base;
     }
-
     /* A page writes a caption for every definition it holds, and each of
        them wants the index: they wait on the one request rather than ask
        for the file once apiece.  A request that fails is not made again,
@@ -2480,14 +2430,13 @@ img.image {
         };
         window.fetch(manualBase() + \"dokgen-index.json\")
             .then(function (response) {
-                return response.ok ? response.json() : null;
-            })
+            return response.ok ? response.json() : null;
+        })
             .then(settle)
             .catch(function () {
-                settle(null);
-            });
+            settle(null);
+        });
     }
-
     /* texi2any names a page or an anchor after its node, escaping every
        character it cannot put in a URL: an underscore is _005f, a hyphen
        _002d.  A link the page builds has to speak the same language. */
@@ -2500,7 +2449,6 @@ img.image {
             return \"_\" + code;
         });
     }
-
     function entryHref(entry) {
         var anchor = entry.anchor ? \"#\" + htmlTarget(entry.anchor) : \"\";
         if (document.body.classList.contains(\"dk-flat\")) {
@@ -2508,7 +2456,6 @@ img.image {
         }
         return htmlTarget(entry.node) + \".html\" + anchor;
     }
-
     function moduleEntry(data, entry) {
         var found = null;
         each(data.entries, function (candidate) {
@@ -2518,7 +2465,6 @@ img.image {
         });
         return found;
     }
-
     /* The module whose page this is, or null on the chapter page and in a
        manual that is one page. */
     function pageModule(data) {
@@ -2538,13 +2484,15 @@ img.image {
         });
         return found;
     }
-
     /* Where this page sits in the chapter, and the modules either side of
        it: a split manual's module page otherwise says nothing about its
        place, and reading in order means going home between modules. */
     function wireTrail() {
         loadManual(function (data) {
-            var here = pageModule(data);
+            if (!data) {
+                return;
+            }
+            const here = pageModule(data);
             if (!here) {
                 return;
             }
@@ -2566,15 +2514,20 @@ img.image {
                     chapter = entry;
                 }
             });
-
+            /* The loop assigns from a callback, which is a write the flow
+               after it cannot see: the type is said again here. */
+            var chapterEntry = chapter;
             var heading = document.querySelector(\"h3.section, h2.section, h4.subsection\");
+            if (!heading) {
+                return;
+            }
             var trail = document.createElement(\"nav\");
             trail.className = \"dk-trail\";
             trail.setAttribute(\"aria-label\", \"You are here\");
-            if (chapter) {
+            if (chapterEntry) {
                 var home = document.createElement(\"a\");
-                home.href = htmlTarget(chapter.node) + \".html\";
-                home.textContent = chapter.label;
+                home.href = htmlTarget(chapterEntry.node) + \".html\";
+                home.textContent = chapterEntry.label;
                 trail.appendChild(home);
                 var slash = document.createElement(\"span\");
                 slash.textContent = \"/\";
@@ -2585,7 +2538,6 @@ img.image {
             itself.textContent = here.label;
             trail.appendChild(itself);
             heading.parentNode.insertBefore(trail, heading);
-
             if (at === -1 || modules.length < 2) {
                 return;
             }
@@ -2615,7 +2567,6 @@ img.image {
             }
         });
     }
-
     /* \"Source: src/dokgen/data.scm:231\", linked when the chapter was built
        with the repository its source paths hang from. */
     function linkSourceCaption(caption) {
@@ -2641,19 +2592,16 @@ img.image {
             caption.appendChild(link);
         });
     }
-
     function buildIndex() {
         var toc = document.querySelector(\"ul.mini-toc\");
         var blocks = definitions();
         if (!toc && !blocks.length) {
             return null;
         }
-
         var nav = document.createElement(\"nav\");
         nav.className = \"dk-index\";
         nav.id = \"dk-index\";
         nav.setAttribute(\"aria-label\", \"Contents\");
-
         var head = document.createElement(\"div\");
         head.className = \"dk-index-head\";
         var title = document.createElement(\"h2\");
@@ -2668,7 +2616,6 @@ img.image {
         head.appendChild(collapse);
         head.appendChild(close);
         nav.appendChild(head);
-
         /* The manual's own title above the page's, and what the page holds
            below it: the two things a reference says about itself before
            its list. */
@@ -2679,18 +2626,15 @@ img.image {
             kicker.textContent = tidy(site.textContent);
             nav.appendChild(kicker);
         }
-
         var meta = document.createElement(\"p\");
         meta.className = \"dk-index-meta\";
         nav.appendChild(meta);
-
         var filter = document.createElement(\"input\");
         filter.type = \"search\";
         filter.className = \"dk-index-filter\";
         filter.placeholder = \"Filter the contents…\";
         filter.setAttribute(\"aria-label\", \"Filter the contents of this page\");
         nav.appendChild(filter);
-
         var scroll = document.createElement(\"div\");
         scroll.className = \"dk-index-scroll\";
         var list = document.createElement(\"ul\");
@@ -2711,11 +2655,9 @@ img.image {
         elsewhere.appendChild(elsewhereList);
         scroll.appendChild(elsewhere);
         nav.appendChild(scroll);
-
         var groups = [];
         var entries = [];
         var position = 0;
-
         function entryFor(block) {
             var name = nameOf(block) || signatureOf(block);
             if (!name) {
@@ -2742,7 +2684,6 @@ img.image {
                 text: (kindOf(block) + \" \" + signatureOf(block) + \" \" + summaryOf(block)).toLowerCase()
             };
         }
-
         function openGroup(group, open) {
             if (!group.list) {
                 return;
@@ -2751,7 +2692,6 @@ img.image {
             group.toggle.setAttribute(\"aria-expanded\", open ? \"true\" : \"false\");
             group.li.classList.toggle(\"dk-open\", open);
         }
-
         function headingLevel(heading) {
             /* The top node is an unnumbered chapter, not a container for
                the numbered ones: the index lists it beside them. */
@@ -2763,7 +2703,6 @@ img.image {
             }
             return heading.classList.contains(\"section\") ? 3 : 4;
         }
-
         function headingTarget(heading) {
             var box = heading.parentElement;
             while (box && !box.id) {
@@ -2775,7 +2714,6 @@ img.image {
             }
             return target;
         }
-
         function headingGroup(heading) {
             var label = tidy(heading.textContent);
             var item = document.createElement(\"li\");
@@ -2801,10 +2739,10 @@ img.image {
                 entries: [],
                 list: children,
                 toggle: null,
+                depth: 0,
                 parent: null
             };
         }
-
         function countIn(group) {
             var count = document.createElement(\"span\");
             count.className = \"dk-count\";
@@ -2813,7 +2751,6 @@ img.image {
                 + (group.entries.length === 1 ? \" name\" : \" names\");
             group.link.appendChild(count);
         }
-
         function finishGroup(group) {
             if (!group.list || !group.list.children.length) {
                 if (group.list) {
@@ -2831,13 +2768,12 @@ img.image {
             toggle.setAttribute(\"aria-expanded\", \"false\");
             toggle.setAttribute(\"aria-label\", \"Show what \" + group.link.textContent + \" contains\");
             toggle.addEventListener(\"click\", function () {
-                openGroup(group, group.list.hidden);
+                openGroup(group, !!group.list.hidden);
             });
             group.row.insertBefore(toggle, group.link);
             group.toggle = toggle;
             countIn(group);
         }
-
         /* A page that holds its own sections is indexed from its
            headings, which is the whole page even in a single-page manual. */
         function buildTree() {
@@ -2856,7 +2792,8 @@ img.image {
                     if (holder) {
                         holder.entries.push(entry);
                         holder.list.appendChild(entry.li);
-                    } else {
+                    }
+                    else {
                         list.appendChild(entry.li);
                     }
                     entries.push(entry);
@@ -2872,7 +2809,8 @@ img.image {
                 if (parent) {
                     group.parent = parent;
                     parent.list.appendChild(group.li);
-                } else {
+                }
+                else {
                     list.appendChild(group.li);
                 }
                 stack.push({ level: level, group: group });
@@ -2880,7 +2818,6 @@ img.image {
             });
             each(groups, finishGroup);
         }
-
         function groupFor(link) {
             var label = tidy(link.textContent);
             var target = targetOf(link);
@@ -2888,8 +2825,11 @@ img.image {
             item.className = \"dk-group\";
             var row = document.createElement(\"div\");
             row.className = \"dk-row\";
-            var group = { li: item, row: row, link: null, target: target, label: label.toLowerCase(), entries: [], list: null, toggle: null, parent: null, depth: 0 };
-
+            var anchor = document.createElement(\"a\");
+            anchor.href = link.getAttribute(\"href\") || \"\";
+            anchor.textContent = label;
+            anchor.title = label;
+            var group = { li: item, row: row, link: anchor, target: target, label: label.toLowerCase(), entries: [], list: null, toggle: null, parent: null, depth: 0 };
             if (target) {
                 each(target.querySelectorAll(\"dl.def-block\"), function (block) {
                     var entry = entryFor(block);
@@ -2900,7 +2840,6 @@ img.image {
                     group.entries.push(entry);
                 });
             }
-
             if (group.entries.length) {
                 var toggle = document.createElement(\"button\");
                 toggle.type = \"button\";
@@ -2908,7 +2847,7 @@ img.image {
                 toggle.setAttribute(\"aria-expanded\", \"false\");
                 toggle.setAttribute(\"aria-label\", \"Show what \" + label + \" contains\");
                 toggle.addEventListener(\"click\", function () {
-                    openGroup(group, group.list.hidden);
+                    openGroup(group, !!group.list.hidden);
                 });
                 row.appendChild(toggle);
                 group.toggle = toggle;
@@ -2917,33 +2856,28 @@ img.image {
                 each(group.entries, function (entry) {
                     group.list.appendChild(entry.li);
                 });
-            } else {
+            }
+            else {
                 var spacer = document.createElement(\"span\");
                 spacer.className = \"dk-toggle dk-toggle-empty\";
                 row.appendChild(spacer);
             }
-
-            var anchor = document.createElement(\"a\");
-            anchor.href = link.getAttribute(\"href\");
-            anchor.textContent = label;
-            anchor.title = label;
             row.appendChild(anchor);
             item.appendChild(row);
             if (group.list) {
                 item.appendChild(group.list);
             }
-            group.link = anchor;
             if (group.entries.length) {
                 countIn(group);
             }
             return group;
         }
-
         /* A chapter page of a split manual has no sections of its own: its
            mini-toc names the pages that follow, so that is the tree. */
         if (document.querySelector(\".section-level-extent, .subsection-level-extent\")) {
             buildTree();
-        } else if (toc) {
+        }
+        else if (toc) {
             each(toc.children, function (item) {
                 var link = item.querySelector(\"a\");
                 if (!link) {
@@ -2957,7 +2891,6 @@ img.image {
                 });
             });
         }
-
         if (!groups.length) {
             each(blocks, function (block) {
                 var entry = entryFor(block);
@@ -2968,11 +2901,9 @@ img.image {
                 entries.push(entry);
             });
         }
-
         if (!groups.length && !entries.length) {
             return null;
         }
-
         /* A reference index shows its shape before it is touched: the
            top level is open, so a chapter lists its sections (or a
            module its subsections) without a click.  The definitions
@@ -2982,7 +2913,6 @@ img.image {
                 openGroup(group, true);
             }
         });
-
         /* The definition being read is marked as it scrolls, and the
            group that holds it opens, so the index says where the reader
            is even after a jump from a link. */
@@ -2996,7 +2926,7 @@ img.image {
             }
             active = item;
             item.link.setAttribute(\"aria-current\", \"location\");
-            var holder = item.group || item.parent || null;
+            var holder = \"group\" in item ? item.group : item.parent;
             while (holder) {
                 if (holder.list && holder.list.hidden) {
                     openGroup(holder, true);
@@ -3009,7 +2939,6 @@ img.image {
                 scroll.scrollTop += linkBox.top - scrollBox.top - scrollBox.height / 2;
             }
         }
-
         /* The bar marks the heading or definition being read: the last one
            whose top has passed under the bar is the one in view. */
         var byTarget = new Map();
@@ -3035,7 +2964,6 @@ img.image {
            and a frame reads no layout at all. */
         var marks = [];
         var line = 96;
-
         function measure() {
             var bar = document.querySelector(\".dk-bar\");
             line = (bar ? bar.getBoundingClientRect().height : 44) + 32;
@@ -3051,7 +2979,6 @@ img.image {
             });
             marks = list;
         }
-
         function place() {
             var y = window.scrollY + line;
             var low = 0;
@@ -3062,7 +2989,8 @@ img.image {
                 if (marks[middle].at <= y) {
                     found = marks[middle].item;
                     low = middle + 1;
-                } else {
+                }
+                else {
                     high = middle - 1;
                 }
             }
@@ -3073,10 +3001,8 @@ img.image {
                 activate(found);
             }
         }
-
         var waiting = false;
         var progress = null;
-
         function frame() {
             waiting = false;
             if (progress === null) {
@@ -3090,14 +3016,12 @@ img.image {
                     : 0) + \"%\";
             }
         }
-
         function later() {
             if (!waiting) {
                 waiting = true;
                 window.requestAnimationFrame(frame);
             }
         }
-
         if (watched.length) {
             measure();
             window.addEventListener(\"scroll\", later, { passive: true });
@@ -3113,7 +3037,6 @@ img.image {
             });
             place();
         }
-
         /* A reader who knows the name but not its punctuation types the
            initials of its words: dgc finds dokgen_005fcli_005fcall, and
            the filter says how much of the page is left. */
@@ -3128,13 +3051,11 @@ img.image {
             }
             return true;
         }
-
         function matches(text, needle) {
             return needle === \"\"
                 || text.indexOf(needle) !== -1
                 || subsequence(text, needle);
         }
-
         filter.addEventListener(\"input\", function () {
             var needle = filter.value.trim().toLowerCase();
             var found = 0;
@@ -3192,11 +3113,10 @@ img.image {
             empty.hidden = !(needle !== \"\" && found === 0);
             showElsewhere(needle);
             /* Clearing the filter should not hide the reader's place. */
-            if (needle === \"\" && active && active.group) {
+            if (needle === \"\" && active && \"group\" in active && active.group) {
                 openGroup(active.group, true);
             }
         });
-
         /* The filter is where a reader lands after pressing /: the arrow
            keys walk the rows it left, so a name is a keystroke away and
            not a reach for the mouse. */
@@ -3226,7 +3146,6 @@ img.image {
                 : Math.max(at - 1, 0);
             links[next].focus();
         });
-
         /* A result on another page, so the filter on a module page can
            reach the whole chapter: the index it reads is written beside
            the chapter by the build. */
@@ -3236,6 +3155,9 @@ img.image {
                 return;
             }
             loadManual(function (data) {
+                if (!data) {
+                    return;
+                }
                 var here = pageModule(data);
                 var rows = [];
                 if (data && data.entries) {
@@ -3251,7 +3173,7 @@ img.image {
                         var haystack = entry.label.toLowerCase();
                         if (matches(haystack, needle) ||
                             (entry.category &&
-                             matches(entry.category.toLowerCase(), needle))) {
+                                matches(entry.category.toLowerCase(), needle))) {
                             rows.push(entry);
                         }
                     });
@@ -3267,8 +3189,8 @@ img.image {
                     var module = moduleEntry(data, entry);
                     where.textContent = entry.kind === \"section\"
                         ? \"module\"
-                        : shortKind(entry.category) +
-                          (module ? \" in \" + module.label : \"\");
+                        : shortKind(entry.category || \"\") +
+                            (module ? \" in \" + module.label : \"\");
                     item.appendChild(where);
                     elsewhereList.appendChild(item);
                 });
@@ -3278,12 +3200,10 @@ img.image {
                     : rows.length + \" matches elsewhere in the manual\";
             });
         }
-
         meta.textContent = (groups.length
             ? groups.length + (groups.length === 1 ? \" section · \" : \" sections · \")
             : \"\") + entries.length + (entries.length === 1 ? \" name\" : \" names\");
         var metaText = meta.textContent;
-
         expand.addEventListener(\"click\", function () {
             each(groups, function (group) {
                 if (group.list) {
@@ -3298,7 +3218,6 @@ img.image {
                 }
             });
         });
-
         return {
             nav: nav,
             filter: filter,
@@ -3308,9 +3227,7 @@ img.image {
             remeasure: measure
         };
     }
-
     /* --- the keys ----------------------------------------------------- */
-
     /* j and k walk the definitions the way an editor walks a buffer, so a
        module can be read with a hand on the keyboard; t returns to the
        top.  A field or a modifier keeps the letters for itself. */
@@ -3327,7 +3244,7 @@ img.image {
             }
             var field = event.target;
             if (field && (field.isContentEditable ||
-                          /^(input|textarea|select)$/i.test(field.tagName))) {
+                /^(input|textarea|select)$/i.test(field.tagName))) {
                 return;
             }
             var still = window.matchMedia
@@ -3344,7 +3261,8 @@ img.image {
             for (var at = 0; at < entries.length; at += 1) {
                 if (entries[at].anchor.getBoundingClientRect().top <= line) {
                     here = at;
-                } else {
+                }
+                else {
                     break;
                 }
             }
@@ -3355,9 +3273,7 @@ img.image {
             entries[next].anchor.scrollIntoView({ behavior: behaviour, block: \"start\" });
         });
     }
-
     /* --- the bar and the drawer --------------------------------------- */
-
     function createIcon(label, description) {
         var button = document.createElement(\"button\");
         button.type = \"button\";
@@ -3367,7 +3283,6 @@ img.image {
         button.setAttribute(\"aria-label\", description);
         return button;
     }
-
     /* A small button in the index's own head: the same piece as the bar's
        icons, one step quieter. */
     function indexTool(description, paths) {
@@ -3380,10 +3295,8 @@ img.image {
             + \" aria-hidden=\\\"true\\\" focusable=\\\"false\\\">\" + paths + \"</svg>\";
         return button;
     }
-
     var EXPAND_ICON = \"<path d=\\\"M10 4.5v11\\\"/><path d=\\\"M4.5 10h11\\\"/>\";
     var COLLAPSE_ICON = \"<path d=\\\"M4.5 10h11\\\"/>\";
-
     function pageTitle() {
         /* The chapter names the page; a section only does so when the
            page holds no chapter of its own. */
@@ -3397,7 +3310,6 @@ img.image {
         }
         return title || \"Contents\";
     }
-
     /* texi2any titles a manual that sets none \"Untitled Document\"; the tab
        a reader keeps open deserves the page's own name. */
     function retitle() {
@@ -3405,37 +3317,29 @@ img.image {
             document.title = pageTitle();
         }
     }
-
     function buildBar(index) {
         var bar = document.createElement(\"header\");
         bar.className = \"dk-bar\";
-
         var menu = createIcon(\"☰\", \"Open the contents\");
         menu.className += \" dk-menu\";
         menu.setAttribute(\"aria-controls\", index.nav.id);
         menu.setAttribute(\"aria-expanded\", \"false\");
-
         var title = document.createElement(\"span\");
         title.className = \"dk-bar-title\";
         title.textContent = pageTitle();
-
         var top = createIcon(\"↑\", \"Back to the top\");
         top.className += \" dk-top\";
         top.hidden = true;
-
         var theme = createIcon(\"◐\", \"Switch between a light and a dark page\");
         theme.className += \" dk-theme\";
-
         var progress = document.createElement(\"div\");
         progress.className = \"dk-progress\";
         progress.setAttribute(\"aria-hidden\", \"true\");
-
         bar.appendChild(menu);
         bar.appendChild(title);
         bar.appendChild(top);
         bar.appendChild(theme);
         bar.appendChild(progress);
-
         theme.addEventListener(\"click\", function () {
             applyTheme(currentTheme() === \"dark\" ? \"light\" : \"dark\", true);
             redrawDiagrams();
@@ -3451,23 +3355,21 @@ img.image {
                 top.hidden = next;
             }
         }, { passive: true });
-
         return { bar: bar, menu: menu, theme: theme, top: top };
     }
-
     function isTyping(element) {
         if (!element) {
             return false;
         }
-        var tag = element.tagName;
-        return tag === \"INPUT\" || tag === \"TEXTAREA\" || tag === \"SELECT\" || element.isContentEditable;
+        var field = element;
+        var tag = field.tagName;
+        return tag === \"INPUT\" || tag === \"TEXTAREA\" || tag === \"SELECT\"
+            || field.isContentEditable;
     }
-
     function wireDrawer(chrome, index) {
         var scrim = document.createElement(\"div\");
         scrim.className = \"dk-scrim\";
         scrim.hidden = true;
-
         function open() {
             if (!phone.matches) {
                 return;
@@ -3477,7 +3379,6 @@ img.image {
             scrim.hidden = false;
             index.filter.focus();
         }
-
         function close() {
             var wasOpen = body.classList.contains(\"dk-index-open\");
             body.classList.remove(\"dk-index-open\");
@@ -3487,11 +3388,11 @@ img.image {
                 chrome.menu.focus();
             }
         }
-
         chrome.menu.addEventListener(\"click\", function () {
             if (body.classList.contains(\"dk-index-open\")) {
                 close();
-            } else {
+            }
+            else {
                 open();
             }
         });
@@ -3503,7 +3404,8 @@ img.image {
         document.addEventListener(\"keydown\", function (event) {
             if (event.key === \"Escape\" && body.classList.contains(\"dk-index-open\")) {
                 close();
-            } else if (event.key === \"/\" && !isTyping(event.target)) {
+            }
+            else if (event.key === \"/\" && !isTyping(event.target)) {
                 event.preventDefault();
                 open();
                 index.filter.focus();
@@ -3516,12 +3418,12 @@ img.image {
         };
         if (phone.addEventListener) {
             phone.addEventListener(\"change\", onResize);
-        } else {
+        }
+        else {
             phone.addListener(onResize);
         }
         return scrim;
     }
-
     function buildSkip() {
         var target = document.querySelector(\".chapter-level-extent[id], .section-level-extent[id]\");
         if (!target) {
@@ -3537,11 +3439,8 @@ img.image {
         });
         return link;
     }
-
     /* --- diagrams ----------------------------------------------------- */
-
     var MERMAID_MARKER = \"%%dokgen-mermaid\";
-
     function diagramSource(pre) {
         var lines = pre.textContent.replace(/\\s+$/, \"\").split(\"\\n\");
         if (lines.length < 2) {
@@ -3553,7 +3452,6 @@ img.image {
         lines.pop();
         return lines.join(\"\\n\");
     }
-
     function loadMermaid(done) {
         if (window.mermaid) {
             done();
@@ -3569,19 +3467,16 @@ img.image {
         script.src = base + \"dokgen-mermaid.js\";
         script.onload = done;
         /* A page built without the bundled renderer keeps the source. */
-        script.onerror = function () {};
+        script.onerror = function () { };
         document.head.appendChild(script);
     }
-
     /* --- diagrams ----------------------------------------------------- */
-
     /* The diagrams are drawn in the page's own palette: the card colour
        behind them, the accent on their edges, the text colour in their
        labels.  Reading the stylesheet instead of repeating its hex values
        is what keeps the two in step, and what lets a theme change redraw
        them rather than leave a white plate at night. */
     var drawnDiagrams = [];
-
     function diagramTheme() {
         var style = window.getComputedStyle(document.documentElement);
         var colour = function (name, fallback) {
@@ -3619,7 +3514,6 @@ img.image {
             clusterBorder: border
         };
     }
-
     function drawDiagrams(pending) {
         var boxes = [];
         var restore = function () {
@@ -3631,14 +3525,20 @@ img.image {
                 box.remove();
             });
         };
+        var mermaid = window.mermaid;
+        if (!mermaid) {
+            restore();
+            return;
+        }
         try {
-            window.mermaid.initialize({
+            mermaid.initialize({
                 startOnLoad: false,
                 securityLevel: \"strict\",
                 theme: \"base\",
                 themeVariables: diagramTheme()
             });
-        } catch (error) {
+        }
+        catch (error) {
             restore();
             return;
         }
@@ -3656,8 +3556,9 @@ img.image {
         });
         var drawing;
         try {
-            drawing = window.mermaid.run({ nodes: boxes });
-        } catch (error) {
+            drawing = mermaid.run({ nodes: boxes });
+        }
+        catch (error) {
             restore();
             return;
         }
@@ -3665,17 +3566,17 @@ img.image {
             drawing.then(function () {
                 each(boxes, decorateDiagram);
             }, restore);
-        } else {
+        }
+        else {
             each(boxes, decorateDiagram);
         }
     }
-
     function renderDiagrams() {
         var pending = [];
         each(document.querySelectorAll(\"pre\"), function (pre) {
             var source = diagramSource(pre);
             if (source) {
-                pending.push({ pre: pre, source: source });
+                pending.push({ pre: pre, source: source, box: null });
             }
         });
         if (!pending.length) {
@@ -3686,7 +3587,6 @@ img.image {
             drawDiagrams(pending);
         });
     }
-
     /* A theme change re-initializes the renderer and draws the same sources
        again, so the diagrams are made of the new palette rather than left in
        the old one's colours. */
@@ -3703,9 +3603,7 @@ img.image {
         });
         drawDiagrams(drawnDiagrams);
     }
-
     /* --- a diagram the reader can move through ------------------------ */
-
     /* A graph of a whole library is wider than any page, and even a small
        one hides where an arrow goes as soon as the pointer is over it.  A
        diagram is therefore given the three things a picture cannot do: a
@@ -3715,18 +3613,15 @@ img.image {
        clicked, which stays lit -- taking the arrows that touch it with it.
        The chapter lists the modules under its graph, so none of this is
        the only way into a node. */
-
     var EDGE_KIND = {
         solid: \"Draws on\",
         dotted: \"Drawn on by\",
         dashed: \"Dashed\"
     };
-
     /* The diagrams on the page, so Escape is heard once for all of them
        rather than once per diagram. */
     var liveViews = [];
     var escapeWired = false;
-
     /* mermaid names a node `flowchart-m0-0' under whatever id the svg
        carries, and an edge `L_<from>_<to>_<n>'. */
     function nodeKeyOf(element) {
@@ -3734,7 +3629,6 @@ img.image {
         var at = id.lastIndexOf(\"flowchart-\");
         return at === -1 ? null : id.slice(at + 10).replace(/-\\d+$/, \"\");
     }
-
     function edgeEndsOf(edge) {
         /* The renderer names an edge in its id, and in a data-id when it
            writes one. */
@@ -3747,7 +3641,6 @@ img.image {
             ? [parts[1], parts[parts.length - 2]]
             : null;
     }
-
     /* The dotted edge of a dependency graph also carries mermaid's solid
        pattern class, so the one that draws the line is looked at first. */
     function edgeKindOf(edge) {
@@ -3759,7 +3652,6 @@ img.image {
         }
         return edge.classList.contains(\"edge-pattern-solid\") ? \"solid\" : null;
     }
-
     function toolButton(label, description, className) {
         var button = document.createElement(\"button\");
         button.type = \"button\";
@@ -3769,7 +3661,6 @@ img.image {
         button.setAttribute(\"aria-label\", description);
         return button;
     }
-
     /* The stage every drawing is moved in, whether it is an svg a renderer
        wrote or the image a build drew: the plate keeps its size, the
        drawing scrolls and zooms inside it, and a drag moves the drawing
@@ -3782,7 +3673,6 @@ img.image {
         stage.className = \"dk-diagram-stage\";
         drawing.parentNode.insertBefore(stage, drawing);
         stage.appendChild(drawing);
-
         if (home) {
             drawing.style.maxWidth = \"none\";
             drawing.style.width = Math.round(home) + \"px\";
@@ -3790,16 +3680,19 @@ img.image {
         var base = drawing.getBoundingClientRect().width
             || drawing.naturalWidth
             || 0;
-
         var out = toolButton(\"−\", \"Zoom out of this diagram\", \"dk-zoom-button\");
-        var level = toolButton(\"100%\", \"Back to the size the diagram was drawn at\",
-                               \"dk-zoom-level\");
+        var level = toolButton(\"100%\", \"Back to the size the diagram was drawn at\", \"dk-zoom-level\");
         var into = toolButton(\"+\", \"Zoom into this diagram\", \"dk-zoom-button\");
-
+        var group = document.createElement(\"div\");
+        group.className = \"dk-zoom\";
+        group.setAttribute(\"role\", \"group\");
+        group.setAttribute(\"aria-label\", \"Zoom this diagram\");
+        group.appendChild(out);
+        group.appendChild(level);
+        group.appendChild(into);
         function say(percent) {
             level.textContent = Math.round(percent) + \"%\";
         }
-
         function zoomDiagram(factor) {
             var current = drawing.getBoundingClientRect().width;
             if (!current || !base) {
@@ -3815,7 +3708,6 @@ img.image {
             stage.scrollLeft = middle * next - room.width / 2;
             say((next / base) * 100);
         }
-
         function reset() {
             drawing.style.maxWidth = home ? \"none\" : \"\";
             drawing.style.width = home ? Math.round(home) + \"px\" : \"\";
@@ -3823,7 +3715,6 @@ img.image {
             stage.scrollTop = 0;
             say(100);
         }
-
         out.addEventListener(\"click\", function () {
             zoomDiagram(1 / 1.25);
         });
@@ -3840,10 +3731,9 @@ img.image {
             event.preventDefault();
             zoomDiagram(event.deltaY < 0 ? 1.15 : 1 / 1.15);
         }, { passive: false });
-
         /* A drawing larger than its stage is dragged: the pointer moves the
            scroll, which is the only pan a reader needs. */
-        var view = { dragged: false, stage: stage };
+        var view = { dragged: false, stage: stage, group: group };
         var drag = null;
         stage.addEventListener(\"pointerdown\", function (event) {
             if (event.button !== 0) {
@@ -3851,7 +3741,7 @@ img.image {
             }
             view.dragged = false;
             drag = { x: event.clientX, y: event.clientY,
-                     left: stage.scrollLeft, top: stage.scrollTop };
+                left: stage.scrollLeft, top: stage.scrollTop };
         });
         stage.addEventListener(\"pointermove\", function (event) {
             if (!drag) {
@@ -3873,18 +3763,8 @@ img.image {
         }
         stage.addEventListener(\"pointerup\", release);
         stage.addEventListener(\"pointerleave\", release);
-
-        var group = document.createElement(\"div\");
-        group.className = \"dk-zoom\";
-        group.setAttribute(\"role\", \"group\");
-        group.setAttribute(\"aria-label\", \"Zoom this diagram\");
-        group.appendChild(out);
-        group.appendChild(level);
-        group.appendChild(into);
-        view.group = group;
         return view;
     }
-
     function toolsRow(layers, group) {
         var tools = document.createElement(\"div\");
         tools.className = \"dk-diagram-tools\";
@@ -3894,7 +3774,6 @@ img.image {
         tools.appendChild(group);
         return tools;
     }
-
     function decorateDiagram(box) {
         var svg = box.querySelector(\"svg\");
         if (!svg || box.getAttribute(\"data-dk-wired\") === \"yes\") {
@@ -3908,7 +3787,6 @@ img.image {
             ? svg.viewBox.baseVal.width
             : 0;
         var pan = wireStage(box, svg, home);
-
         /* What is lit: the node and the arrows that touch it, and the nodes
            at their other end.  One function, so the pointer, a click and
            the key that clears it cannot disagree. */
@@ -3940,14 +3818,12 @@ img.image {
                 }
             });
         });
-
         function clearHot() {
             each(svg.querySelectorAll(\".dk-hot\"), function (element) {
                 element.classList.remove(\"dk-hot\");
             });
             svg.classList.remove(\"dk-lit\");
         }
-
         function light(key) {
             clearHot();
             var node = key && nodes[key];
@@ -3963,9 +3839,14 @@ img.image {
             });
             svg.classList.add(\"dk-lit\");
         }
-
-        var view = { selected: null, svg: svg };
-
+        var view = {
+            selected: null,
+            svg: svg,
+            clear: function () {
+                view.selected = null;
+                clearHot();
+            }
+        };
         each(svg.querySelectorAll(\"g.node\"), function (element) {
             var key = nodeKeyOf(element);
             if (!key) {
@@ -3990,15 +3871,12 @@ img.image {
                 pan.dragged = false;
                 return;
             }
-            var node = event.target.closest ? event.target.closest(\"g.node\") : null;
+            var origin = event.target;
+            var node = origin && origin.closest ? origin.closest(\"g.node\") : null;
             var key = node ? nodeKeyOf(node) : null;
             view.selected = key && view.selected !== key ? key : null;
             light(view.selected);
         });
-        view.clear = function () {
-            view.selected = null;
-            clearHot();
-        };
         /* A diagram the page no longer holds is no longer watched. */
         liveViews = liveViews.filter(function (live) {
             return live.svg.isConnected;
@@ -4015,7 +3893,6 @@ img.image {
                 });
             });
         }
-
         /* One chip per kind of arrow, and only when there is more than one
            to choose between. */
         var layers = document.createElement(\"div\");
@@ -4024,7 +3901,7 @@ img.image {
             each(kinds, function (kind) {
                 var label = EDGE_KIND[kind] || kind;
                 var chip = toolButton(label, \"Show the arrows that mean \"
-                                      + label.toLowerCase(), \"dk-layer\");
+                    + label.toLowerCase(), \"dk-layer\");
                 chip.setAttribute(\"aria-pressed\", \"true\");
                 chip.addEventListener(\"click\", function () {
                     var on = chip.getAttribute(\"aria-pressed\") !== \"true\";
@@ -4040,7 +3917,6 @@ img.image {
         }
         box.appendChild(toolsRow(layers, pan.group));
     }
-
     /* An image the build drew has no nodes to light and no layers to
        choose: it gets the stage and the zoom, which is what a map too wide
        for the page needs to be read at all. */
@@ -4052,22 +3928,20 @@ img.image {
         var holder = image.parentNode;
         var plate = document.createElement(\"div\");
         plate.className = \"dk-diagram\";
-        if (holder.tagName === \"P\" && !holder.textContent.trim()) {
+        if (holder.tagName === \"P\" && !(holder.textContent || \"\").trim()) {
             holder.parentNode.insertBefore(plate, holder);
             holder.parentNode.removeChild(holder);
-        } else {
+        }
+        else {
             holder.insertBefore(plate, image);
         }
         plate.appendChild(image);
         plate.appendChild(toolsRow(null, wireStage(plate, image).group));
     }
-
     function decorateDiagrams() {
         each(document.querySelectorAll(\"img.image\"), decorateImage);
     }
-
     /* --- start -------------------------------------------------------- */
-
     applyTheme(savedTheme() || systemTheme(), false);
     followSystemTheme();
     retitle();
@@ -4077,7 +3951,6 @@ img.image {
     buildOutlines();
     renderDiagrams();
     decorateDiagrams();
-
     var index = buildIndex();
     if (index) {
         body.classList.add(\"dk-has-index\");
@@ -4086,12 +3959,12 @@ img.image {
            section, and the index already offers those. */
         if (!document.querySelector(\".nav-panel a[href$='.html']\")) {
             body.classList.add(\"dk-flat\");
-        } else {
+        }
+        else {
             /* On a split manual the box searches further than this page,
                and there is nothing else that says so. */
             index.filter.placeholder = \"Search this page and the manual… (press /)\";
-            index.filter.setAttribute(\"aria-label\",
-                \"Search this page and the rest of the manual; press / to reach this box\");
+            index.filter.setAttribute(\"aria-label\", \"Search this page and the rest of the manual; press / to reach this box\");
         }
         var chrome = buildBar(index);
         var scrim = wireDrawer(chrome, index);

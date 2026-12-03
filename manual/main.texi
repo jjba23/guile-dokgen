@@ -179,7 +179,9 @@ character, a number and the words a form is built from.  A module's
 overview is read as the outline an editor shows, and a row of the index
 counts the names under it.  Every drawing -- the graph the renderer drew
 and the image a build drew -- is given a stage of its own, where the
-reader zooms and drags it.  A reader without JavaScript keeps the body's
+reader zooms and drags it.  It is written in TypeScript
+(@file{src/dokgen/dokgen.ts}) and compiled to the text the module carries
+and writes here.  A reader without JavaScript keeps the body's
 table of contents, the navigation and every definition the chapter wrote,
 laid out in one readable column.
 @item dokgen-index.json
@@ -274,6 +276,19 @@ $ cp doc/api/dokgen.css doc/api/dokgen.js doc/api/dokgen-mermaid.js html/
 page per node; a single-page build carries the stylesheet in the head as
 well.  The @samp{dokgen.css} next to @code{--css-ref} is the file's name
 in the output directory, which is where the copy above puts it.
+
+The stylesheet and the script are dokgen's own: they are written into the
+destination by the program, so a manual that copies them beside its pages
+gets them without a second checkout.  The script is written in TypeScript,
+in @file{src/dokgen/dokgen.ts} of dokgen's tree, and compiled to the
+JavaScript the module carries as one string.  Two tasks keep the three
+copies of it in step: @code{maak assets} compiles the TypeScript, folds the
+result into the module and writes it beside the chapter, and @code{maak
+assets-check} fails when the module no longer says what the TypeScript
+says.  The compiler is the @command{tsc} on the @env{PATH}, checked by
+@file{tsconfig.json} in strict mode; a machine without one keeps the
+compiled script that is already in the tree, the way a build with no
+renderer keeps a diagram's image.
 
 @quotation Note
 The page starts on the theme the reader's system reports, and follows it
@@ -744,6 +759,24 @@ provided, @var{DEFAULT_DOC_PATH} is used. The chapter is
 @appendix Version History
 
 @table @dfn
+@item Version 0.25.0, December 3, 2026
+@itemize
+@item
+The behaviour a chapter is read with is written in TypeScript:
+@file{src/dokgen/dokgen.ts} is the source, checked in strict mode by
+@file{tsconfig.json}, and the JavaScript the module carries is compiled
+from it.  The page a reader gets is the same one, now that a wrong name,
+an argument of the wrong type or a value that may be missing fails the
+compile instead of the reader's browser.
+@item
+New @code{maak assets} task: it compiles the TypeScript, folds the result
+into the string the assets module carries, and writes the stylesheet and
+the script beside the chapter.  New @code{maak assets-check} task: it
+fails when the module no longer says what the TypeScript says, which is
+what happens when a change is made in one and not the other.  A machine
+without @command{tsc} keeps the compiled script the tree already carries,
+the way a build with no renderer keeps a diagram's image.
+@end itemize
 @item Version 0.24.0, December 3, 2026
 @itemize
 @item

@@ -32,8 +32,8 @@
   #:use-module (ice-9 textual-ports)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-13)
-  #:export (agents check clean default deploy docs docs-check help install 
-            manual repl stats test uninstall version version-check 
+  #:export (agents assets assets-check check clean default deploy docs docs-check
+            help install manual repl stats test uninstall version version-check
             sync-version release))
 
 ;; ====== Maak file constants ======
@@ -61,6 +61,67 @@ The shell is handed the script as one word, so the script keeps its pipes, its
 `;' and its quoting instead of being split on them."
   (time-machine-manifest-shell (list "sh" "-c" (shell-quote script))
                                #:verbose? #t))
+
+;; ====== The script a chapter is read with ======
+
+;; The behaviour of a page is written in TypeScript, in SCRIPT-SOURCE, and
+;; compiled to the JavaScript the chapter is read with.  The compiler is the
+;; one on the PATH: a machine without it keeps the compiled script the module
+;; already carries, which is the trade a build with no renderer makes for a
+;; diagram's image.  The compiled script is not committed: the module carries
+;; it as a string, and `maak assets' is what folds it there.
+
+(define script-source "src/dokgen/dokgen.ts")
+
+;; Where the compiler writes, under the directory a build already owns.
+(define script-output "reports/dokgen.js")
+
+;; The ends of the string the assets module carries the script in.
+(define script-open "(define SCRIPT\n  \"")
+(define script-close "\")\n\n\n;;; PROCEDURES")
+
+(define (script-compile!)
+  "Compile SCRIPT-SOURCE into SCRIPT-OUTPUT, or return #f without a compiler.
+
+A type error fails the compile, so a task that folds what it wrote fails too:
+what lands beside the chapter is a script that type-checks or nothing."
+  (if (command-exists? "tsc")
+      (begin
+        (run (list "tsc" "-p" "tsconfig.json") #:verbose? #t)
+        script-output)
+      #f))
+
+(define (script-literal js)
+  "Return JS as the body of a Guile string literal.
+
+The module carries the script as one string, so a backslash and a double quote
+are the only characters that have to be escaped."
+  (regexp-substitute/global
+   #f "[\\\\\"]" js 'pre
+   (lambda (match) (string-append "\\" (match:substring match 0)))
+   'post))
+
+(define (script-fold text js)
+  "Return TEXT, the assets module, with the string it carries the script in.
+
+Returns #f when TEXT holds no SCRIPT this task can find, so a module whose
+comment or layout changed is reported rather than silently left stale."
+  (let* [(start (string-contains text script-open))]
+    (and start
+         (let* [(body (+ start (string-length script-open)))
+                (end (string-contains text script-close body))]
+           (and end
+                (string-append (substring text 0 body)
+                               (script-literal js)
+                               (substring text end)))))))
+
+(define (write-assets!)
+  "Write the module's stylesheet and script into manual/api."
+  (run-script
+   (string-append
+    "guile -L ./src -c "
+    (shell-quote
+     "(use-modules (dokgen assets)) (write-assets! \"manual/api\")"))))
 
 ;; ====== Maak file tasks ======
 
@@ -108,12 +169,61 @@ points at the images already there, and both builds write the same
 reference.  That is what makes a page carry a drawing instead of the text
 that describes one, and what `maak docs-check' reads as a diagram that
 changed without its image following."
+  (assets)
   (time-machine-manifest-shell
    (list "sh" "bin/dokgen" "api"
          "--destination" "manual/api"
          "./src/dokgen")
    #:verbose? #t)
   (stats))
+
+(define (assets)
+  "Compile the TypeScript and fold it into the module the chapter is read from.
+
+The compiler writes the JavaScript to reports/dokgen.js, the string the
+assets module carries is replaced by it, and the stylesheet and the script
+are written into manual/api.  With no compiler on the PATH the module keeps
+the script it already carries -- a checkout where the script was never
+edited is a checkout where nothing has to be compiled -- and the files are
+written from it all the same, so a build leaves them in step with the
+module."
+  (let [(compiled (script-compile!))]
+    (if compiled
+        (let* [(text (read-file "src/dokgen/assets.scm"))
+               (folded (script-fold text (read-file compiled)))]
+          (cond ((not folded)
+                 (task-error "assets: the module carries no SCRIPT this task can find"
+                             #:hint "Write the script as (define SCRIPT) between two quotes above ;;; PROCEDURES."))
+                ((string=? folded text)
+                 (log-info "The module already carries the compiled script."))
+                (else
+                 (write-file "src/dokgen/assets.scm" folded)
+                 (log-info "Wrote the compiled script into src/dokgen/assets.scm."))))
+        (log-info "No tsc on the PATH: the module keeps the script it already carries."))
+    (write-assets!)))
+
+(define (assets-check)
+  "Fail when the module's script is not what the TypeScript compiles to.
+
+The compiled script is a constant of the module rather than a file the module
+reads, so nothing raises when the two drift apart: the page simply loses a
+feature that was added to the source.  This is the reading half of `maak
+assets', and it says nothing where no compiler is installed -- a checkout
+that cannot compile cannot compare either."
+  (let [(compiled (script-compile!))]
+    (if (not compiled)
+        (log-info "No tsc on the PATH: the script the module carries is taken as it is.")
+        (let* [(text (read-file "src/dokgen/assets.scm"))
+               (folded (script-fold text (read-file compiled)))]
+          (cond ((not folded)
+                 (task-error "assets-check: the module carries no SCRIPT this task can find"
+                             #:hint "Write the script as (define SCRIPT) between two quotes above ;;; PROCEDURES."))
+                ((string=? folded text)
+                 (log-info "The module carries the script ~a compiles to." script-source))
+                (else
+                 (task-error "assets-check: src/dokgen/assets.scm is not what ~a compiles to"
+                             #:args (list script-source)
+                             #:hint "Run `maak assets' to compile it again.")))))))
 
 (define (stats)
   "Regenerate manual/api/stats.texi, the measured statistics of this tree.
@@ -137,6 +247,7 @@ is a procedure that was changed without the documentation following.  So is
 the stylesheet and the script the chapter is read with.  The statistics
 chapter is regenerated but not compared: it describes a commit, and any
 commit after it makes it different by design."
+  (assets-check)
   (docs)
   ;; The stylesheet and the script are constants of the program, so a copy
   ;; that differs from them is a file that was edited by hand.
