@@ -6,6 +6,12 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.25.1 (2026-12-07)
+
+** Changed
+
+- Pin Guix master and the channel that carries jointhefreeworld 2.0.14.
+
 * 0.25.0 (2026-12-03)
 
 ** Changed
