@@ -1,7 +1,7 @@
 ;; guile-dokgen --- the stylesheet and the script the chapter is read with
 ;;
 ;; SPDX-License-Identifier: MIT
-;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
+;; Copyright ?? Josep Bigorra <jjbigorra@gmail.com>
 
 ;;; Commentary:
 
@@ -44,7 +44,7 @@ does it. |#
   "/* dokgen.css --- the presentation of an API chapter.
  *
  * SPDX-License-Identifier: MIT
- * Copyright © Josep Bigorra <jjbigorra@gmail.com>
+ * Copyright ?? Josep Bigorra <jjbigorra@gmail.com>
  *
  * dokgen writes this file beside the Texinfo chapter it generates.  It
  * turns what texi2any emits into a page of reference documentation: one
@@ -322,6 +322,7 @@ body:not(.dk-has-index) h3.heading + ol.enumerate li::marker {
 }
 
 body:not(.dk-has-index) div.example {
+    position: relative;
     margin: 1rem 0;
 }
 
@@ -653,7 +654,7 @@ body.dk-has-index blockquote {
 }
 
 .dk-bar-title {
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     color: var(--dk-fg);
@@ -663,6 +664,55 @@ body.dk-has-index blockquote {
     letter-spacing: 0.01em;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* Where the reader is, in the bar: the module and the heading they are in,
+   named as the index names them, one click from the place itself. */
+.dk-crumb {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: baseline;
+    gap: 0.32rem;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--dk-muted);
+    font-family: var(--dk-sans);
+    font-size: 0.78rem;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.dk-crumb[hidden] {
+    display: none;
+}
+
+.dk-crumb::before {
+    content: \"\";
+    flex: none;
+    align-self: center;
+    width: 1px;
+    height: 0.95rem;
+    margin-right: 0.25rem;
+    background: var(--dk-border);
+}
+
+.dk-crumb a {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--dk-muted);
+    font-family: var(--dk-mono);
+    font-size: 0.74rem;
+    text-decoration: none;
+    text-overflow: ellipsis;
+}
+
+.dk-crumb a:hover {
+    color: var(--dk-accent-strong);
+}
+
+.dk-crumb-sep {
+    flex: none;
+    color: var(--dk-border);
 }
 
 .dk-icon {
@@ -862,6 +912,18 @@ body.dk-has-index blockquote {
     display: none;
 }
 
+/* A filter leaves hits and nothing else, so every twisty is a button that
+   opens a group already open, and every level of the tree is width that a
+   name such as `doctring->stexi' needs to be read in full. */
+body.dk-filtering .dk-toggle {
+    display: none;
+}
+
+body.dk-filtering .dk-nav ul {
+    margin-left: 0.4rem;
+    padding-left: 0.2rem;
+}
+
 .dk-row {
     display: flex;
     align-items: center;
@@ -959,14 +1021,20 @@ body.dk-has-index blockquote {
     visibility: hidden;
 }
 
+/* One name, one line.  A name that wraps to three lines makes a module of
+   four hundred names a column to wade through; cut with an ellipsis it is
+   a list to scan, and the whole name is in the title. */
 .dk-def-link {
     display: block;
     padding: 0.24rem 0.45rem;
+    overflow: hidden;
     color: var(--dk-fg);
     font-family: var(--dk-mono);
     font-size: 0.74rem;
-    overflow-wrap: anywhere;
+    line-height: 1.5;
     text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     border-bottom: 0;
     box-shadow: none;
     border-radius: 5px;
@@ -981,20 +1049,31 @@ body.dk-has-index blockquote {
     background: var(--dk-accent-soft);
 }
 
-.dk-kind {
+/* The kind of thing, in the one word an editor puts in its outline: what
+   is being looked at is a procedure or a variable before it is a name. */
+.dk-def-link .dk-kind {
     display: inline-block;
+    min-width: 2.6rem;
     margin-right: 0.35rem;
-    color: var(--dk-muted);
+    padding: 0.06rem 0.25rem;
+    color: var(--dk-accent-strong);
+    background: var(--dk-accent-soft);
+    border-radius: 3px;
     font-family: var(--dk-sans);
     font-size: 0.56rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    vertical-align: 0.08em;
+    letter-spacing: 0.04em;
+    text-align: center;
+    vertical-align: 0.06em;
 }
 
 /* --- a definition --------------------------------------------------- */
 
+/* A card below the page is not laid out or painted until it comes near:
+   a chapter of a thousand definitions asks a browser for a thousand
+   cards it cannot see, and skipping their contents is what leaves the
+   frame for the scroll.  The placeholder is a card's usual height, so the
+   scrollbar and the offsets the bar reads stay honest. */
 dl.def-block {
     position: relative;
     margin: 1.1rem 0;
@@ -1003,6 +1082,15 @@ dl.def-block {
     border: 1px solid var(--dk-border);
     border-left: 3px solid var(--dk-accent);
     border-radius: var(--dk-radius);
+    content-visibility: auto;
+    contain-intrinsic-size: auto 21rem;
+}
+
+/* A card that is jumped to, or that carries the reader's search, is laid
+   out at once: a placeholder is a card nobody can read. */
+dl.def-block:target,
+dl.def-block:focus-within {
+    content-visibility: visible;
 }
 
 dl.def-block:target {
@@ -1233,6 +1321,29 @@ body.dk-has-index ul.dk-outline > li:hover .dk-outline-name a {
     background: var(--dk-accent-soft);
 }
 
+/* The link to one definition: quiet beside the signature it belongs to,
+   and loud once it has copied. */
+.dk-permalink {
+    flex: none;
+    padding: 0.28rem 0.45rem;
+    color: var(--dk-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    font: 500 0.72rem/1 var(--dk-mono);
+    cursor: pointer;
+}
+
+.dk-permalink:hover {
+    color: var(--dk-accent-strong);
+    background: var(--dk-accent-soft);
+}
+
+.dk-permalink[data-dk-copied=\"yes\"] {
+    color: var(--dk-accent-strong);
+    background: var(--dk-accent-soft);
+}
+
 /* The button that copies a block of code sits in its corner, out of the
    way until the pointer or the keyboard comes near it. */
 
@@ -1454,6 +1565,15 @@ img.image {
     height: auto;
 }
 
+/* A map is also taller than any page.  Bounded, it is a picture a reader
+   pans through; unbounded, it pushes the chapter three screens down and
+   every arrow in it is somewhere else. */
+.dk-map .dk-diagram-stage {
+    max-height: 72vh;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px var(--dk-border);
+}
+
 /* The row under a drawing: a chip per kind of arrow on the left, the zoom
    on the right. */
 .dk-diagram-tools {
@@ -1521,8 +1641,18 @@ img.image {
     font-variant-numeric: tabular-nums;
 }
 
+/* The whole picture at once, for a drawing the page cannot hold: the
+   overview the natural size can never give. */
+.dk-zoom-fit {
+    min-width: 2.1rem;
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+}
+
 .dk-zoom-button:hover,
-.dk-zoom-level:hover {
+.dk-zoom-level:hover,
+.dk-zoom-fit:hover {
     color: var(--dk-accent-strong);
     background: var(--dk-accent-soft);
     border-color: var(--dk-accent);
@@ -1667,6 +1797,79 @@ img.image {
     color: var(--dk-accent);
 }
 
+/* --- the keys, listed ----------------------------------------------- */
+
+/* The page answers to a handful of keys and says so on this sheet: a
+   reader who has not read the chapter that names them asks `?' first. */
+.dk-keys {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: rgba(20, 16, 12, 0.42);
+}
+
+.dk-keys[hidden] {
+    display: none;
+}
+
+.dk-keys-panel {
+    width: min(24rem, 100%);
+    padding: 1.1rem 1.3rem 1.3rem;
+    color: var(--dk-fg);
+    background: var(--dk-card);
+    border: 1px solid var(--dk-border);
+    border-radius: var(--dk-radius);
+    box-shadow: 0 24px 64px rgba(8, 8, 12, 0.28);
+}
+
+.dk-keys-panel:focus {
+    outline: none;
+}
+
+.dk-keys-panel h2 {
+    margin: 0 0 0.7rem;
+    font-family: var(--dk-serif);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+.dk-keys-panel dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.4rem 0.9rem;
+    align-items: baseline;
+    margin: 0;
+}
+
+.dk-keys-panel dt {
+    margin: 0;
+}
+
+.dk-keys-panel dd {
+    margin: 0;
+    color: var(--dk-muted);
+    font-size: 0.84rem;
+}
+
+.dk-keys-panel kbd {
+    display: inline-block;
+    min-width: 1.4rem;
+    padding: 0.12rem 0.4rem;
+    color: var(--dk-fg);
+    background: var(--dk-signature);
+    border: 1px solid var(--dk-border);
+    border-radius: 4px;
+    font-family: var(--dk-mono);
+    font-size: 0.74rem;
+    text-align: center;
+    white-space: nowrap;
+}
+
 /* --- focus ---------------------------------------------------------- */
 
 .dk-index a:focus-visible,
@@ -1680,6 +1883,8 @@ img.image {
 .dk-layer:focus-visible,
 .dk-zoom-button:focus-visible,
 .dk-zoom-level:focus-visible,
+.dk-zoom-fit:focus-visible,
+.dk-permalink:focus-visible,
 .dk-source > summary:focus-visible,
 .dk-index-filter:focus-visible {
     outline: 2px solid var(--dk-accent);
@@ -1778,7 +1983,18 @@ img.image {
     }
 
     .dk-bar-title {
+        max-width: 34%;
         font-size: 0.92rem;
+    }
+
+    /* The trail earns the room the page name gives up: on a phone the
+       question is which module this is far more often than which page. */
+    .dk-crumb {
+        font-size: 0.72rem;
+    }
+
+    .dk-crumb a {
+        font-size: 0.7rem;
     }
 
     body.dk-has-index table {
@@ -1795,8 +2011,10 @@ img.image {
     .dk-progress,
     .dk-skip,
     .dk-scrim,
+    .dk-keys,
     .dk-copy,
     .dk-code-copy,
+    .dk-permalink,
     .dk-diagram-tools,
     .dk-outline-bar {
         display: none !important;
@@ -1820,6 +2038,8 @@ img.image {
     }
 
     dl.def-block {
+        /* Paper has no viewport to be off: every card is laid out. */
+        content-visibility: visible;
         break-inside: avoid;
         border: 1px solid #cccccc;
         border-left: 3px solid #888888;
@@ -2062,6 +2282,26 @@ img.image {
         });
         return button;
     }
+    /* --- pointing at one definition ----------------------------------- */
+    /* An anchor is already stable, built from the module and the name; what
+       was missing is the gesture that puts one definition in an issue, a
+       chat or a commit message. */
+    function addPermalink(block, anchor) {
+        var line = block.querySelector(\":scope > dt\");
+        if (!line || !anchor.id) {
+            return;
+        }
+        var button = document.createElement(\"button\");
+        button.type = \"button\";
+        button.className = \"dk-permalink\";
+        button.textContent = \"#\";
+        button.title = \"Copy the address of this definition\";
+        button.setAttribute(\"aria-label\", \"Copy the address of this definition\");
+        button.addEventListener(\"click\", function () {
+            copyText(window.location.href.split(\"#\")[0] + \"#\" + anchor.id, button);
+        });
+        line.appendChild(button);
+    }
     /* --- copyable signatures ------------------------------------------ */
     function addCopyButtons() {
         each(definitions(), function (block) {
@@ -2140,8 +2380,9 @@ img.image {
     }
     /* The marker and the example it guards become one panel: the example
        moves inside a details element, which a reader opens and closes
-       without this script.  The source is coloured once, when it is put
-       there. */
+       without this script.  The source is coloured the first time the
+       panel is opened, because colouring a page's worth of forms nobody
+       has opened costs more nodes and more time than the page can spare. */
     function addSourcePanels() {
         var markers = document.querySelectorAll(\"a[id^='\" + SOURCE_MARK + \"']\");
         each(markers, function (marker) {
@@ -2153,12 +2394,13 @@ img.image {
             if (!pre) {
                 return;
             }
+            var source = pre;
             var panel = document.createElement(\"details\");
             panel.className = \"dk-source\";
             var summary = document.createElement(\"summary\");
             summary.textContent = \"Source\";
             panel.appendChild(summary);
-            panel.appendChild(copyButton(\"Copy the source of this definition\", pre.textContent || \"\"));
+            panel.appendChild(copyButton(\"Copy the source of this definition\", source.textContent || \"\"));
             /* The caption the chapter writes under the form, naming the
                file and line it came from, belongs to the panel too.  It
                is read before the block moves, because moving it is what
@@ -2172,7 +2414,13 @@ img.image {
                 panel.appendChild(caption);
                 linkSourceCaption(caption);
             }
-            pre.innerHTML = colourise(pre.textContent);
+            panel.addEventListener(\"toggle\", function () {
+                if (!panel.open || panel.getAttribute(\"data-dk-coloured\")) {
+                    return;
+                }
+                panel.setAttribute(\"data-dk-coloured\", \"yes\");
+                source.innerHTML = colourise(source.textContent);
+            });
         });
     }
     /* A docstring's own example is code a reader wants to run, so it gets
@@ -2605,7 +2853,7 @@ img.image {
         var head = document.createElement(\"div\");
         head.className = \"dk-index-head\";
         var title = document.createElement(\"h2\");
-        title.textContent = pageTitle();
+        title.textContent = titleOfPage();
         title.title = title.textContent;
         var expand = indexTool(\"Expand every group\", EXPAND_ICON);
         var collapse = indexTool(\"Collapse every group\", COLLAPSE_ICON);
@@ -2671,10 +2919,14 @@ img.image {
             link.title = signatureOf(block) || name;
             var kind = document.createElement(\"span\");
             kind.className = \"dk-kind\";
-            kind.textContent = kindOf(block);
+            /* The short word, and on one line: a name that wraps to three
+               lines makes a page of six hundred of them a column of text
+               to wade through instead of a list to scan. */
+            kind.textContent = shortKind(kindOf(block));
             link.appendChild(kind);
             link.appendChild(document.createTextNode(name));
             item.appendChild(link);
+            addPermalink(block, anchor);
             return {
                 li: item,
                 link: link,
@@ -2743,12 +2995,35 @@ img.image {
                 parent: null
             };
         }
+        /* How many names a group holds, counting the ones its
+           subsections hold: a module of forty procedures under four
+           headings is four names to a reader who asks what is in it, and
+           a row that says `0' beside every module says nothing at all. */
+        function deepCount(group) {
+            var total = group.entries.length;
+            each(groups, function (other) {
+                var holder = other.parent;
+                while (holder) {
+                    if (holder === group) {
+                        total += other.entries.length;
+                        break;
+                    }
+                    holder = holder.parent;
+                }
+            });
+            return total;
+        }
         function countIn(group) {
+            var total = deepCount(group);
+            /* A chapter of prose has no names of its own, and a `0' beside
+               it is a number a reader has to read and then ignore. */
+            if (!total) {
+                return;
+            }
             var count = document.createElement(\"span\");
             count.className = \"dk-count\";
-            count.textContent = String(group.entries.length);
-            count.title = group.entries.length
-                + (group.entries.length === 1 ? \" name\" : \" names\");
+            count.textContent = String(total);
+            count.title = total + (total === 1 ? \" name\" : \" names\");
             group.link.appendChild(count);
         }
         function finishGroup(group) {
@@ -2915,9 +3190,11 @@ img.image {
         });
         /* The definition being read is marked as it scrolls, and the
            group that holds it opens, so the index says where the reader
-           is even after a jump from a link. */
+           is even after a jump from a link.  The bar says the same thing
+           in two words, which is the copy a reader looks at. */
         var active = null;
         function activate(item) {
+            showTrail(item);
             if (active === item) {
                 return;
             }
@@ -3106,10 +3383,16 @@ img.image {
                     visible += 1;
                 }
             }
+            /* With a filter on, the indentation and the twisties are
+               spending width a long name needs: every row below is a hit,
+               and the tree it hangs in is already open. */
+            body.classList.toggle(\"dk-filtering\", needle !== \"\");
             meta.textContent = needle === \"\"
                 ? metaText
-                : visible + \" of \" + entries.length +
-                    (entries.length === 1 ? \" name\" : \" names\");
+                : entries.length
+                    ? visible + \" of \" + entries.length +
+                        (entries.length === 1 ? \" name\" : \" names\")
+                    : found + (found === 1 ? \" section\" : \" sections\");
             empty.hidden = !(needle !== \"\" && found === 0);
             showElsewhere(needle);
             /* Clearing the filter should not hide the reader's place. */
@@ -3200,10 +3483,17 @@ img.image {
                     : rows.length + \" matches elsewhere in the manual\";
             });
         }
-        meta.textContent = (groups.length
-            ? groups.length + (groups.length === 1 ? \" section · \" : \" sections · \")
-            : \"\") + entries.length + (entries.length === 1 ? \" name\" : \" names\");
-        var metaText = meta.textContent;
+        /* What the page holds.  A chapter page of a split manual lists the
+           pages that follow and no name of its own, so it says its sections
+           and stops rather than counting a zero. */
+        var metaText = groups.length
+            ? groups.length + (groups.length === 1 ? \" section\" : \" sections\")
+            : \"\";
+        if (entries.length) {
+            metaText += (metaText ? \" · \" : \"\") + entries.length
+                + (entries.length === 1 ? \" name\" : \" names\");
+        }
+        meta.textContent = metaText;
         expand.addEventListener(\"click\", function () {
             each(groups, function (group) {
                 if (group.list) {
@@ -3297,6 +3587,55 @@ img.image {
     }
     var EXPAND_ICON = \"<path d=\\\"M10 4.5v11\\\"/><path d=\\\"M4.5 10h11\\\"/>\";
     var COLLAPSE_ICON = \"<path d=\\\"M4.5 10h11\\\"/>\";
+    /* The bar's trail: where the reader is, in the bar rather than only in
+       an index they have to look away from the page to read.  A page of a
+       thousand definitions is a page where `where am I' is the question a
+       reader asks most, and the answer fits in two words. */
+    var crumb = null;
+    var crumbShown = \"\";
+    function trailLabel(group) {
+        /* The count is a child of the same link, and is not part of the
+           name the reader is being told. */
+        var first = group.link.firstChild;
+        return tidy(first && first.nodeValue ? first.nodeValue : group.link.textContent);
+    }
+    function showTrail(item) {
+        if (!crumb) {
+            return;
+        }
+        var chain = [];
+        var holder = \"group\" in item ? item.group : item;
+        while (holder) {
+            chain.unshift(holder);
+            holder = holder.parent;
+        }
+        /* The chapter is the page, and the bar already names it. */
+        var parts = chain.filter(function (group) {
+            return group.depth > 0;
+        }).slice(-2);
+        var key = parts.map(trailLabel).join(\" › \");
+        if (key === crumbShown) {
+            return;
+        }
+        crumbShown = key;
+        crumb.textContent = \"\";
+        crumb.hidden = !parts.length;
+        each(parts, function (group, at) {
+            if (at) {
+                var mark = document.createElement(\"span\");
+                mark.className = \"dk-crumb-sep\";
+                mark.textContent = \"›\";
+                crumb.appendChild(mark);
+            }
+            var link = document.createElement(\"a\");
+            link.href = group.target && group.target.id
+                ? \"#\" + group.target.id
+                : \"#\";
+            link.textContent = trailLabel(group);
+            link.title = \"Go to \" + trailLabel(group);
+            crumb.appendChild(link);
+        });
+    }
     function pageTitle() {
         /* The chapter names the page; a section only does so when the
            page holds no chapter of its own. */
@@ -3310,11 +3649,24 @@ img.image {
         }
         return title || \"Contents\";
     }
+    /* A page that holds the whole manual is named after the manual, not
+       after whichever chapter happens to come first: in one page, \"Usage\"
+       as a title is the first of six chapters and says nothing. */
+    function manualTitle() {
+        var manual = document.querySelector(\"h1.settitle\");
+        if (!manual || document.querySelectorAll(\"h2.chapter\").length < 2) {
+            return \"\";
+        }
+        return tidy(manual.textContent);
+    }
+    function titleOfPage() {
+        return manualTitle() || pageTitle();
+    }
     /* texi2any titles a manual that sets none \"Untitled Document\"; the tab
        a reader keeps open deserves the page's own name. */
     function retitle() {
         if (!document.title || /^\\s*(untitled document)?\\s*$/i.test(document.title)) {
-            document.title = pageTitle();
+            document.title = titleOfPage();
         }
     }
     function buildBar(index) {
@@ -3326,7 +3678,12 @@ img.image {
         menu.setAttribute(\"aria-expanded\", \"false\");
         var title = document.createElement(\"span\");
         title.className = \"dk-bar-title\";
-        title.textContent = pageTitle();
+        title.textContent = titleOfPage();
+        var place = document.createElement(\"nav\");
+        place.className = \"dk-crumb\";
+        place.setAttribute(\"aria-label\", \"You are here\");
+        place.hidden = true;
+        crumb = place;
         var top = createIcon(\"↑\", \"Back to the top\");
         top.className += \" dk-top\";
         top.hidden = true;
@@ -3337,6 +3694,7 @@ img.image {
         progress.setAttribute(\"aria-hidden\", \"true\");
         bar.appendChild(menu);
         bar.appendChild(title);
+        bar.appendChild(place);
         bar.appendChild(top);
         bar.appendChild(theme);
         bar.appendChild(progress);
@@ -3423,6 +3781,74 @@ img.image {
             phone.addListener(onResize);
         }
         return scrim;
+    }
+    /* --- the keys, listed ---------------------------------------------- */
+    /* The page answers to a handful of keys, and a reader who has not read
+       the chapter's own sentence about them never learns that.  `?` is
+       where a reader of a page like this one looks first. */
+    var KEYS = [
+        [\"/\", \"filter the contents\"],
+        [\"j / k\", \"next or previous definition\"],
+        [\"t\", \"back to the top\"],
+        [\"?\", \"this list\"],
+        [\"Esc\", \"close this list, or the drawing that is lit\"]
+    ];
+    function buildKeys() {
+        var sheet = document.createElement(\"div\");
+        sheet.className = \"dk-keys\";
+        sheet.hidden = true;
+        sheet.setAttribute(\"role\", \"dialog\");
+        sheet.setAttribute(\"aria-modal\", \"true\");
+        sheet.setAttribute(\"aria-label\", \"The keys this page answers to\");
+        var panel = document.createElement(\"div\");
+        panel.className = \"dk-keys-panel\";
+        panel.setAttribute(\"tabindex\", \"-1\");
+        var title = document.createElement(\"h2\");
+        title.textContent = \"Keys\";
+        panel.appendChild(title);
+        var list = document.createElement(\"dl\");
+        each(KEYS, function (row) {
+            var key = document.createElement(\"dt\");
+            var cap = document.createElement(\"kbd\");
+            cap.textContent = row[0];
+            key.appendChild(cap);
+            var said = document.createElement(\"dd\");
+            said.textContent = row[1];
+            list.appendChild(key);
+            list.appendChild(said);
+        });
+        panel.appendChild(list);
+        sheet.appendChild(panel);
+        function close() {
+            sheet.hidden = true;
+        }
+        function open() {
+            sheet.hidden = false;
+            panel.focus();
+        }
+        sheet.addEventListener(\"click\", function (event) {
+            if (event.target === sheet) {
+                close();
+            }
+        });
+        document.addEventListener(\"keydown\", function (event) {
+            if (event.key === \"Escape\" && !sheet.hidden) {
+                event.preventDefault();
+                close();
+                return;
+            }
+            if (event.key !== \"?\" || isTyping(event.target)) {
+                return;
+            }
+            event.preventDefault();
+            if (sheet.hidden) {
+                open();
+            }
+            else {
+                close();
+            }
+        });
+        return sheet;
     }
     function buildSkip() {
         var target = document.querySelector(\".chapter-level-extent[id], .section-level-extent[id]\");
@@ -3535,7 +3961,11 @@ img.image {
                 startOnLoad: false,
                 securityLevel: \"strict\",
                 theme: \"base\",
-                themeVariables: diagramTheme()
+                themeVariables: diagramTheme(),
+                /* A library map is a hundred arrows between forty nodes, and
+                   the room the renderer leaves between them is what turns a
+                   picture into three screens of it. */
+                flowchart: { nodeSpacing: 24, rankSpacing: 48, padding: 8 }
             });
         }
         catch (error) {
@@ -3571,6 +4001,11 @@ img.image {
             each(boxes, decorateDiagram);
         }
     }
+    /* A page of a hundred definitions carries as many diagrams, and a
+       renderer that lays all of them out before the first one is read is a
+       page that freezes for seconds for pictures nobody has scrolled to.
+       So a diagram is drawn when it comes near the reader: the ones below
+       the page are still source until they are a screen away. */
     function renderDiagrams() {
         var pending = [];
         each(document.querySelectorAll(\"pre\"), function (pre) {
@@ -3583,25 +4018,74 @@ img.image {
             return;
         }
         drawnDiagrams = pending;
-        loadMermaid(function () {
-            drawDiagrams(pending);
+        var waiting = pending;
+        var draw = function (items) {
+            if (items.length) {
+                loadMermaid(function () {
+                    drawDiagrams(items);
+                });
+            }
+        };
+        /* What is near enough to be drawn, measured rather than trusted to
+           a notification: a reader who arrives on a link, or whose browser
+           reports an intersection a frame later, still gets the picture in
+           front of them. */
+        var take = function () {
+            if (!waiting.length) {
+                return;
+            }
+            var reach = (window.innerHeight || 800) + 600;
+            var due = [];
+            var rest = [];
+            each(waiting, function (item) {
+                var box = item.pre.getBoundingClientRect();
+                if (box.top < reach && box.bottom > -200) {
+                    due.push(item);
+                }
+                else {
+                    rest.push(item);
+                }
+            });
+            waiting = rest;
+            draw(due);
+        };
+        if (!window.IntersectionObserver) {
+            draw(pending);
+            return;
+        }
+        var observer = new window.IntersectionObserver(function () {
+            take();
+        }, { rootMargin: \"600px 0px\" });
+        each(pending, function (item) {
+            observer.observe(item.pre);
         });
+        take();
+        /* Web fonts and the page's own layout land after the first paint
+           and move what is in view with them. */
+        window.addEventListener(\"load\", take);
     }
     /* A theme change re-initializes the renderer and draws the same sources
        again, so the diagrams are made of the new palette rather than left in
-       the old one's colours. */
+       the old one's colours.  Only the ones already on the page are drawn
+       again: the rest are still source, and each waits for the reader. */
     function redrawDiagrams() {
         if (!drawnDiagrams.length || !window.mermaid) {
             return;
         }
-        each(drawnDiagrams, function (item) {
+        var shown = drawnDiagrams.filter(function (item) {
+            return item.box !== null;
+        });
+        if (!shown.length) {
+            return;
+        }
+        each(shown, function (item) {
             if (item.box && item.box.parentNode) {
                 item.box.parentNode.removeChild(item.box);
             }
             item.box = null;
             item.pre.hidden = false;
         });
-        drawDiagrams(drawnDiagrams);
+        drawDiagrams(shown);
     }
     /* --- a diagram the reader can move through ------------------------ */
     /* A graph of a whole library is wider than any page, and even a small
@@ -3673,16 +4157,23 @@ img.image {
         stage.className = \"dk-diagram-stage\";
         drawing.parentNode.insertBefore(stage, drawing);
         stage.appendChild(drawing);
-        if (home) {
-            drawing.style.maxWidth = \"none\";
-            drawing.style.width = Math.round(home) + \"px\";
-        }
-        var base = drawing.getBoundingClientRect().width
+        /* The size the renderer drew, measured before anything is fitted:
+           it is what `100%' means, and what the zoom is a fraction of.  A
+           mermaid svg carries its own size in its viewBox and lays itself
+           out at the width of its box, so the viewBox is the only width
+           that is the drawing's own. */
+        var base = home
+            || drawing.getBoundingClientRect().width
             || drawing.naturalWidth
             || 0;
         var out = toolButton(\"−\", \"Zoom out of this diagram\", \"dk-zoom-button\");
         var level = toolButton(\"100%\", \"Back to the size the diagram was drawn at\", \"dk-zoom-level\");
         var into = toolButton(\"+\", \"Zoom into this diagram\", \"dk-zoom-button\");
+        /* A graph of a whole library is drawn far wider than the page, and
+           at its own size it is a shape to scroll rather than to see.  One
+           button is the whole picture, and the zoom is how a reader goes
+           back in. */
+        var fit = toolButton(\"fit\", \"Fit this diagram to the page\", \"dk-zoom-button dk-zoom-fit\");
         var group = document.createElement(\"div\");
         group.className = \"dk-zoom\";
         group.setAttribute(\"role\", \"group\");
@@ -3690,6 +4181,7 @@ img.image {
         group.appendChild(out);
         group.appendChild(level);
         group.appendChild(into);
+        group.appendChild(fit);
         function say(percent) {
             level.textContent = Math.round(percent) + \"%\";
         }
@@ -3710,7 +4202,7 @@ img.image {
         }
         function reset() {
             drawing.style.maxWidth = home ? \"none\" : \"\";
-            drawing.style.width = home ? Math.round(home) + \"px\" : \"\";
+            drawing.style.width = home ? Math.round(base) + \"px\" : \"\";
             stage.scrollLeft = 0;
             stage.scrollTop = 0;
             say(100);
@@ -3722,6 +4214,25 @@ img.image {
             zoomDiagram(1.25);
         });
         level.addEventListener(\"click\", reset);
+        function fitToRoom() {
+            var room = stage.clientWidth - 2;
+            if (!room || !base) {
+                return;
+            }
+            drawing.style.maxWidth = \"none\";
+            drawing.style.width = Math.round(room) + \"px\";
+            stage.scrollLeft = 0;
+            stage.scrollTop = 0;
+            say((room / base) * 100);
+        }
+        fit.addEventListener(\"click\", fitToRoom);
+        /* The map opens as the whole picture.  A shape of two thousand by
+           three thousand pixels, shown at its own size, is a corner of
+           arrows and nothing else: the reader wants the shape first, and
+           `100%' is the way in to the detail. */
+        if (home) {
+            fitToRoom();
+        }
         /* A trackpad pinch arrives as a wheel with the modifier the browser
            puts on it; a plain wheel is the reader scrolling the page. */
         stage.addEventListener(\"wheel\", function (event) {
@@ -3962,19 +4473,23 @@ img.image {
         }
         else {
             /* On a split manual the box searches further than this page,
-               and there is nothing else that says so. */
-            index.filter.placeholder = \"Search this page and the manual… (press /)\";
+               and there is nothing else that says so.  The words are short
+               on purpose: the index is seventeen rems wide, and a
+               placeholder that is cut in half reads as a broken box. */
+            index.filter.placeholder = \"Search the manual (/)\";
             index.filter.setAttribute(\"aria-label\", \"Search this page and the rest of the manual; press / to reach this box\");
         }
         var chrome = buildBar(index);
         var scrim = wireDrawer(chrome, index);
         var skip = buildSkip();
+        var keys = buildKeys();
         body.insertBefore(index.nav, body.firstChild);
         body.insertBefore(scrim, index.nav);
         body.insertBefore(chrome.bar, scrim);
         if (skip) {
             body.insertBefore(skip, chrome.bar);
         }
+        body.appendChild(keys);
         /* The index was built before the bar existed; measuring now that
            both are in the page marks the reader's place on arrival. */
         index.remeasure();

@@ -688,6 +688,51 @@ into the @code{@@anchor} of the chapter."
                                    #true)
                               #:name "a sentence says what it is")))))
 
+(define (source-of module-names edges)
+  "Return the map of MODULE-NAMES joined by EDGES, as the chapter writes it."
+  (module-map-source module-names edges))
+
+(define module-map-cluster-suite
+  (suite "A map a reader can hold in their head"
+         (test "modules that share a name are drawn in one box"
+               (let ((source (source-of '((sift analysis)
+                                          (sift checkers base)
+                                          (sift checkers parens)
+                                          (sift cli))
+                                        '(((sift analysis) . (sift checkers base))))))
+                 (assert-contains #:expect source
+                                  #:got "subgraph n0[\"sift checkers\"]"
+                                  #:name "the namespace a box is drawn for")
+                 (assert-contains #:expect source
+                                  #:got "m1[\"(sift checkers base)\"]"
+                                  #:name "the modules of that namespace stay nodes")
+                 (assert-contains #:expect source
+                                  #:got "m0[\"(sift analysis)\"]"
+                                  #:name "a module alone in its namespace is not boxed")
+                 (assert-contains #:expect source
+                                  #:got "  end"
+                                  #:name "the box closes")))
+         (test "a library with no namespaces is drawn flat"
+               (let ((source (source-of '((depslib uses) (depslib base))
+                                        '(((depslib uses) . (depslib base))))))
+                 (assert-false (string-contains source "subgraph")
+                               #:name "there is no box to draw")
+                 (assert-contains #:expect source
+                                  #:got "m0 --> m1"
+                                  #:name "and the arrows are still there")))
+         (test "the map says what it draws, for a reader who cannot see it"
+               (let ((source (source-of '((depslib uses) (depslib base))
+                                        '(((depslib uses) . (depslib base))))))
+                 (assert-contains #:expect source
+                                  #:got "accTitle:"
+                                  #:name "the picture has a title")
+                 (assert-contains #:expect source
+                                  #:got "accDescr:"
+                                  #:name "and a sentence about itself")
+                 (assert-contains #:expect source
+                                  #:got "2 modules"
+                                  #:name "which counts what it holds")))))
+
 (define manual-index-suite
   (suite "The index of the whole manual"
          (test "every chapter, module and name is in it"
@@ -921,6 +966,7 @@ into the @code{@@anchor} of the chapter."
                module-dependencies-suite
                module-coupling-suite
                module-map-suite
+               module-map-cluster-suite
                manual-index-suite
                module-overview-suite
                api-chapter-suite

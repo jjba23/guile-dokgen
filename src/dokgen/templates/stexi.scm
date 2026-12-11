@@ -32,6 +32,7 @@ of the Texinfo documentation of a given software project. |#
             manual-index-json
             module-dependency-graph
             module-map-graph
+            module-map-source
             module-description
             module-overview
             module-section
@@ -620,6 +621,84 @@ definition; the index filters all of them.")))
   "Return @var{count} as a table cell, or @code{?} when it could not be read."
   (if count (number->string count) "?"))
 
+(define (module-namespace module-name)
+  "Return the namespace @var{module-name} sits in, or @code{#false}.
+
+  @strong{module-name} (list of symbols):
+    A module the chapter documents, for example
+    @code{(sift checkers base)}.
+
+  @strong{Return value} (list of symbols or @code{#false}):
+    Every part of the name but the last, so that @code{(sift checkers
+    base)} sits in @code{(sift checkers)}.  @code{#false} for a name of
+    two parts, which has no namespace to sit in: a library of
+    @code{(depslib base)} and @code{(depslib uses)} is not one box."
+  (and (> (length module-name) 2) (drop-right module-name 1)))
+
+(define (module-map-source module-names edges)
+  "Return the Mermaid source of the map of @var{module-names}.
+
+  @strong{module-names} (list of lists of symbols):
+    The modules the chapter documents, in the order they are documented.
+
+  @strong{edges} (list of pairs):
+    Every pair is a module and a module it draws on, both from
+    @var{module-names}.
+
+  @strong{Return value} (string):
+    A @code{graph LR} of every module and every arrow, with the modules
+    that share a namespace drawn inside one box: at forty modules a flat
+    row of nodes and arrows is a hairball, and a box per namespace is the
+    shape a reader can hold.  A namespace of one module is left out of a
+    box, because a box around a single node is a line.  The picture names
+    itself for a reader who cannot see it, which costs two lines and is
+    the only description a screen reader gets of it."
+  (let* [(ids (map (lambda (index) (format #f "m~a" index))
+                   (iota (length module-names))))
+         (id-of (lambda (module-name)
+                  (list-ref ids
+                            (list-index (lambda (candidate)
+                                          (equal? candidate module-name))
+                                        module-names))))
+         (namespaces (delete-duplicates
+                      (delete #false (map module-namespace module-names))))
+         (members (lambda (namespace)
+                    (filter (lambda (module-name)
+                              (equal? (module-namespace module-name) namespace))
+                            module-names)))
+         ;; A box is drawn where more than one module sits in it.
+         (boxes (filter (lambda (namespace) (> (length (members namespace)) 1))
+                        namespaces))
+         (node (lambda (module-name)
+                 (format #f "  ~a[~a]" (id-of module-name)
+                         (mermaid-label (format #f "~a" module-name)))))
+         (boxed (lambda (namespace index)
+                  (append
+                   (list (format #f "  subgraph n~a[~a]" index
+                                 (mermaid-label
+                                  (string-join (map symbol->string namespace) " "))))
+                   (map (lambda (module-name) (format #f "  ~a" (node module-name)))
+                        (members namespace))
+                   (list "  end"))))
+         (loose (map node
+                     (filter (lambda (module-name)
+                               (not (member (module-namespace module-name) boxes)))
+                             module-names)))
+         (arrows (map (lambda (edge)
+                        (format #f "  ~a --> ~a"
+                                (id-of (car edge)) (id-of (cdr edge))))
+                      edges))]
+    (string-join (append (list "graph LR"
+                               (format #f "  accTitle: Every module and what it draws on")
+                               (format #f "  accDescr: ~a and ~a, drawn from a module to the ones it draws on."
+                                       (counted (length module-names) "module")
+                                       (counted (length edges) "arrow")))
+                         (append-map boxed boxes (iota (length boxes)))
+                         loose
+                         arrows
+                         (list "%% dokgen-map"))
+                 "\n")))
+
 (define (module-map-graph module-names)
   "Return a Mermaid graph of every documented module and its edges.
 
@@ -633,30 +712,12 @@ definition; the index filters all of them.")))
     modules wants before choosing one to open.  The source carries a
     marker the script reads, so the map is drawn at its own size and
     scrolled rather than shrunk until its labels are gone."
-  (let* [(ids (map (lambda (index) (format #f "m~a" index))
-                   (iota (length module-names))))
-         (id-of (lambda (module-name)
-                  (list-ref ids
-                            (list-index (lambda (candidate)
-                                          (equal? candidate module-name))
-                                        module-names))))
-         (definitions (map (lambda (id module-name)
-                             (format #f "  ~a[~a]" id
-                                     (mermaid-label
-                                      (format #f "~a" module-name))))
-                           ids module-names))
-         (edges (append-map
-                 (lambda (module-name)
-                   (map (lambda (dependency)
-                          (format #f "  ~a --> ~a"
-                                  (id-of module-name) (id-of dependency)))
-                        (module-dependencies module-name module-names)))
-                 module-names))]
-    (string-join (append (list "graph LR")
-                         definitions
-                         edges
-                         (list "%% dokgen-map"))
-                 "\n")))
+  (module-map-source
+   module-names
+   (append-map (lambda (module-name)
+                 (map (lambda (dependency) (cons module-name dependency))
+                      (module-dependencies module-name module-names)))
+               module-names)))
 
 (define (module-map-diagram module-names)
   "Return the stexi that draws the whole library, or @code{'()}.

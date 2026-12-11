@@ -1,7 +1,7 @@
 /* dokgen.css --- the presentation of an API chapter.
  *
  * SPDX-License-Identifier: MIT
- * Copyright © Josep Bigorra <jjbigorra@gmail.com>
+ * Copyright ?? Josep Bigorra <jjbigorra@gmail.com>
  *
  * dokgen writes this file beside the Texinfo chapter it generates.  It
  * turns what texi2any emits into a page of reference documentation: one
@@ -279,6 +279,7 @@ body:not(.dk-has-index) h3.heading + ol.enumerate li::marker {
 }
 
 body:not(.dk-has-index) div.example {
+    position: relative;
     margin: 1rem 0;
 }
 
@@ -610,7 +611,7 @@ body.dk-has-index blockquote {
 }
 
 .dk-bar-title {
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     color: var(--dk-fg);
@@ -620,6 +621,55 @@ body.dk-has-index blockquote {
     letter-spacing: 0.01em;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* Where the reader is, in the bar: the module and the heading they are in,
+   named as the index names them, one click from the place itself. */
+.dk-crumb {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: baseline;
+    gap: 0.32rem;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--dk-muted);
+    font-family: var(--dk-sans);
+    font-size: 0.78rem;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.dk-crumb[hidden] {
+    display: none;
+}
+
+.dk-crumb::before {
+    content: "";
+    flex: none;
+    align-self: center;
+    width: 1px;
+    height: 0.95rem;
+    margin-right: 0.25rem;
+    background: var(--dk-border);
+}
+
+.dk-crumb a {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--dk-muted);
+    font-family: var(--dk-mono);
+    font-size: 0.74rem;
+    text-decoration: none;
+    text-overflow: ellipsis;
+}
+
+.dk-crumb a:hover {
+    color: var(--dk-accent-strong);
+}
+
+.dk-crumb-sep {
+    flex: none;
+    color: var(--dk-border);
 }
 
 .dk-icon {
@@ -819,6 +869,18 @@ body.dk-has-index blockquote {
     display: none;
 }
 
+/* A filter leaves hits and nothing else, so every twisty is a button that
+   opens a group already open, and every level of the tree is width that a
+   name such as `doctring->stexi' needs to be read in full. */
+body.dk-filtering .dk-toggle {
+    display: none;
+}
+
+body.dk-filtering .dk-nav ul {
+    margin-left: 0.4rem;
+    padding-left: 0.2rem;
+}
+
 .dk-row {
     display: flex;
     align-items: center;
@@ -916,14 +978,20 @@ body.dk-has-index blockquote {
     visibility: hidden;
 }
 
+/* One name, one line.  A name that wraps to three lines makes a module of
+   four hundred names a column to wade through; cut with an ellipsis it is
+   a list to scan, and the whole name is in the title. */
 .dk-def-link {
     display: block;
     padding: 0.24rem 0.45rem;
+    overflow: hidden;
     color: var(--dk-fg);
     font-family: var(--dk-mono);
     font-size: 0.74rem;
-    overflow-wrap: anywhere;
+    line-height: 1.5;
     text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     border-bottom: 0;
     box-shadow: none;
     border-radius: 5px;
@@ -938,20 +1006,31 @@ body.dk-has-index blockquote {
     background: var(--dk-accent-soft);
 }
 
-.dk-kind {
+/* The kind of thing, in the one word an editor puts in its outline: what
+   is being looked at is a procedure or a variable before it is a name. */
+.dk-def-link .dk-kind {
     display: inline-block;
+    min-width: 2.6rem;
     margin-right: 0.35rem;
-    color: var(--dk-muted);
+    padding: 0.06rem 0.25rem;
+    color: var(--dk-accent-strong);
+    background: var(--dk-accent-soft);
+    border-radius: 3px;
     font-family: var(--dk-sans);
     font-size: 0.56rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    vertical-align: 0.08em;
+    letter-spacing: 0.04em;
+    text-align: center;
+    vertical-align: 0.06em;
 }
 
 /* --- a definition --------------------------------------------------- */
 
+/* A card below the page is not laid out or painted until it comes near:
+   a chapter of a thousand definitions asks a browser for a thousand
+   cards it cannot see, and skipping their contents is what leaves the
+   frame for the scroll.  The placeholder is a card's usual height, so the
+   scrollbar and the offsets the bar reads stay honest. */
 dl.def-block {
     position: relative;
     margin: 1.1rem 0;
@@ -960,6 +1039,15 @@ dl.def-block {
     border: 1px solid var(--dk-border);
     border-left: 3px solid var(--dk-accent);
     border-radius: var(--dk-radius);
+    content-visibility: auto;
+    contain-intrinsic-size: auto 21rem;
+}
+
+/* A card that is jumped to, or that carries the reader's search, is laid
+   out at once: a placeholder is a card nobody can read. */
+dl.def-block:target,
+dl.def-block:focus-within {
+    content-visibility: visible;
 }
 
 dl.def-block:target {
@@ -1190,6 +1278,29 @@ body.dk-has-index ul.dk-outline > li:hover .dk-outline-name a {
     background: var(--dk-accent-soft);
 }
 
+/* The link to one definition: quiet beside the signature it belongs to,
+   and loud once it has copied. */
+.dk-permalink {
+    flex: none;
+    padding: 0.28rem 0.45rem;
+    color: var(--dk-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    font: 500 0.72rem/1 var(--dk-mono);
+    cursor: pointer;
+}
+
+.dk-permalink:hover {
+    color: var(--dk-accent-strong);
+    background: var(--dk-accent-soft);
+}
+
+.dk-permalink[data-dk-copied="yes"] {
+    color: var(--dk-accent-strong);
+    background: var(--dk-accent-soft);
+}
+
 /* The button that copies a block of code sits in its corner, out of the
    way until the pointer or the keyboard comes near it. */
 
@@ -1411,6 +1522,15 @@ img.image {
     height: auto;
 }
 
+/* A map is also taller than any page.  Bounded, it is a picture a reader
+   pans through; unbounded, it pushes the chapter three screens down and
+   every arrow in it is somewhere else. */
+.dk-map .dk-diagram-stage {
+    max-height: 72vh;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px var(--dk-border);
+}
+
 /* The row under a drawing: a chip per kind of arrow on the left, the zoom
    on the right. */
 .dk-diagram-tools {
@@ -1478,8 +1598,18 @@ img.image {
     font-variant-numeric: tabular-nums;
 }
 
+/* The whole picture at once, for a drawing the page cannot hold: the
+   overview the natural size can never give. */
+.dk-zoom-fit {
+    min-width: 2.1rem;
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+}
+
 .dk-zoom-button:hover,
-.dk-zoom-level:hover {
+.dk-zoom-level:hover,
+.dk-zoom-fit:hover {
     color: var(--dk-accent-strong);
     background: var(--dk-accent-soft);
     border-color: var(--dk-accent);
@@ -1624,6 +1754,79 @@ img.image {
     color: var(--dk-accent);
 }
 
+/* --- the keys, listed ----------------------------------------------- */
+
+/* The page answers to a handful of keys and says so on this sheet: a
+   reader who has not read the chapter that names them asks `?' first. */
+.dk-keys {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: rgba(20, 16, 12, 0.42);
+}
+
+.dk-keys[hidden] {
+    display: none;
+}
+
+.dk-keys-panel {
+    width: min(24rem, 100%);
+    padding: 1.1rem 1.3rem 1.3rem;
+    color: var(--dk-fg);
+    background: var(--dk-card);
+    border: 1px solid var(--dk-border);
+    border-radius: var(--dk-radius);
+    box-shadow: 0 24px 64px rgba(8, 8, 12, 0.28);
+}
+
+.dk-keys-panel:focus {
+    outline: none;
+}
+
+.dk-keys-panel h2 {
+    margin: 0 0 0.7rem;
+    font-family: var(--dk-serif);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+.dk-keys-panel dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.4rem 0.9rem;
+    align-items: baseline;
+    margin: 0;
+}
+
+.dk-keys-panel dt {
+    margin: 0;
+}
+
+.dk-keys-panel dd {
+    margin: 0;
+    color: var(--dk-muted);
+    font-size: 0.84rem;
+}
+
+.dk-keys-panel kbd {
+    display: inline-block;
+    min-width: 1.4rem;
+    padding: 0.12rem 0.4rem;
+    color: var(--dk-fg);
+    background: var(--dk-signature);
+    border: 1px solid var(--dk-border);
+    border-radius: 4px;
+    font-family: var(--dk-mono);
+    font-size: 0.74rem;
+    text-align: center;
+    white-space: nowrap;
+}
+
 /* --- focus ---------------------------------------------------------- */
 
 .dk-index a:focus-visible,
@@ -1637,6 +1840,8 @@ img.image {
 .dk-layer:focus-visible,
 .dk-zoom-button:focus-visible,
 .dk-zoom-level:focus-visible,
+.dk-zoom-fit:focus-visible,
+.dk-permalink:focus-visible,
 .dk-source > summary:focus-visible,
 .dk-index-filter:focus-visible {
     outline: 2px solid var(--dk-accent);
@@ -1735,7 +1940,18 @@ img.image {
     }
 
     .dk-bar-title {
+        max-width: 34%;
         font-size: 0.92rem;
+    }
+
+    /* The trail earns the room the page name gives up: on a phone the
+       question is which module this is far more often than which page. */
+    .dk-crumb {
+        font-size: 0.72rem;
+    }
+
+    .dk-crumb a {
+        font-size: 0.7rem;
     }
 
     body.dk-has-index table {
@@ -1752,8 +1968,10 @@ img.image {
     .dk-progress,
     .dk-skip,
     .dk-scrim,
+    .dk-keys,
     .dk-copy,
     .dk-code-copy,
+    .dk-permalink,
     .dk-diagram-tools,
     .dk-outline-bar {
         display: none !important;
@@ -1777,6 +1995,8 @@ img.image {
     }
 
     dl.def-block {
+        /* Paper has no viewport to be off: every card is laid out. */
+        content-visibility: visible;
         break-inside: avoid;
         border: 1px solid #cccccc;
         border-left: 3px solid #888888;

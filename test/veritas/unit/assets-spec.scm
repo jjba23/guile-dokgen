@@ -244,7 +244,7 @@ something read off the tree. |#
                                 #:got "event.key === \"/\""
                                 #:name "the filter is one keystroke away")
                (assert-contains #:expect SCRIPT
-                                #:got "Search this page and the manual"
+                                #:got "Search the manual"
                                 #:name "the box says what it searches")
                (assert-contains #:expect SCRIPT
                                 #:got "press /"
@@ -275,9 +275,15 @@ something read off the tree. |#
                (assert-contains #:expect STYLESHEET
                                 #:got ".dk-map svg"
                                 #:name "the map keeps its own size")
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-map .dk-diagram-stage"
+                                #:name "and is bounded, so it cannot push the page down")
                (assert-contains #:expect SCRIPT
                                 #:got "dk-map"
-                                #:name "the script marks the map when it draws it"))
+                                #:name "the script marks the map when it draws it")
+               (assert-contains #:expect SCRIPT
+                                #:got "fitToRoom"
+                                #:name "a map opens as the whole picture, not its corner"))
          (test "a definition is a keypress away"
                (assert-contains #:expect SCRIPT
                                 #:got "event.key === \"j\""
@@ -317,6 +323,82 @@ something read off the tree. |#
                                 #:name "the forms that matter are named"))))
 
 
+(define long-page-suite
+  (suite "A long page is read, not drawn all at once"
+         (test "a diagram is drawn when it comes near the reader"
+               (assert-contains #:expect SCRIPT
+                                #:got "IntersectionObserver"
+                                #:name "the page watches what approaches")
+               (assert-contains #:expect SCRIPT
+                                #:got "rootMargin"
+                                #:name "and draws it a little before it arrives"))
+         (test "the source of a definition is coloured when it is opened"
+               (assert-contains #:expect SCRIPT
+                                #:got "data-dk-coloured"
+                                #:name "the panel remembers it has been coloured"))
+         (test "the cards below the page are not laid out until they are read"
+               (assert-contains #:expect STYLESHEET
+                                #:got "content-visibility: auto"
+                                #:name "a card off the page costs no layout")
+               (assert-contains #:expect STYLESHEET
+                                #:got "contain-intrinsic-size"
+                                #:name "and still takes up the room it needs"))
+         (test "the index reads a name on one line"
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-def-link .dk-kind"
+                                #:name "the kind is a chip beside the name")
+               (assert-contains #:expect SCRIPT
+                                #:got "function shortKind"
+                                #:name "and it is the short word for it"))
+         (test "a group counts every name under it"
+               (assert-contains #:expect SCRIPT
+                                #:got "function deepCount"
+                                #:name "a module says how many names it holds"))
+         (test "the bar says which module is being read"
+               (assert-contains #:expect SCRIPT
+                                #:got "dk-crumb"
+                                #:name "the trail is in the bar")
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-crumb"
+                                #:name "and it has a place there"))
+         (test "the keys the page answers to are listed"
+               (assert-contains #:expect SCRIPT
+                                #:got "dk-keys"
+                                #:name "a reader can ask what the page answers to")
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-keys"
+                                #:name "the list has a place in the page"))
+         (test "a definition can be pointed at, not only copied"
+               (assert-contains #:expect SCRIPT
+                                #:got "dk-permalink"
+                                #:name "the card carries the link")
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-permalink"
+                                #:name "and the link has a shape"))
+         (test "the page names itself after the manual, when it holds one"
+               (assert-contains #:expect SCRIPT
+                                #:got "function manualTitle"
+                                #:name "the manual's title is read before a chapter's"))
+         (test "a group with nothing under it shows no count"
+               (assert-contains #:expect SCRIPT
+                                #:got "if (!total)"
+                                #:name "a zero is not a count"))
+         (test "a filtered index gives the room to the name"
+               (assert-contains #:expect SCRIPT
+                                #:got "dk-filtering"
+                                #:name "the page says a filter is on")
+               (assert-contains #:expect STYLESHEET
+                                #:got "body.dk-filtering"
+                                #:name "and the tree tightens for it"))
+         (test "a drawing can be fitted to the page"
+               (assert-contains #:expect SCRIPT
+                                #:got "Fit this diagram"
+                                #:name "one button is the whole picture")
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-zoom-fit"
+                                #:name "and it sits with the zoom"))))
+
+
 (define write-assets-suite
   (suite "Writing the assets beside the chapter"
          #:before-all (lambda (vc)
@@ -344,4 +426,5 @@ something read off the tree. |#
 (define (spec)
   (veritas-run stylesheet-suite
                script-suite
+               long-page-suite
                write-assets-suite))

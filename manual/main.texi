@@ -166,7 +166,9 @@ The stylesheet: one index down the side holding the sections and every
 definition (a drawer on a phone), a card for each definition with its
 signature at the top, a theme that follows the reader, and diagrams that
 zoom, drag and light up under the pointer.  A bar holds the page's title,
-the theme and a way back to the top.
+the place the reader has reached, the theme and a way back to the top.  A
+card below the page is not laid out until it comes near, which is what
+keeps a chapter of a thousand definitions scrolling smoothly.
 @item dokgen.js
 The behaviour: it follows the page's headings and definitions into that
 index, so the table of contents texi2any writes into the body gives way to
@@ -175,11 +177,13 @@ table of contents as well.  The index opens the top level, marks the
 heading or definition the reader has reached, filters every row, copies a
 signature, an example or the source of a definition, and opens the source
 a definition carries: a reader of Scheme colours a comment, a string, a
-character, a number and the words a form is built from.  A module's
-overview is read as the outline an editor shows, and a row of the index
-counts the names under it.  Every drawing -- the graph the renderer drew
-and the image a build drew -- is given a stage of its own, where the
-reader zooms and drags it.  It is written in TypeScript
+character, a number and the words a form is built from, the first time the
+panel is opened.  A module's overview is read as the outline an editor
+shows, and a row of the index counts every name under it, however deep.
+Every drawing -- the graph the renderer drew and the image a build drew --
+is given a stage of its own, where the reader zooms and drags it, and a
+diagram is drawn when it comes near the reader rather than all of them
+when the page opens.  It is written in TypeScript
 (@file{src/dokgen/dokgen.ts}) and compiled to the text the module carries
 and writes here.  A reader without JavaScript keeps the body's
 table of contents, the navigation and every definition the chapter wrote,
@@ -234,24 +238,41 @@ finds @code{dokgen_005fcli_005fcall} without typing how it is spelled.
 A line along the bottom of the bar says how much of the page is left.
 
 Reading needs no mouse either: @code{j} and @code{k} move to the next and
-the previous definition, @code{t} returns to the top of the page, and
-@code{/} puts the cursor in the filter, where @code{Escape} clears it.  A
-field keeps the letters for itself while it has the focus, so a filter is
-never typed into the page behind it.
+the previous definition, @code{t} returns to the top of the page,
+@code{/} puts the cursor in the filter, where @code{Escape} clears it, and
+@code{?} lists the keys on a sheet of its own, which @code{Escape} or a
+click outside it closes.  A field keeps the letters for itself while it
+has the focus, so a filter is never typed into the page behind it.
+
+The bar says where the reader is: the module and the heading being read,
+named as the index names them, each a link back to its own place.  It is
+the answer to the question a page of a thousand definitions raises most,
+and it is read without looking away from the page to the index down the
+side.
+
+A definition can be pointed at, not only read: the @samp{#} beside its
+signature copies the page's address with that definition's anchor, which
+is what a commit message or a review comment needs.
 
 A diagram is a picture a reader moves through.  Every drawing sits in a
 stage of its own: the buttons under it, or a pinch on a trackpad, take it
 from a quarter to four times the size it was drawn at, the button that
-prints that size puts it back, and a drag moves the drawing under the
-pointer while it is wider than the page.  A graph also answers the
-pointer: the node under it is drawn in the accent together with the arrows
-that touch it and the nodes at their other end, and a click keeps that
-light on the node -- the same node again, a click on the plate, or
-@code{Escape} lets it go.  When a graph draws both directions of a
-dependency, a chip under it shows one kind of arrow at a time: @samp{Draws
-on} for the solid arrows and @samp{Drawn on by} for the dotted ones.  None
-of this is the only way in: the modules a graph names are listed under it
-as links, and a reader without JavaScript reads the diagram's source.
+prints that size puts it back, @samp{fit} makes the whole of it the width
+of the page, and a drag moves the drawing under the pointer while it is
+wider than the page.  A map of a whole library opens fitted rather than
+at its own size: shown at two thousand pixels wide, a corner of arrows is
+all a reader gets, and the shape is what the map is for.  The map is also
+bounded by the height of the page, so it is a picture a reader pans
+through instead of three screens of arrows between one section and the
+next.  A graph also answers the pointer: the node under it is drawn in the
+accent together with the arrows that touch it and the nodes at their
+other end, and a click keeps that light on the node -- the same node
+again, a click on the plate, or @code{Escape} lets it go.  When a graph
+draws both directions of a dependency, a chip under it shows one kind of
+arrow at a time: @samp{Draws on} for the solid arrows and @samp{Drawn on
+by} for the dotted ones.  None of this is the only way in: the modules a
+graph names are listed under it as links, and a reader without JavaScript
+reads the diagram's source.
 
 A module's overview is the module's shape: every name it exports, the
 kind of thing it is, the arguments it takes and the sentence that
@@ -362,7 +383,14 @@ The chapter itself opens with a map of every module it documents and every
 edge between them, so the shape of a large library is in one place before
 the reader opens anything: a Mermaid graph, drawn by the same bundled
 renderer, that keeps its own size and scrolls sideways when it is wider
-than the page instead of shrinking until its labels are gone.  Below it
+than the page instead of shrinking until its labels are gone.  Modules that
+share everything but their last name are drawn inside one box -- every
+@code{(sift checkers ...)} module together, for instance -- because at
+forty modules a flat row of nodes and arrows is a hairball and a box per
+family is a shape a reader can hold; a family of one is left out of a box,
+where a box would be a line around a single node.  The picture names itself
+for a reader who cannot see it, with a title and a sentence that counts
+what it holds.  Below it
 is a table of the modules: each one, how many names it documents, and how
 many modules it draws on and is drawn on by, so the module the rest is
 built on is the one to read first.  The table is written in the

@@ -326,6 +326,28 @@ interface Chrome {
         return button;
     }
 
+    /* --- pointing at one definition ----------------------------------- */
+
+    /* An anchor is already stable, built from the module and the name; what
+       was missing is the gesture that puts one definition in an issue, a
+       chat or a commit message. */
+    function addPermalink(block: Element, anchor: Element): void {
+        var line = block.querySelector(":scope > dt");
+        if (!line || !anchor.id) {
+            return;
+        }
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "dk-permalink";
+        button.textContent = "#";
+        button.title = "Copy the address of this definition";
+        button.setAttribute("aria-label", "Copy the address of this definition");
+        button.addEventListener("click", function () {
+            copyText(window.location.href.split("#")[0] + "#" + anchor.id, button);
+        });
+        line.appendChild(button);
+    }
+
     /* --- copyable signatures ------------------------------------------ */
 
     function addCopyButtons(): void {
@@ -407,8 +429,9 @@ interface Chrome {
 
     /* The marker and the example it guards become one panel: the example
        moves inside a details element, which a reader opens and closes
-       without this script.  The source is coloured once, when it is put
-       there. */
+       without this script.  The source is coloured the first time the
+       panel is opened, because colouring a page's worth of forms nobody
+       has opened costs more nodes and more time than the page can spare. */
     function addSourcePanels(): void {
         var markers = document.querySelectorAll("a[id^='" + SOURCE_MARK + "']");
         each(markers, function (marker) {
@@ -420,13 +443,14 @@ interface Chrome {
             if (!pre) {
                 return;
             }
+            var source = pre;
             var panel = document.createElement("details");
             panel.className = "dk-source";
             var summary = document.createElement("summary");
             summary.textContent = "Source";
             panel.appendChild(summary);
             panel.appendChild(copyButton("Copy the source of this definition",
-                                         pre.textContent || ""));
+                                         source.textContent || ""));
             /* The caption the chapter writes under the form, naming the
                file and line it came from, belongs to the panel too.  It
                is read before the block moves, because moving it is what
@@ -440,7 +464,13 @@ interface Chrome {
                 panel.appendChild(caption);
                 linkSourceCaption(caption);
             }
-            pre.innerHTML = colourise(pre.textContent);
+            panel.addEventListener("toggle", function () {
+                if (!panel.open || panel.getAttribute("data-dk-coloured")) {
+                    return;
+                }
+                panel.setAttribute("data-dk-coloured", "yes");
+                source.innerHTML = colourise(source.textContent);
+            });
         });
     }
 
@@ -917,7 +947,7 @@ interface Chrome {
         var head = document.createElement("div");
         head.className = "dk-index-head";
         var title = document.createElement("h2");
-        title.textContent = pageTitle();
+        title.textContent = titleOfPage();
         title.title = title.textContent;
         var expand = indexTool("Expand every group", EXPAND_ICON);
         var collapse = indexTool("Collapse every group", COLLAPSE_ICON);
@@ -989,10 +1019,14 @@ interface Chrome {
             link.title = signatureOf(block) || name;
             var kind = document.createElement("span");
             kind.className = "dk-kind";
-            kind.textContent = kindOf(block);
+            /* The short word, and on one line: a name that wraps to three
+               lines makes a page of six hundred of them a column of text
+               to wade through instead of a list to scan. */
+            kind.textContent = shortKind(kindOf(block));
             link.appendChild(kind);
             link.appendChild(document.createTextNode(name));
             item.appendChild(link);
+            addPermalink(block, anchor);
             return {
                 li: item,
                 link: link,
@@ -1066,12 +1100,36 @@ interface Chrome {
             };
         }
 
+        /* How many names a group holds, counting the ones its
+           subsections hold: a module of forty procedures under four
+           headings is four names to a reader who asks what is in it, and
+           a row that says `0' beside every module says nothing at all. */
+        function deepCount(group: IndexGroup): number {
+            var total = group.entries.length;
+            each(groups, function (other) {
+                var holder = other.parent;
+                while (holder) {
+                    if (holder === group) {
+                        total += other.entries.length;
+                        break;
+                    }
+                    holder = holder.parent;
+                }
+            });
+            return total;
+        }
+
         function countIn(group: IndexGroup): void {
+            var total = deepCount(group);
+            /* A chapter of prose has no names of its own, and a `0' beside
+               it is a number a reader has to read and then ignore. */
+            if (!total) {
+                return;
+            }
             var count = document.createElement("span");
             count.className = "dk-count";
-            count.textContent = String(group.entries.length);
-            count.title = group.entries.length
-                + (group.entries.length === 1 ? " name" : " names");
+            count.textContent = String(total);
+            count.title = total + (total === 1 ? " name" : " names");
             group.link.appendChild(count);
         }
 
@@ -1245,9 +1303,11 @@ interface Chrome {
 
         /* The definition being read is marked as it scrolls, and the
            group that holds it opens, so the index says where the reader
-           is even after a jump from a link. */
+           is even after a jump from a link.  The bar says the same thing
+           in two words, which is the copy a reader looks at. */
         var active: IndexEntry | IndexGroup | null = null;
         function activate(item: IndexEntry | IndexGroup): void {
+            showTrail(item);
             if (active === item) {
                 return;
             }
@@ -1446,10 +1506,16 @@ interface Chrome {
                     visible += 1;
                 }
             }
+            /* With a filter on, the indentation and the twisties are
+               spending width a long name needs: every row below is a hit,
+               and the tree it hangs in is already open. */
+            body.classList.toggle("dk-filtering", needle !== "");
             meta.textContent = needle === ""
                 ? metaText
-                : visible + " of " + entries.length +
-                    (entries.length === 1 ? " name" : " names");
+                : entries.length
+                    ? visible + " of " + entries.length +
+                        (entries.length === 1 ? " name" : " names")
+                    : found + (found === 1 ? " section" : " sections");
             empty.hidden = !(needle !== "" && found === 0);
             showElsewhere(needle);
             /* Clearing the filter should not hide the reader's place. */
@@ -1543,10 +1609,17 @@ interface Chrome {
             });
         }
 
-        meta.textContent = (groups.length
-            ? groups.length + (groups.length === 1 ? " section · " : " sections · ")
-            : "") + entries.length + (entries.length === 1 ? " name" : " names");
-        var metaText = meta.textContent;
+        /* What the page holds.  A chapter page of a split manual lists the
+           pages that follow and no name of its own, so it says its sections
+           and stops rather than counting a zero. */
+        var metaText = groups.length
+            ? groups.length + (groups.length === 1 ? " section" : " sections")
+            : "";
+        if (entries.length) {
+            metaText += (metaText ? " · " : "") + entries.length
+                + (entries.length === 1 ? " name" : " names");
+        }
+        meta.textContent = metaText;
 
         expand.addEventListener("click", function () {
             each(groups, function (group) {
@@ -1648,6 +1721,58 @@ interface Chrome {
     var EXPAND_ICON = "<path d=\"M10 4.5v11\"/><path d=\"M4.5 10h11\"/>";
     var COLLAPSE_ICON = "<path d=\"M4.5 10h11\"/>";
 
+    /* The bar's trail: where the reader is, in the bar rather than only in
+       an index they have to look away from the page to read.  A page of a
+       thousand definitions is a page where `where am I' is the question a
+       reader asks most, and the answer fits in two words. */
+    var crumb: HTMLElement | null = null;
+    var crumbShown = "";
+
+    function trailLabel(group: IndexGroup): string {
+        /* The count is a child of the same link, and is not part of the
+           name the reader is being told. */
+        var first = group.link.firstChild;
+        return tidy(first && first.nodeValue ? first.nodeValue : group.link.textContent);
+    }
+
+    function showTrail(item: IndexEntry | IndexGroup): void {
+        if (!crumb) {
+            return;
+        }
+        var chain: IndexGroup[] = [];
+        var holder: IndexGroup | null = "group" in item ? item.group : item;
+        while (holder) {
+            chain.unshift(holder);
+            holder = holder.parent;
+        }
+        /* The chapter is the page, and the bar already names it. */
+        var parts = chain.filter(function (group) {
+            return group.depth > 0;
+        }).slice(-2);
+        var key = parts.map(trailLabel).join(" › ");
+        if (key === crumbShown) {
+            return;
+        }
+        crumbShown = key;
+        crumb.textContent = "";
+        crumb.hidden = !parts.length;
+        each(parts, function (group, at) {
+            if (at) {
+                var mark = document.createElement("span");
+                mark.className = "dk-crumb-sep";
+                mark.textContent = "›";
+                crumb!.appendChild(mark);
+            }
+            var link = document.createElement("a");
+            link.href = group.target && group.target.id
+                ? "#" + group.target.id
+                : "#";
+            link.textContent = trailLabel(group);
+            link.title = "Go to " + trailLabel(group);
+            crumb!.appendChild(link);
+        });
+    }
+
     function pageTitle(): string {
         /* The chapter names the page; a section only does so when the
            page holds no chapter of its own. */
@@ -1662,11 +1787,26 @@ interface Chrome {
         return title || "Contents";
     }
 
+    /* A page that holds the whole manual is named after the manual, not
+       after whichever chapter happens to come first: in one page, "Usage"
+       as a title is the first of six chapters and says nothing. */
+    function manualTitle(): string {
+        var manual = document.querySelector("h1.settitle");
+        if (!manual || document.querySelectorAll("h2.chapter").length < 2) {
+            return "";
+        }
+        return tidy(manual.textContent);
+    }
+
+    function titleOfPage(): string {
+        return manualTitle() || pageTitle();
+    }
+
     /* texi2any titles a manual that sets none "Untitled Document"; the tab
        a reader keeps open deserves the page's own name. */
     function retitle(): void {
         if (!document.title || /^\s*(untitled document)?\s*$/i.test(document.title)) {
-            document.title = pageTitle();
+            document.title = titleOfPage();
         }
     }
 
@@ -1681,7 +1821,13 @@ interface Chrome {
 
         var title = document.createElement("span");
         title.className = "dk-bar-title";
-        title.textContent = pageTitle();
+        title.textContent = titleOfPage();
+
+        var place = document.createElement("nav");
+        place.className = "dk-crumb";
+        place.setAttribute("aria-label", "You are here");
+        place.hidden = true;
+        crumb = place;
 
         var top = createIcon("↑", "Back to the top");
         top.className += " dk-top";
@@ -1696,6 +1842,7 @@ interface Chrome {
 
         bar.appendChild(menu);
         bar.appendChild(title);
+        bar.appendChild(place);
         bar.appendChild(top);
         bar.appendChild(theme);
         bar.appendChild(progress);
@@ -1786,6 +1933,80 @@ interface Chrome {
             phone.addListener(onResize);
         }
         return scrim;
+    }
+
+    /* --- the keys, listed ---------------------------------------------- */
+
+    /* The page answers to a handful of keys, and a reader who has not read
+       the chapter's own sentence about them never learns that.  `?` is
+       where a reader of a page like this one looks first. */
+    var KEYS: string[][] = [
+        ["/", "filter the contents"],
+        ["j / k", "next or previous definition"],
+        ["t", "back to the top"],
+        ["?", "this list"],
+        ["Esc", "close this list, or the drawing that is lit"]
+    ];
+
+    function buildKeys(): HTMLElement {
+        var sheet = document.createElement("div");
+        sheet.className = "dk-keys";
+        sheet.hidden = true;
+        sheet.setAttribute("role", "dialog");
+        sheet.setAttribute("aria-modal", "true");
+        sheet.setAttribute("aria-label", "The keys this page answers to");
+
+        var panel = document.createElement("div");
+        panel.className = "dk-keys-panel";
+        panel.setAttribute("tabindex", "-1");
+        var title = document.createElement("h2");
+        title.textContent = "Keys";
+        panel.appendChild(title);
+        var list = document.createElement("dl");
+        each(KEYS, function (row) {
+            var key = document.createElement("dt");
+            var cap = document.createElement("kbd");
+            cap.textContent = row[0];
+            key.appendChild(cap);
+            var said = document.createElement("dd");
+            said.textContent = row[1];
+            list.appendChild(key);
+            list.appendChild(said);
+        });
+        panel.appendChild(list);
+        sheet.appendChild(panel);
+
+        function close(): void {
+            sheet.hidden = true;
+        }
+
+        function open(): void {
+            sheet.hidden = false;
+            panel.focus();
+        }
+
+        sheet.addEventListener("click", function (event) {
+            if (event.target === sheet) {
+                close();
+            }
+        });
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !sheet.hidden) {
+                event.preventDefault();
+                close();
+                return;
+            }
+            if (event.key !== "?" || isTyping(event.target)) {
+                return;
+            }
+            event.preventDefault();
+            if (sheet.hidden) {
+                open();
+            } else {
+                close();
+            }
+        });
+        return sheet;
     }
 
     function buildSkip(): HTMLAnchorElement | null {
@@ -1907,7 +2128,11 @@ interface Chrome {
                 startOnLoad: false,
                 securityLevel: "strict",
                 theme: "base",
-                themeVariables: diagramTheme()
+                themeVariables: diagramTheme(),
+                /* A library map is a hundred arrows between forty nodes, and
+                   the room the renderer leaves between them is what turns a
+                   picture into three screens of it. */
+                flowchart: { nodeSpacing: 24, rankSpacing: 48, padding: 8 }
             });
         } catch (error) {
             restore();
@@ -1941,6 +2166,11 @@ interface Chrome {
         }
     }
 
+    /* A page of a hundred definitions carries as many diagrams, and a
+       renderer that lays all of them out before the first one is read is a
+       page that freezes for seconds for pictures nobody has scrolled to.
+       So a diagram is drawn when it comes near the reader: the ones below
+       the page are still source until they are a screen away. */
     function renderDiagrams(): void {
         var pending: Diagram[] = [];
         each(document.querySelectorAll("pre"), function (pre) {
@@ -1953,26 +2183,77 @@ interface Chrome {
             return;
         }
         drawnDiagrams = pending;
-        loadMermaid(function () {
-            drawDiagrams(pending);
+        var waiting = pending;
+
+        var draw = function (items: Diagram[]): void {
+            if (items.length) {
+                loadMermaid(function () {
+                    drawDiagrams(items);
+                });
+            }
+        };
+
+        /* What is near enough to be drawn, measured rather than trusted to
+           a notification: a reader who arrives on a link, or whose browser
+           reports an intersection a frame later, still gets the picture in
+           front of them. */
+        var take = function (): void {
+            if (!waiting.length) {
+                return;
+            }
+            var reach = (window.innerHeight || 800) + 600;
+            var due: Diagram[] = [];
+            var rest: Diagram[] = [];
+            each(waiting, function (item) {
+                var box = item.pre.getBoundingClientRect();
+                if (box.top < reach && box.bottom > -200) {
+                    due.push(item);
+                } else {
+                    rest.push(item);
+                }
+            });
+            waiting = rest;
+            draw(due);
+        };
+
+        if (!window.IntersectionObserver) {
+            draw(pending);
+            return;
+        }
+        var observer = new window.IntersectionObserver(function () {
+            take();
+        }, { rootMargin: "600px 0px" });
+        each(pending, function (item) {
+            observer.observe(item.pre);
         });
+        take();
+        /* Web fonts and the page's own layout land after the first paint
+           and move what is in view with them. */
+        window.addEventListener("load", take);
     }
 
     /* A theme change re-initializes the renderer and draws the same sources
        again, so the diagrams are made of the new palette rather than left in
-       the old one's colours. */
+       the old one's colours.  Only the ones already on the page are drawn
+       again: the rest are still source, and each waits for the reader. */
     function redrawDiagrams(): void {
         if (!drawnDiagrams.length || !window.mermaid) {
             return;
         }
-        each(drawnDiagrams, function (item) {
+        var shown = drawnDiagrams.filter(function (item) {
+            return item.box !== null;
+        });
+        if (!shown.length) {
+            return;
+        }
+        each(shown, function (item) {
             if (item.box && item.box.parentNode) {
                 item.box.parentNode.removeChild(item.box);
             }
             item.box = null;
             item.pre.hidden = false;
         });
-        drawDiagrams(drawnDiagrams);
+        drawDiagrams(shown);
     }
 
     /* --- a diagram the reader can move through ------------------------ */
@@ -2056,11 +2337,13 @@ interface Chrome {
         drawing.parentNode!.insertBefore(stage, drawing);
         stage.appendChild(drawing);
 
-        if (home) {
-            drawing.style.maxWidth = "none";
-            drawing.style.width = Math.round(home) + "px";
-        }
-        var base = drawing.getBoundingClientRect().width
+        /* The size the renderer drew, measured before anything is fitted:
+           it is what `100%' means, and what the zoom is a fraction of.  A
+           mermaid svg carries its own size in its viewBox and lays itself
+           out at the width of its box, so the viewBox is the only width
+           that is the drawing's own. */
+        var base = home
+            || drawing.getBoundingClientRect().width
             || (drawing as HTMLImageElement).naturalWidth
             || 0;
 
@@ -2068,6 +2351,12 @@ interface Chrome {
         var level = toolButton("100%", "Back to the size the diagram was drawn at",
                                "dk-zoom-level");
         var into = toolButton("+", "Zoom into this diagram", "dk-zoom-button");
+        /* A graph of a whole library is drawn far wider than the page, and
+           at its own size it is a shape to scroll rather than to see.  One
+           button is the whole picture, and the zoom is how a reader goes
+           back in. */
+        var fit = toolButton("fit", "Fit this diagram to the page",
+                             "dk-zoom-button dk-zoom-fit");
 
         var group = document.createElement("div");
         group.className = "dk-zoom";
@@ -2076,6 +2365,7 @@ interface Chrome {
         group.appendChild(out);
         group.appendChild(level);
         group.appendChild(into);
+        group.appendChild(fit);
 
         function say(percent: number): void {
             level.textContent = Math.round(percent) + "%";
@@ -2099,7 +2389,7 @@ interface Chrome {
 
         function reset(): void {
             drawing.style.maxWidth = home ? "none" : "";
-            drawing.style.width = home ? Math.round(home) + "px" : "";
+            drawing.style.width = home ? Math.round(base) + "px" : "";
             stage.scrollLeft = 0;
             stage.scrollTop = 0;
             say(100);
@@ -2112,6 +2402,27 @@ interface Chrome {
             zoomDiagram(1.25);
         });
         level.addEventListener("click", reset);
+
+        function fitToRoom(): void {
+            var room = stage.clientWidth - 2;
+            if (!room || !base) {
+                return;
+            }
+            drawing.style.maxWidth = "none";
+            drawing.style.width = Math.round(room) + "px";
+            stage.scrollLeft = 0;
+            stage.scrollTop = 0;
+            say((room / base) * 100);
+        }
+
+        fit.addEventListener("click", fitToRoom);
+        /* The map opens as the whole picture.  A shape of two thousand by
+           three thousand pixels, shown at its own size, is a corner of
+           arrows and nothing else: the reader wants the shape first, and
+           `100%' is the way in to the detail. */
+        if (home) {
+            fitToRoom();
+        }
         /* A trackpad pinch arrives as a wheel with the modifier the browser
            puts on it; a plain wheel is the reader scrolling the page. */
         stage.addEventListener("wheel", function (event) {
@@ -2367,20 +2678,24 @@ interface Chrome {
             body.classList.add("dk-flat");
         } else {
             /* On a split manual the box searches further than this page,
-               and there is nothing else that says so. */
-            index.filter.placeholder = "Search this page and the manual… (press /)";
+               and there is nothing else that says so.  The words are short
+               on purpose: the index is seventeen rems wide, and a
+               placeholder that is cut in half reads as a broken box. */
+            index.filter.placeholder = "Search the manual (/)";
             index.filter.setAttribute("aria-label",
                 "Search this page and the rest of the manual; press / to reach this box");
         }
         var chrome = buildBar(index);
         var scrim = wireDrawer(chrome, index);
         var skip = buildSkip();
+        var keys = buildKeys();
         body.insertBefore(index.nav, body.firstChild);
         body.insertBefore(scrim, index.nav);
         body.insertBefore(chrome.bar, scrim);
         if (skip) {
             body.insertBefore(skip, chrome.bar);
         }
+        body.appendChild(keys);
         /* The index was built before the bar existed; measuring now that
            both are in the page marks the reader's place on arrival. */
         index.remeasure();
