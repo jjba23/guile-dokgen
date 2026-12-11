@@ -32,9 +32,9 @@
   #:use-module (ice-9 textual-ports)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-13)
-  #:export (agents assets assets-check check clean default deploy docs docs-check
-            help install manual repl stats test uninstall version version-check
-            sync-version release))
+  #:export (agents assets assets-check check clean default demo deploy docs
+            docs-check help install manual repl stats test uninstall version
+            version-check sync-version release))
 
 ;; ====== Maak file constants ======
 
@@ -91,15 +91,40 @@ what lands beside the chapter is a script that type-checks or nothing."
         script-output)
       #f))
 
+;; The two files this task reads and writes carry the page's own text, which
+;; is not ASCII: a paragraph, an ellipsis, a symbol.  Read and written through
+;; the machine's locale, a host without that locale installed turns them into
+;; question marks in silence, and the page loses them.  So both ends of the
+;; fold say UTF-8 themselves.
+(define (read-utf8 path)
+  "Return the text of PATH, read as UTF-8 whatever the locale says."
+  (call-with-input-file path
+    (lambda (port) (get-string-all port))
+    #:encoding "UTF-8"))
+
+(define (write-utf8 path text)
+  "Write TEXT to PATH as UTF-8, whatever the locale says."
+  (call-with-output-file path
+    (lambda (port) (display text port))
+    #:encoding "UTF-8"))
+
 (define (script-literal js)
   "Return JS as the body of a Guile string literal.
 
 The module carries the script as one string, so a backslash and a double quote
-are the only characters that have to be escaped."
-  (regexp-substitute/global
-   #f "[\\\\\"]" js 'pre
-   (lambda (match) (string-append "\\" (match:substring match 0)))
-   'post))
+are the only characters that have to be escaped.  The escaping walks the
+characters one by one rather than leaving it to a regular expression: a host
+whose locale is not installed reads a multi-byte character as several, and a
+search that works in positions then escapes the wrong one, which is a page
+that loses a quote and keeps the backslash that was meant for it."
+  (let [(out (open-output-string))]
+    (string-for-each (lambda (character)
+                       (when (or (char=? character #\\)
+                                 (char=? character #\"))
+                         (write-char #\\ out))
+                       (write-char character out))
+                     js)
+    (get-output-string out)))
 
 (define (script-fold text js)
   "Return TEXT, the assets module, with the string it carries the script in.
@@ -189,15 +214,15 @@ written from it all the same, so a build leaves them in step with the
 module."
   (let [(compiled (script-compile!))]
     (if compiled
-        (let* [(text (read-file "src/dokgen/assets.scm"))
-               (folded (script-fold text (read-file compiled)))]
+        (let* [(text (read-utf8 "src/dokgen/assets.scm"))
+               (folded (script-fold text (read-utf8 compiled)))]
           (cond ((not folded)
                  (task-error "assets: the module carries no SCRIPT this task can find"
                              #:hint "Write the script as (define SCRIPT) between two quotes above ;;; PROCEDURES."))
                 ((string=? folded text)
                  (log-info "The module already carries the compiled script."))
                 (else
-                 (write-file "src/dokgen/assets.scm" folded)
+                 (write-utf8 "src/dokgen/assets.scm" folded)
                  (log-info "Wrote the compiled script into src/dokgen/assets.scm."))))
         (log-info "No tsc on the PATH: the module keeps the script it already carries."))
     (write-assets!)))
@@ -213,8 +238,8 @@ that cannot compile cannot compare either."
   (let [(compiled (script-compile!))]
     (if (not compiled)
         (log-info "No tsc on the PATH: the script the module carries is taken as it is.")
-        (let* [(text (read-file "src/dokgen/assets.scm"))
-               (folded (script-fold text (read-file compiled)))]
+        (let* [(text (read-utf8 "src/dokgen/assets.scm"))
+               (folded (script-fold text (read-utf8 compiled)))]
           (cond ((not folded)
                  (task-error "assets-check: the module carries no SCRIPT this task can find"
                              #:hint "Write the script as (define SCRIPT) between two quotes above ;;; PROCEDURES."))
@@ -224,6 +249,265 @@ that cannot compile cannot compare either."
                  (task-error "assets-check: src/dokgen/assets.scm is not what ~a compiles to"
                              #:args (list script-source)
                              #:hint "Run `maak assets' to compile it again.")))))))
+
+;; ====== The demonstration the README and the page show ======
+;;
+;; website/img/demo.gif is a recording of the page this program writes, and
+;; `maak demo' is what records it: the chapter is generated from the sources,
+;; rendered as one page, and photographed in a handful of states -- the index
+;; filtering a word at a time, and the keys sheet -- by the browser on the
+;; PATH.  ImageMagick scales the frames, gifsicle stitches them with a delay
+;; each, and the second picture, the map of a library, is one more photograph
+;; cropped.
+;;
+;; The inputs are fixed: the same states in the same order, the same window,
+;; the same delays, the same 900-pixel picture.  The pixels are not: the
+;; browser and the fonts on the machine that records are the ones drawn, so
+;; two machines write the same recording, not the same bytes.  Nothing here
+;; runs inside the pinned shell, because a browser and a GIF encoder are not
+;; build tools this project ships -- a machine without them is told which one
+;; is missing and keeps the recording the tree already carries, the way a
+;; machine without `tsc' keeps the script the module already carries.
+
+(define demo-dist "reports/demo")
+
+;; The page the recording is of: the API chapter, rendered as one page so that
+;; the filter has every name to narrow.  A split manual would give the index
+;; only the section the reader is on.
+(define demo-page "demo.html")
+(define demo-chapter "index.texi")
+
+(define demo-frame-width 1280)
+(define demo-frame-height 1080)
+(define demo-gif-width 900)
+
+;; Where the map card sits in the 1720-pixel photograph the second picture is
+;; cut from, as ImageMagick's WxH+X+Y.
+(define demo-map-crop "1120x376+190+1262")
+
+;; The states, in the order the recording visits them: a name, what the page
+;; does to reach it, and how long the frame is shown, in hundredths of a
+;; second.  The last frame is the first one again, so the recording loops
+;; without a jump.
+(define demo-states
+  '(("01-start" "" 150)
+    ("02-w"     "w" 50)
+    ("03-wr"    "wr" 50)
+    ("04-wri"   "wri" 50)
+    ("05-writ"  "writ" 200)
+    ("06-keys"  "?" 200)
+    ("07-end"   "" 150)))
+
+;; What a state does to the page, as the script injected into it.  A state
+;; that types reaches the filter the way a reader does: the value and the
+;; event the page listens for.
+(define (demo-state-script action)
+  (cond ((string=? action "")
+         "")
+        ((string=? action "?")
+         "document.dispatchEvent(new KeyboardEvent(\"keydown\",{key:\"?\",bubbles:true}));")
+        (else
+         (~ "var f=document.querySelector(\".dk-index-filter\"); f.value=\"~a\"; f.dispatchEvent(new Event(\"input\"));"
+            action))))
+
+;; How long the page is left alone before it is photographed, in milliseconds:
+;; the renderer has to have drawn the map and the script has to have run.  The
+;; budget is the virtual time the browser is allowed, which has to outlast
+;; both.
+(define demo-settle 1300)
+(define demo-budget 2200)
+
+;; The programs the recording is made with, and what each is for.
+(define demo-tools
+  '(("chromium" . "the browser that photographs the page")
+    ("magick" . "ImageMagick, which scales the frames")
+    ("gifsicle" . "the GIF encoder that stitches them")))
+
+(define (demo-tools!)
+  "Fail with the name of each program the recording needs and the machine lacks."
+  (let ((missing (filter (lambda (tool) (not (command-exists? (car tool))))
+                         demo-tools)))
+    (unless (null? missing)
+      (task-error "demo: ~a is not on the PATH"
+                  #:args (list (string-join (map car missing) ", "))
+                  #:hint (~ "~a.  The tree keeps the recording that is committed; install them to make a new one."
+                            (string-join (map (lambda (tool)
+                                                (~ "~a: ~a" (car tool) (cdr tool)))
+                                              missing)
+                                         "; "))))))
+
+(define (demo-basename path)
+  "Return the name of PATH without its directory."
+  (let ((slash (string-rindex path #\/)))
+    (if slash (substring path (+ 1 slash)) path)))
+
+(define (demo-chapter!)
+  "Write the API chapter of this library into the recording's directory.
+
+The chapter is generated where the recording keeps its files, not in
+manual/api: the manual's copy is what `maak docs-check' compares, and a
+recording should not be able to change it."
+  (run (list "mkdir" "-p" (in-vicinity demo-dist "api")) #:verbose? #t)
+  (time-machine-manifest-shell
+   (list "sh" "bin/dokgen" "api" "--destination" (in-vicinity demo-dist "api")
+         "./src/dokgen")
+   #:verbose? #t)
+  (for-each (lambda (asset)
+              (let ((from (in-vicinity demo-dist (~ "api/~a" asset))))
+                (when (file-exists? from)
+                  (cp from demo-dist))))
+            (list demo-chapter "dokgen.css" "dokgen.js"
+                  "dokgen-index.json" "dokgen-mermaid.js"))
+  (when (file-exists? (in-vicinity demo-dist "api/diagrams"))
+    (run (list "cp" "-r" (in-vicinity demo-dist "api/diagrams") demo-dist)
+         #:verbose? #t)))
+
+(define (demo-texinfo)
+  "Return a manual of nothing but the API chapter, as Texinfo source.
+
+The chapter is what the recording is about, so the wrapper is the smallest one
+that makes it a document: a title, a menu with the chapter in it, and the
+chapter.  Node validation is off because the chapter refers to nodes of the
+manual it normally sits in."
+  (~ "\\input texinfo
+@setfilename demo
+@settitle Dokgen API
+@documentencoding UTF-8
+
+@node Top
+@top Dokgen API
+
+@menu
+ * API::
+@end menu
+
+@include ~a
+
+@bye
+"
+     demo-chapter))
+
+(define (demo-html!)
+  "Render the recording's page, one page, with the assets beside it."
+  (write-file (in-vicinity demo-dist "demo.texi") (demo-texinfo))
+  (run (list "mkdir" "-p" (in-vicinity demo-dist "html")) #:verbose? #t)
+  (time-machine-manifest-shell
+   (list "makeinfo" "--html" "--no-split" "--no-validate"
+         "-I" demo-dist "-I" (in-vicinity demo-dist "api")
+         "-c" (shell-quote
+               (string-append
+                "EXTRA_HEAD="
+                "<link rel=\"stylesheet\" href=\"dokgen.css\">"
+                "<script src=\"dokgen.js\" defer></script>"))
+         "-o" (in-vicinity demo-dist (~ "html/~a" demo-page))
+         (in-vicinity demo-dist "demo.texi"))
+   #:verbose? #t)
+  (for-each (lambda (asset)
+              (let ((from (in-vicinity demo-dist asset)))
+                (when (file-exists? from)
+                  (cp from (in-vicinity demo-dist "html")))))
+            '("dokgen.css" "dokgen.js" "dokgen-index.json" "dokgen-mermaid.js"))
+  (when (file-exists? (in-vicinity demo-dist "diagrams"))
+    (run (list "cp" "-r" (in-vicinity demo-dist "diagrams")
+               (in-vicinity demo-dist "html"))
+         #:verbose? #t)))
+
+(define (demo-state-page! name script)
+  "Write the page of state NAME, with SCRIPT run once the page has settled."
+  (let ((page (read-file (in-vicinity demo-dist (~ "html/~a" demo-page))))
+        (target (in-vicinity demo-dist (~ "~a.html" name))))
+    (write-file
+     target
+     (regexp-substitute/global
+      #f "</body>" page 'pre
+      (~ "<script>addEventListener(\"load\",function(){setTimeout(function(){~a},~a);});</script></body>"
+         script demo-settle)
+      'post))
+    target))
+
+(define (demo-frame! name script)
+  "Photograph the page of state NAME and return the frame's path."
+  (let ((frame (in-vicinity demo-dist (~ "~a.png" name)))
+        (page (demo-state-page! name script)))
+    (run (list "chromium" "--headless" "--disable-gpu" "--no-sandbox"
+               "--hide-scrollbars"
+               (~ "--window-size=~a,~a" demo-frame-width demo-frame-height)
+               (~ "--virtual-time-budget=~a" demo-budget)
+               (~ "--screenshot=~a" frame)
+               (~ "file://~a~a" (getcwd) (string-append "/" page)))
+         #:dev-null? #t)
+    frame))
+
+(define (demo-frames!)
+  "Photograph every state, and return (FRAME . DELAY) in the order shown.
+
+Each frame is scaled once, here, rather than by the encoder: ImageMagick
+resamples with a filter, and a GIF encoder that scaled would not."
+  (let ((scaled (in-vicinity demo-dist "scaled")))
+    (run (list "mkdir" "-p" scaled) #:verbose? #t)
+    (map (lambda (state)
+           (let* ((frame (demo-frame! (car state) (demo-state-script (cadr state))))
+                  (small (in-vicinity scaled
+                                      (~ "~a.gif"
+                                         (string-drop-right (demo-basename frame) 4)))))
+             (run (list "magick" frame
+                        "-resize" (~ "~ax" demo-gif-width)
+                        "-strip" "-depth" "8" small)
+                  #:verbose? #t)
+             (cons small (caddr state))))
+         demo-states)))
+
+(define (demo-gif! frames)
+  "Stitch FRAMES into website/img/demo.gif, each shown for its own delay."
+  (let ((target "website/img/demo.gif"))
+    (run (append (list "gifsicle" "-O3" "--lossy=80" "--colors" "200")
+                 (append-map (lambda (frame)
+                               (list "-d" (number->string (cdr frame)) (car frame)))
+                             frames)
+                 (list "-o" target))
+         #:verbose? #t)
+    (log-info "Recorded ~a frames into ~a." (length frames) target)))
+
+(define (demo-map!)
+  "Crop the recording's own map into website/img/library-map.png.
+
+The map sits below the fold of the recording's page, so it is not a frame:
+the page is photographed once more, taller, and the card is cut out of it
+where the chapter puts it."
+  (let ((shot (in-vicinity demo-dist "map.png"))
+        (target "website/img/library-map.png")
+        (page (in-vicinity demo-dist (~ "html/~a" demo-page))))
+    (run (list "chromium" "--headless" "--disable-gpu" "--no-sandbox"
+               "--hide-scrollbars"
+               (~ "--window-size=~a,~a" demo-frame-width 1720)
+               (~ "--virtual-time-budget=~a" demo-budget)
+               (~ "--screenshot=~a" shot)
+               (~ "file://~a~a" (getcwd) (string-append "/" page)))
+         #:dev-null? #t)
+    (run (list "magick" shot "-crop" demo-map-crop "+repage" "-strip" target)
+         #:verbose? #t)
+    (log-info "Cropped the map into ~a." target)))
+
+(define (demo)
+  "Record website/img/demo.gif and website/img/library-map.png from the sources.
+
+The recording is the page this program writes, photographed as it is used:
+the index filtering a word a letter at a time, then the sheet of keys.  The
+second picture is the map of a library, cut from a taller photograph of the
+same page.
+
+Run it after a change to the page, and commit both pictures with it.  It
+needs a browser, ImageMagick and gifsicle on the PATH and nothing else --
+not even a diagram renderer, because the page draws its own.  The states,
+the window and the delays are fixed here, so the recording is the same
+sequence on every machine; the pixels are the fonts and the browser that
+drew them."
+  (demo-tools!)
+  (delete-file-recursively demo-dist)
+  (demo-chapter!)
+  (demo-html!)
+  (demo-gif! (demo-frames!))
+  (demo-map!))
 
 (define (stats)
   "Regenerate manual/api/stats.texi, the measured statistics of this tree.

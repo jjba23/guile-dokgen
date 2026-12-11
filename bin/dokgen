@@ -6,8 +6,10 @@
 #
 # The launcher is a shell script rather than a `#!guile' script because a
 # shebang cannot portably add a load path, and the sources live in src/ next
-# to this file.  An installed copy replaces the relative path with the
-# directory its modules were installed into (see `maak install').
+# to this file.  An installed copy is found where `maak install' put it, under
+# share/guile/site/3.0 of the same prefix, so both places are offered and
+# Guile skips the one this copy is not in.  DOKGEN_LOAD_PATH names the load
+# path of the project being documented, which is added to the two.
 
 set -eu
 
@@ -22,5 +24,7 @@ while [ -L "$self" ]; do
 done
 here=$(CDPATH= cd -- "$(dirname "$self")" && pwd)
 
-exec guile -L "${DOKGEN_LOAD_PATH:-$here/../src}" \
+exec guile -L "$here/../src" \
+     -L "$here/../share/guile/site/3.0" \
+     ${DOKGEN_LOAD_PATH:+-L "$DOKGEN_LOAD_PATH"} \
      -c '(begin (use-modules (dokgen cli)) (call (command-line) spec))' "$@"
