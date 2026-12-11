@@ -4,11 +4,11 @@
 @c guile-dokgen --- the manual
 @c
 @c SPDX-License-Identifier: MIT
-@c Copyright © Josep Bigorra <jjbigorra@gmail.com>
+@c Copyright ?? Josep Bigorra <jjbigorra@gmail.com>
 
 
 @c HEADER
-@set VERSION 0.25.1
+@set VERSION 0.26.0
 @settitle Guile Dokgen
 @documentlanguage en
 @documentencoding UTF-8
@@ -38,8 +38,8 @@ $ info guile-dokgen
 @end example
 
 Guile Dokgen is free software under the MIT license
-(@pxref{Copying Information}). It is a hard fork of Guile Documentá,
-the original program by Luis Felipe López Acevedo.
+(@pxref{Copying Information}). It is a hard fork of Guile Document??,
+the original program by Luis Felipe L??pez Acevedo.
 
 @menu
 Chapters
@@ -99,14 +99,14 @@ For example, let's suppose we have a project called @sc{Bogus X} and
 that we keep its source files in a folder as follows:
 
 @example
-bogus-x                ← Project directory
-├── bogusx             ← Guile Scheme "package"
-│   ├── module-a.scm   ← Guile Scheme module
-│   └── module-b.scm
-├── doc                ← Project documentation in Texinfo format
-│   └── main.texi
-├── tests
-└── README.org
+bogus-x                ??? Project directory
+????????? bogusx             ??? Guile Scheme "package"
+??????? ????????? module-a.scm   ??? Guile Scheme module
+??????? ????????? module-b.scm
+????????? doc                ??? Project documentation in Texinfo format
+??????? ????????? main.texi
+????????? tests
+????????? README.org
 @end example
 
 
@@ -126,13 +126,13 @@ will then be saved in Texinfo format to the @file{doc/api} folder:
 
 @example
 bogus-x
-├── bogusx
-├── doc
-│   ├── api             ← Newly extracted API documentation
-│   │   └── index.texi
-│   └── main.texi
-├── tests
-└── README.org
+????????? bogusx
+????????? doc
+??????? ????????? api             ??? Newly extracted API documentation
+??????? ??????? ????????? index.texi
+??????? ????????? main.texi
+????????? tests
+????????? README.org
 @end example
 
 
@@ -207,7 +207,7 @@ below the index, under @dfn{Elsewhere in the manual}, each with the module
 it belongs to; a click goes there, to the card the name has on its own
 page.  A single-page manual already holds every name, so it offers no such
 list.  The box says how far it looks: in a split manual it reads
-@samp{Search this page and the manual… (press /)}, and @code{/} is the key
+@samp{Search this page and the manual??? (press /)}, and @code{/} is the key
 that puts the cursor in it from anywhere on the page.
 
 A module's page otherwise says nothing about where it sits.  Above its
@@ -878,7 +878,7 @@ and @code{Escape} clears it, so the search that reads the whole manual on a
 split manual is one keystroke away.
 @item
 The filter says how far it looks: on a split manual it reads
-@samp{Search this page and the manual… (press /)}, and a single-page manual
+@samp{Search this page and the manual??? (press /)}, and a single-page manual
 keeps the wording that is true there.
 @end itemize
 @item Version 0.20.0, November 29, 2026
@@ -1117,7 +1117,7 @@ task runs its whole script.
 @item Version 0.6.0, November 17, 2026
 @itemize
 @item
-The project was renamed from Guile Documentá to Guile Dokgen: the
+The project was renamed from Guile Document?? to Guile Dokgen: the
 program is now @command{dokgen} and the modules are @code{(dokgen @dots{})}.
 @end itemize
 
@@ -1200,7 +1200,7 @@ documentation of Guile Scheme libraries in Texinfo format.
 @node Copying Information
 @appendix Copying Information
 
-MIT License. Copyright © Josep Bigorra
+MIT License. Copyright ?? Josep Bigorra
 @email{jjbigorra@@gmail.com}.
 
 Permission is hereby granted, free of charge, to any person obtaining
@@ -1213,7 +1213,7 @@ which must be included in all copies or substantial portions of the
 Software.
 
 Guile Dokgen is a hard fork of the original program by
-@url{https://luis-felipe.gitlab.io/, Luis Felipe López Acevedo}, which
+@url{https://luis-felipe.gitlab.io/, Luis Felipe L??pez Acevedo}, which
 he released into the public domain in 2023. The fork is maintained
 independently; the original author is not responsible for it. The
 logo, the icon and the website are new work, under the same MIT license.

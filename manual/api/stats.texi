@@ -7,7 +7,7 @@
 This chapter is written by @command{dokgen stats} from the tree itself,
 so it says what the code is rather than what someone remembers it to be.
 
-It describes the tree at commit @code{b5f6c0a}, on 2026-12-07.
+It describes the tree at commit @code{3b0a6b2}, on 2026-12-11.
 
 @section Size
 @example 
@@ -68,7 +68,7 @@ removed.
 
 @example 
 name                added  removed  changed
-Josep Bigorra       38272  9453     47725
+Josep Bigorra       41490  9743     51233
 Luis Felipe         7038   1266     8304
 Christopher Baines  3      19       22
 @end example
@@ -79,8 +79,8 @@ where a change costs the most to review.
 
 @example 
 name                            added  removed  changed
-src/dokgen/assets.scm           4838   820      5658
-src/dokgen/templates/stexi.scm  1389   207      1596
+src/dokgen/assets.scm           5395   862      6257
+src/dokgen/templates/stexi.scm  1473   230      1703
 src/dokgen/diagrams.scm         525    104      629
 src/dokgen/commands.scm         431    106      537
 src/dokgen/data.scm             424    59       483
@@ -90,7 +90,7 @@ src/dokgen/exceptions.scm       76     26       102
 src/dokgen/utils.scm            5      1        6
 @end example
 
-The repository holds 158 commits, the first on 2023-02-16.
+The repository holds 161 commits, the first on 2023-02-16.
 
 A decision point is an @code{if}, @code{cond}, @code{case}, @code{when},
 @code{unless} or @code{do} in the code.  It counts shapes and not paths,
