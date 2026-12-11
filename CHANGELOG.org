@@ -6,6 +6,64 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.26.0 (2026-12-11)
+
+** Changed
+
+- A page of a large library opens in about an eighth of the time and stops
+  freezing while it does.  A diagram is drawn when it comes near the reader
+  instead of all of them at once, a definition's source is coloured the
+  first time its panel is opened, and the cards below the page are not laid
+  out until they come near.  Measured on heks-linux, a 3 MB chapter of 1386
+  definitions and 78 diagrams: 6.8 s to 0.9 s, the longest task from 4.7 s
+  to under half a second, and the page's nodes from 101,000 to 49,000.  On
+  sift, 667 definitions and 40 diagrams: 2.8 s to 0.9 s.
+- The bar says where the reader is: the module and the heading being read,
+  each a link to its own place.  A page of a thousand definitions raised
+  the question and answered it only in the index down the side.
+- A row of the index counts every name under it, not only the ones directly
+  in it: a module of forty procedures under four headings said `0' beside
+  every module before.  A name is read on one line with a short word for
+  its kind, so a module of four hundred names is a list to scan rather than
+  a column to wade through.
+- The map of a whole library is drawn with the modules that share a name in
+  one box, opens fitted to the page rather than at its own size, and is
+  bounded by the height of the page, so it is a picture a reader pans
+  through instead of three screens of arrows between one section and the
+  next.  A button under every drawing fits it to the page, and the map
+  names itself for a screen reader with a title and a sentence counting what
+  it holds.
+- @code{?} lists the keys the page answers to, on a sheet of its own.
+- The @samp{#} beside a definition's signature copies the page's address
+  with that definition's anchor, so one definition can be pointed at in an
+  issue, a chat or a commit message.
+- A page that holds a whole manual is named after the manual rather than
+  after its first chapter, a filtered index tightens its indentation so a
+  long name is not cut in half, and a group with no names under it shows no
+  count.
+- The README opens with a demonstration of the page it documents, a quick
+  start that goes from an empty directory to an HTML manual, the switches
+  of every command, and the load-path variables a run needs.  The project
+  page shows the same demonstration under its hero.
+- @file{website/img/demo.gif} is recorded by a task rather than by hand:
+  @code{maak demo} generates the chapter, renders it as one page, photographs
+  the fixed states with the browser on the @env{PATH} and stitches them, so
+  the picture the README and the page show is one command away from the page
+  it shows.  A machine without the browser, ImageMagick or gifsicle is told
+  which one is missing and keeps the recording the tree carries.
+
+** Fixed
+
+- A launcher put under a prefix of its own now finds the library `maak
+  install' put beside it, and @env{DOKGEN_LOAD_PATH} names the project
+  being documented instead of replacing the path to Dokgen's own modules,
+  which is what it did from a checkout.
+- @file{maak.scm} reads and writes the files it folds as UTF-8 whatever the
+  host's locale, and escapes the compiled script character by character.
+  Where the locale was not installed, the old fold replaced the page's own
+  text with question marks and shifted an escape onto the wrong character,
+  which broke the script it wrote into @file{src/dokgen/assets.scm}.
+
 * 0.25.1 (2026-12-07)
 
 ** Changed

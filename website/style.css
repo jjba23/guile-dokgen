@@ -249,6 +249,33 @@ h2 {
   padding: 1em 1em 3em;
 }
 
+/* The page's own page: the index, filtered as a reader types.  It sits
+   under the hero so the first thing a visitor sees is the thing the
+   program makes, not a paragraph about it. */
+.demo {
+  background: var(--color-page-base);
+  padding: 2.5em 1em 1em;
+}
+
+.demo figure {
+  margin: auto;
+  max-width: 56rem;
+}
+
+.demo img {
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-base);
+  box-shadow: var(--box-shadow);
+}
+
+.demo figcaption {
+  color: var(--color-primary);
+  font-size: 0.85em;
+  margin-top: 0.9em;
+  opacity: 0.85;
+  text-align: center;
+}
+
 .info {
   margin: auto;
   max-width: var(--max-width-text);

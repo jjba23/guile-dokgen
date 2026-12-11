@@ -8,24 +8,59 @@
 #+options: toc:2 num:nil
 #+language: en
 
-[[https://github.com/jjba23/guile-dokgen/actions/workflows/ci.yml][https://github.com/jjba23/guile-dokgen/actions/workflows/ci.yml/badge.svg]] [[./badges/license-mit.svg]] [[./badges/release.svg]] [[./badges/guile-3.0+.svg]] [[./badges/guix-channel.svg]]
+[[file:website/img/logo.svg]]
 
-/Guile Dokgen/ is a command-line program and accompanying library that
-extracts the API documentation of [[https://www.gnu.org/software/guile/][GNU Guile]] Scheme modules and writes it
-as Texinfo.  Point it at a module or a directory of modules, and it renders
-every exported procedure, macro, variable and parameter object with its
-docstring.
+[[https://github.com/jjba23/guile-dokgen/actions/workflows/ci.yml][https://github.com/jjba23/guile-dokgen/actions/workflows/ci.yml/badge.svg]] [[file:badges/license-mit.svg]] [[file:badges/release.svg]] [[file:badges/guile-3.0+.svg]] [[file:badges/guix-channel.svg]] [[https://jointhefreeworld.org/dokgen][website]] [[https://jointhefreeworld.org/dokgen/manual/][manual]]
+
+* Guile Dokgen
+
+/Documentation your modules already know how to give./
+
+/Guile Dokgen/ is a command-line program and accompanying library that reads
+the exported names of your [[https://www.gnu.org/software/guile/][GNU Guile]]
+modules, and writes them out as Texinfo — every procedure, macro, variable and
+parameter object, each with the docstring you already wrote, each one a card
+in a page a person wants to read.
+
+It asks the /running/ module what it exports rather than parsing your source,
+so a name that is exported is a name in the manual, and a rename cannot leave
+a stale page behind.  Point it at a directory and you get a chapter:
 
 #+begin_src sh
-dokgen api src/mylib
+dokgen api ./src/mylib --destination doc/api
 #+end_src
 
-See more at https://jointhefreeworld.org/dokgen
+~doc/api/index.texi~ is the chapter, ready for ~texi2any~, ready to
+~@include~ from the manual you already have.  Beside it, Dokgen writes the
+stylesheet and script that turn that chapter into the page below — one index
+you can filter, a card per definition, the code behind it one click away, and
+a map of how your modules depend on each other.
 
-The result is ~doc/api/index.texi~ by default, ready for ~texi2any~.  The
-manual is in [[file:manual/main.texi][manual/main.texi]]; ~maak manual~ builds it as HTML.
+[[file:website/img/demo.gif]]
 
-[[file:website/img/icon.svg]]
+/Type a few letters into the index and only what matches is left./
+
+This is Dokgen's own API chapter — the page the program makes, made from the
+program.  `maak demo` records it, and the recording is in the tree.
+
+* See it in action
+
+The fastest way to judge a documentation tool is to read the documentation it
+produced.  Both of these are live, and both were generated from the sources in
+this repository:
+
+- [[https://jointhefreeworld.org/dokgen/manual/][The Guile Dokgen manual]] — the API chapter of that manual is Dokgen's own
+  output, and its statistics chapter is ~dokgen stats~' own output.
+- [[https://jointhefreeworld.org/dokgen][The project page]].
+
+A library of forty modules gets a map of the whole thing before the reader
+opens any of it.  Modules that share a name are drawn in one box, the map
+opens fitted to the page, and it zooms from a quarter to four times its
+drawn size:
+
+[[file:website/img/library-map.png]]
+
+/Every module and what it draws on, from this repository's own API chapter./
 
 * What it does
 
@@ -57,17 +92,266 @@ manual is in [[file:manual/main.texi][manual/main.texi]]; ~maak manual~ builds i
   @command{git log} reports.  The chapter this project's manual shows is that
   command's own output.
 
+** The page, in detail
+
+Everything below is progressive: the chapter is complete Texinfo without it,
+Info and print never see a line of it, and a reader without JavaScript keeps
+the body's own table of contents and every definition in one readable column.
+
+- *An index that is the page's map.*  Chapters, sections and subsections down
+  to the definitions they hold, with a count of the names under each group.  A
+  filter narrows it as you type, matching any of a name's letters in order —
+  ~dcc~ finds ~dokgen_005fcli_005fcall~ — and a split manual's filter also
+  searches the rest of the manual, listed under /Elsewhere in the manual/.
+- *Where you are.*  The bar carries the module and the heading being read,
+  each a link back to its own place; the index marks it and opens the group
+  that holds it.
+- *A card per definition.*  Its kind, its signature, the docstring rendered as
+  Texinfo, a button that copies the signature, a ~#~ that copies a link to
+  just that definition, and the source it was read from in a panel that
+  colours the Scheme when you open it.
+- *A module's overview as an outline.*  The names it exports, the kind of
+  thing each one is, the arguments it takes and its one-line summary, in rows
+  an editor's outline would show, with a chip per kind to narrow them.
+- *Keys.*  ~j~ and ~k~ walk definition to definition, ~t~ returns to the top,
+  ~/~ reaches the filter, and ~?~ lists the lot on a sheet of its own.
+- *A page that stays quick.*  A diagram is drawn when it comes near you, a
+  source panel is coloured when it is opened, and the cards below the fold are
+  not laid out until they come near.  On a 3 MB chapter of 1386 definitions
+  and 78 diagrams that took the page from 6.8 s to 0.9 s, and its longest task
+  from 4.7 s to under half a second.
+
 * Install
 
-With Guix, from the [[https://github.com/jjba23/guix-jointhefreeworld][jointhefreeworld channel]]:
+** With Guix
+
+The recommended way, from the
+[[https://github.com/jjba23/guix-jointhefreeworld][jointhefreeworld channel]]:
 
 #+begin_src sh
 guix install guile-dokgen
 #+end_src
 
-From a checkout, there is nothing to build: ~./bin/dokgen --help~ runs the
-sources in place.  The dependencies are Guile 3.0, ~guile-config~ and
-~guile-lib~; ~maak install~ puts the launcher under ~$PREFIX/bin~.
+That puts ~dokgen~ on your ~PATH~, with Guile, ~guile-config~ and ~guile-lib~
+it depends on.
+
+** From a checkout
+
+There is nothing to build: the program is Guile source, and the launcher runs
+it where it lies.  The dependencies are Guile 3.0, ~guile-config~ and
+~guile-lib~; the development environment has them pinned, so the quickest
+route is the manifest:
+
+#+begin_src sh
+git clone https://github.com/jjba23/guile-dokgen.git
+cd guile-dokgen
+guix shell -m manifest.scm          # a shell with the pinned dependencies
+./bin/dokgen --help
+#+end_src
+
+To put it under a prefix of your own instead:
+
+#+begin_src sh
+PREFIX=~/.local maak install        # then ~/.local/bin/dokgen
+#+end_src
+
+** Requirements
+
+| What | Why |
+|------+-----|
+| [[https://www.gnu.org/software/guile/][GNU Guile]] 3.0 | the language the extraction runs in |
+| [[https://github.com/artyom-poptsov/guile-config][guile-config]] | the command line: subcommands, switches, help |
+| [[https://www.gnu.org/software/guile-lib/][guile-lib]] | ~(texinfo reflection)~, which reads a live module |
+| ~texi2any~ (optional) | to turn the Texinfo into HTML, Info or PDF |
+| ~mmdc~ (optional) | to draw mermaid diagrams at build time |
+| ~gnuplot~ (optional) | to draw plots at build time |
+
+Nothing optional is ever required: a diagram with no renderer is written as
+source, and the page draws a mermaid one itself.
+
+* Quick start
+
+Five minutes from an empty directory to a page you can open.
+
+** 1. A library with a docstring
+
+#+begin_src scheme
+;;; mylib/greeting.scm --- a tiny library to try Dokgen on
+
+(define-module (mylib greeting)
+  #:export (greet))
+
+(define (greet name)
+  "Return a greeting for @var{name}.
+
+@example
+(greet \"world\") @result{} \"Hello, world!\"
+@end example"
+  (string-append "Hello, " name "!"))
+#+end_src
+
+The docstring is Texinfo, so it can carry ~@var~, ~@code~, ~@example~ and a
+diagram: what you write is what the reader sees.
+
+** 2. Generate the chapter
+
+Put the directory holding your modules on Guile's load path, then point Dokgen
+at the library:
+
+#+begin_src sh
+GUILE_LOAD_PATH=$PWD dokgen api ./mylib --destination doc/api
+#+end_src
+
+#+begin_src sh
+API documentation saved to doc/api
+#+end_src
+
+~doc/api~ now holds the chapter (~index.texi~), the fields the page needs
+(~dokgen.css~, ~dokgen.js~, ~dokgen-index.json~, ~dokgen-mermaid.js~), and a
+~diagrams/~ directory for the drawings your docstrings asked for.
+
+** 3. Include it in your manual
+
+Write ~doc/main.texi~ and include the chapter:
+
+#+begin_src texinfo
+\input texinfo
+@setfilename mylib
+@settitle Mylib
+
+@node Top
+@top Mylib
+
+The manual of @code{mylib}.
+
+@menu
+ * API::
+@end menu
+
+@include api/index.texi
+
+@bye
+#+end_src
+
+** 4. Build the HTML
+
+~texi2any~ copies neither the stylesheet nor the script, so point the build at
+the stylesheet, ask for the script in the page's head, and copy the files
+beside the pages:
+
+#+begin_src sh
+makeinfo --html -I doc/api \
+    --css-ref=dokgen.css \
+    -c 'EXTRA_HEAD=<script src="dokgen.js" defer></script>' \
+    -o html doc/main.texi
+
+cp doc/api/dokgen.css doc/api/dokgen.js doc/api/dokgen-mermaid.js html/
+cp -r doc/api/diagrams html/
+#+end_src
+
+Open ~html/index.html~.  A manual split into one page per node gets the index
+on every page; add ~--no-split~ for one page holding all of it.
+
+That is the whole loop.  Change a docstring, run ~dokgen api~ again, rebuild.
+
+* Commands
+
+#+begin_src sh
+dokgen --help              # the three subcommands
+dokgen api --help          # the switches of `api', with their defaults
+#+end_src
+
+** ~dokgen api~
+
+Extracts the API of the given sources and writes the chapter.
+
+#+begin_src sh
+dokgen api ./src/mylib --destination doc/api
+#+end_src
+
+| Switch | Default | What it does |
+|--------+---------+--------------|
+| ~--destination~, ~-d~ | ~doc/api~ | the directory the chapter and its fields are written to |
+| ~--repository~, ~-r~ | none | the base URL a definition's source path hangs from, so a page can link ~src/mylib/greeting.scm:12~ to the repository |
+| ~--mermaid-command~, ~-m~ | ~mmdc --input %i --output %o.png --scale 2 --backgroundColor transparent~ | the renderer, with ~%i~ the diagram's source and ~%o~ the path its image is written to; empty draws nothing |
+| ~--gnuplot-command~, ~-g~ | ~gnuplot %i~ | the same for plots; empty draws nothing |
+
+The sources argument takes one path or a space-separated list —
+~dokgen api "mylib.scm mylib"~ — and a directory is read recursively.
+
+** ~dokgen check~
+
+Reports the exported procedures and macros that have no docstring, and exits
+non-zero when it finds one:
+
+#+begin_src sh
+dokgen check ./src/mylib
+#+end_src
+
+#+begin_src sh
+dokgen: every exported procedure and macro is documented
+#+end_src
+
+That is what lets a continuous integration run hold a library to a documented
+API without building the manual at all.
+
+** ~dokgen stats~
+
+Measures the tree and writes a chapter of numbers: lines of code and comment,
+decision points, how much of the API is documented, the largest files, and the
+authors and churn ~git log~ reports.
+
+#+begin_src sh
+dokgen stats ./src/mylib --destination doc/api
+#+end_src
+
+The statistics chapter names the commit it describes, so a manual can include
+it without the numbers pretending to be live.
+
+* Diagrams in a docstring
+
+A docstring carries a diagram as a fenced block, the way a markdown reader
+already knows:
+
+#+begin_src scheme
+(define (greet name)
+  "Return a greeting for @var{name}.
+
+```mermaid
+graph LR
+  name[\"a name\"] --> greet[\"greet\"]
+  greet --> hello[\"Hello, world!\"]
+```"
+  (string-append "Hello, " name "!"))
+#+end_src
+
+- ~mermaid~ is drawn by ~mmdc~ when it is installed, and by the page itself
+  when it is not: the source is written into the chapter with a marker, and
+  the bundled renderer draws it in the reader's browser.
+- ~gnuplot~ is drawn as SVG when ~gnuplot~ is on the ~PATH~.  A plot needs a
+  program, not a browser, so with no gnuplot the source is what a reader gets.
+- A fence that is never closed stays prose, and a fence written inside
+  ~@example~ is quoted rather than drawn, so a manual that documents diagrams
+  can show its own examples.
+
+Each drawing is named after a digest of its own text, so a diagram that
+changed gets a file of its own and an old rendering can never be shown as the
+current one.
+
+* Load paths and configuration
+
+Dokgen runs your modules, so it has to be able to find them.
+
+| Variable | What it is for |
+|----------+----------------|
+| ~GUILE_LOAD_PATH~ | where your modules are.  The usual answer: point it at your project's root. |
+| ~DOKGEN_LOAD_PATH~ | the same, added by the launcher for scripts and CI that would rather set one variable than change Guile's environment |
+| ~PREFIX~ | where ~maak install~ puts the library and the launcher, ~/usr/local~ by default |
+
+Dokgen writes its own page assets beside the chapter, so a build has nothing
+to fetch at read time.  The page has no network access, no analytics and no
+global of its own; the only script it loads from disk is the bundled mermaid
+renderer, and only on a page that needs it.
 
 * Development
 
@@ -80,6 +364,7 @@ the same thing on every machine.
 maak            # list the tasks
 maak test       # run the test suites
 maak check      # compile every module
+maak demo       # record website/img/demo.gif from the page it shows
 maak docs       # regenerate manual/api/index.texi from the sources
 maak docs-check # fail when the committed reference is stale
 maak version-check # fail when a quotation of the version drifted
@@ -88,6 +373,17 @@ maak manual     # build the HTML manual into reports/manual
 maak repl       # a REPL with the library on the load path
 #+end_src
 
+`maak demo` is the one task that runs outside the pinned shell: a browser, and
+no build tool, photographs the page, so it takes them from the `PATH` and says
+which one is missing rather than guessing.  The states, the window and the
+delays are fixed in [[file:maak.scm][maak.scm]], so the same machine writes the same recording;
+another machine draws its own fonts.
+
+The script a page is read with is written in TypeScript
+([[file:src/dokgen/dokgen.ts][src/dokgen/dokgen.ts]]) and folded into
+[[file:src/dokgen/assets.scm][src/dokgen/assets.scm]] by ~maak assets~;
+~maak assets-check~ fails when the two drift apart.
+
 The layout:
 
 | Path           | What it holds                                         |
@@ -95,15 +391,67 @@ The layout:
 | ~src/dokgen/~ | the library: data, diagrams, templates, writer, CLI   |
 | ~bin/dokgen~  | the launcher                                          |
 | ~test/veritas/unit/~ | one spec per module, run by the veritas runner  |
-| ~test/~          | the fixture libraries and renderers the specs use     |
+| ~test/~          | the fixture libraries and renderers the specs use    |
 | ~manual/~        | the Texinfo manual; ~api/~ is generated               |
-| ~website/~       | the project page                                      |
+| ~website/~       | the project page, and the images in this README       |
 | ~maak.scm~       | the tasks, and the generator of [[file:AGENTS.md][AGENTS.md]]            |
 
-See [[file:CONTRIBUTING.md][CONTRIBUTING.md]] for how to send a change, and
-[[file:VISION.md][VISION.md]] for where the project is going.
+* What it does not do
 
-* Copying
+Stated plainly, because a tool is judged by its refusals as much as by its
+features:
+
+- *It documents Guile only.*  The extraction runs your module in Guile and asks
+  it what it exports.  A Scheme without that reflection — or a library in
+  another language — is out of reach.
+- *It writes Texinfo only.*  That is the product, because ~texi2any~ turns it
+  into Info, HTML and PDF.  Any other format is a rendering of the same data,
+  not a second extractor, and none is built yet.
+- *It does not invent a manual.*  The chapter documents the names you export
+  and the docstrings you wrote.  A narrative chapter, the command line of a
+  program, a tutorial: those are still written by hand, and
+  [[file:VISION.md][VISION.md]] says which of them the project means to take on.
+- *A module it cannot load is an error*, not a gap in the output: a silent
+  omission is worse than a failed build.
+
+* A word for the Emacs and Scheme crowd
+
+If you read documentation inside Emacs, the shortest path is the one above:
+the chapter is Texinfo, so ~info~ reads it, ~C-h i~ finds it, and ~dokgen api~
+needs nothing from your editor.  The page is for the readers who will never
+open Info — the ones who arrive from a link, on a phone, looking for one
+procedure.
+
+* Contributing
+
+Contributions of every size are welcome, and the small ones are the most
+useful: a test for a shape of export the tool mishandles is both the bug
+report and the fix, and a sentence that removes a hesitation is a real
+improvement to the manual.
+
+#+begin_src sh
+git clone https://github.com/jjba23/guile-dokgen.git
+cd guile-dokgen
+maak test        # it should be green before you change anything
+#+end_src
+
+- *Bugs and ideas* — the [[https://github.com/jjba23/guile-dokgen/issues][issue tracker]]
+  is fine for both; a docstring that rendered wrongly is best reported with
+  the docstring itself.
+- *Patches* — a pull request against ~trunk~, with a test that failed before
+  it.  Write the test first, watch it fail, then make it pass.
+- *The manual* — [[file:manual/main.texi][manual/main.texi]] is written by hand; the API chapter
+  beside it is generated and is never edited.
+- *The practices* — [[file:CONTRIBUTING.md][CONTRIBUTING.md]] has the detail: how to run a spec,
+  what a docstring looks like, how diagrams are committed, the commit style,
+  and the header every file carries.
+- *Where it is going* — [[file:VISION.md][VISION.md]] is the honest list, including what the
+  tool refuses to do.
+
+If you are unsure whether something is a bug: it is.  Open an issue, and a
+maintainer will tell you what the tool meant to do.
+
+* License and credits
 
 MIT License, Copyright © Josep Bigorra.  See [[file:LICENSE][LICENSE]]; every source file carries
 an SPDX header.
