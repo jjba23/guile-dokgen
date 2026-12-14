@@ -1509,6 +1509,14 @@ img.image + pre.verbatim {
     border-radius: var(--dk-radius);
 }
 
+/* The plate a drawing replaces is hidden by the attribute the script sets,
+   and the `display' above would otherwise keep it on the page: a diagram
+   the build drew an image of would stand beside the drawing that replaced
+   it, one picture in the renderer's colours and the other in the page's. */
+.dk-diagram[hidden] {
+    display: none;
+}
+
 /* The drawing moves inside a stage of its own: the plate keeps its size,
    the tools under it stay where they were put, and a graph wider than the
    page scrolls instead of pushing the page sideways. */

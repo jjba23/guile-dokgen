@@ -78,6 +78,13 @@ something read off the tree. |#
                (assert-contains #:expect STYLESHEET
                                 #:got "img.image + pre.verbatim"
                                 #:name "only the source that follows an image"))
+         ;; The plate sets a `display' of the stylesheet's own, which beats
+         ;; the browser's rule for the attribute: without this one the image
+         ;; the build drew stays beside the drawing that replaced it.
+         (test "the plate a drawing replaces is hidden by the attribute"
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-diagram[hidden]"
+                                #:name "the attribute the script sets"))
          (test "a long page says how far the reader has read"
                (assert-contains #:expect STYLESHEET
                                 #:got ".dk-progress"))))

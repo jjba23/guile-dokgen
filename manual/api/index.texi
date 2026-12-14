@@ -225,7 +225,7 @@ renderer drew.
       (system* "cp" mermaid (in-vicinity destination "dokgen-mermaid.js")))))
 @end example
 
-Source: src/dokgen/assets.scm:4600
+Source: src/dokgen/assets.scm:4608
 
 @end deffn
 
@@ -2757,7 +2757,7 @@ here.
 ")
 @end example
 
-Source: src/dokgen/assets.scm:2088
+Source: src/dokgen/assets.scm:2096
 
 @end defvr
 
@@ -2768,7 +2768,7 @@ Source: src/dokgen/assets.scm:2088
 
 @anchor{dokgen_assets_STYLESHEET}
 @defvr Variable STYLESHEET
-The value is a string of @code{47843} characters, too long to print
+The value is a string of @code{48189} characters, too long to print
 here.
 
 @anchor{dk_source_dokgen_assets_STYLESHEET}
@@ -4283,6 +4283,14 @@ img.image + pre.verbatim @{
     background: var(--dk-card);
     border: 1px solid var(--dk-border);
     border-radius: var(--dk-radius);
+@}
+
+/* The plate a drawing replaces is hidden by the attribute the script sets,
+   and the `display' above would otherwise keep it on the page: a diagram
+   the build drew an image of would stand beside the drawing that replaced
+   it, one picture in the renderer's colours and the other in the page's. */
+.dk-diagram[hidden] @{
+    display: none;
 @}
 
 /* The drawing moves inside a stage of its own: the plate keeps its size,
