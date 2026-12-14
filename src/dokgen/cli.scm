@@ -106,7 +106,7 @@ procedure that carries it out. |#
    (synopsis "Generate API documentation.")
    (description
     "This is the command-line interface of Guile Dokgen, a software to generate API documentation for GNU Guile Scheme projects.")
-   (version "0.28.0")
+   (version "0.28.1")
    (license expat)
    (author "Josep Bigorra")
 

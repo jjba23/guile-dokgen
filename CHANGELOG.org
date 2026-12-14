@@ -6,6 +6,12 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.28.1 (2026-12-14)
+
+** Changed
+
+- The renderer a chapter needs travels with the package, and every command is checked where it is built: a table in a docstring keeps every row, and a list inside a list keeps its depth.
+
 * 0.28.0 (2026-12-14)
 
 ** Added
@@ -174,7 +180,7 @@ original author; their record is the version history in the manual.
 
 - The release logic is one ritual, the same in every project: `maak release' writes the copies, the notes, the commit, the tag, the push and the release on the forge.
 
-* 0.23.4 — 2026-11-30
+* 0.23.4 ??? 2026-11-30
 
 ** Documentation
 
@@ -182,14 +188,14 @@ original author; their record is the version history in the manual.
   lit from behind, rounded into a capsule and rimmed with a bright hairline,
   so the copies under ~badges/~ come from that set.
 
-* 0.23.2 — 2026-11-29
+* 0.23.2 ??? 2026-11-29
 
 ** Documentation
 
 - The README's badges wear ggg 2.3.0: every finish draws a subtler rim, and the
   collection's own badges take the crystal glass.
 
-* 0.23.1 — 2026-11-29
+* 0.23.1 ??? 2026-11-29
 
 ** Fixed
 
@@ -197,7 +203,7 @@ original author; their record is the version history in the manual.
   the chapter cannot document it and its live value.  ~maak docs~ writes
   the same chapter on every run again, which ~maak docs-check~ needs.
 
-* 0.23.0 — 2026-11-29
+* 0.23.0 ??? 2026-11-29
 
 ** Added
 
@@ -210,7 +216,7 @@ original author; their record is the version history in the manual.
   module defines without exporting it.  For example:
   ~mention: (dokgen cli) sources is defined here but not exported~.
 
-* 0.22.0 — 2026-11-29
+* 0.22.0 ??? 2026-11-29
 
 ** Added
 
@@ -224,7 +230,7 @@ original author; their record is the version history in the manual.
   every module with the names it exports, how many are documented and how
   many are missing.
 
-* 0.21.0 — 2026-11-29
+* 0.21.0 ??? 2026-11-29
 
 ** Added
 
@@ -232,7 +238,7 @@ original author; their record is the version history in the manual.
   ~Escape~ clears it, so the search that reads the whole manual on a split
   manual is one keystroke away rather than a reach for the mouse.
 - The filter says how far it looks: on a split manual its placeholder reads
-  "Search this page and the manual… (press /)" and its accessible name says
+  "Search this page and the manual??? (press /)" and its accessible name says
   the same, instead of calling itself a filter of this page's contents.
   A single-page manual keeps the old wording, which is still true there.
 
@@ -242,7 +248,7 @@ original author; their record is the version history in the manual.
   what it finds on other pages; VISION.md's ranked list drops the items that
   are now built, so the top of it is the next thing worth doing.
 
-* 0.20.0 — 2026-11-29
+* 0.20.0 ??? 2026-11-29
 
 ** Fixed
 
@@ -255,7 +261,7 @@ original author; their record is the version history in the manual.
   whatever their system said the first time they arrived; a value stored
   that way by an earlier version is dropped.
 
-* 0.19.0 — 2026-11-29
+* 0.19.0 ??? 2026-11-29
 
 ** Added
 
@@ -270,7 +276,7 @@ original author; their record is the version history in the manual.
   from, and the caption links into the repository when the new
   ~--repository~ option gives the base URL the paths hang from.
 
-* 0.18.0 — 2026-11-29
+* 0.18.0 ??? 2026-11-29
 
 ** Changed
 
@@ -284,7 +290,7 @@ original author; their record is the version history in the manual.
 - The plate under a drawn diagram is the page's card colour rather than
   white.
 
-* 0.17.0 — 2026-11-29
+* 0.17.0 ??? 2026-11-29
 
 ** Added
 
@@ -296,7 +302,7 @@ original author; their record is the version history in the manual.
   labels are unreadable.
 - New ~module-map-graph~ in ~(dokgen templates stexi)~.
 
-* 0.16.0 — 2026-11-29
+* 0.16.0 ??? 2026-11-29
 
 ** Added
 
@@ -304,7 +310,7 @@ original author; their record is the version history in the manual.
   sections, under "Draws on" and "Drawn on by".  The diagram is a picture;
   the list under it is the way in.
 
-* 0.15.0 — 2026-11-29
+* 0.15.0 ??? 2026-11-29
 
 ** Added
 
@@ -323,7 +329,7 @@ original author; their record is the version history in the manual.
 - New ~module-dependents~ in ~(dokgen data)~; ~module-dependency-graph~
   takes the dependents as an optional argument.
 
-* 0.14.0 — 2026-11-29
+* 0.14.0 ??? 2026-11-29
 
 ** Added
 
@@ -338,7 +344,7 @@ original author; their record is the version history in the manual.
   in ~(dokgen templates stexi)~; ~module-section~ takes the documented
   modules as an optional argument.
 
-* 0.13.0 — 2026-11-29
+* 0.13.0 ??? 2026-11-29
 
 ** Added
 
@@ -365,7 +371,7 @@ original author; their record is the version history in the manual.
   index, the copy buttons and the source panels: the script recognises a
   definition by the category every one of them carries.
 
-* 0.12.0 — 2026-11-26
+* 0.12.0 ??? 2026-11-26
 
 ** Added
 
@@ -398,7 +404,7 @@ original author; their record is the version history in the manual.
   they can be had.
 
 
-* 0.11.0 — 2026-11-22
+* 0.11.0 ??? 2026-11-22
 
 ** Added
 
@@ -413,7 +419,7 @@ original author; their record is the version history in the manual.
   the page.
 
 
-* 0.10.2 — 2026-11-22
+* 0.10.2 ??? 2026-11-22
 
 ** Fixed
 
@@ -421,7 +427,7 @@ original author; their record is the version history in the manual.
   install phase writes is a valid shell script.
 
 
-* 0.10.1 — 2026-11-22
+* 0.10.1 ??? 2026-11-22
 
 ** Fixed
 
@@ -431,7 +437,7 @@ original author; their record is the version history in the manual.
   default and the wrapper no longer asks.
 
 
-* 0.10.0 — 2026-11-22
+* 0.10.0 ??? 2026-11-22
 
 ** Added
 
@@ -477,7 +483,7 @@ original author; their record is the version history in the manual.
   it has; the suites now hold a case for each.
 
 
-* 0.9.0 — 2026-11-21
+* 0.9.0 ??? 2026-11-21
 
 ** Added
 
@@ -504,7 +510,7 @@ original author; their record is the version history in the manual.
   renderer command), so that they stay sharp on a page of any width and on a
   page that is dark.
 
-* 0.8.0 — 2026-11-21
+* 0.8.0 ??? 2026-11-21
 
 ** Added
 
@@ -540,7 +546,7 @@ original author; their record is the version history in the manual.
   the modules it had just installed.  ~guix shell -f guix.scm -- dokgen --help~
   works as the file says it does.
 
-* 0.7.0 — 2026-11-21
+* 0.7.0 ??? 2026-11-21
 
 ** Added
 
@@ -565,7 +571,7 @@ original author; their record is the version history in the manual.
   and an anchor no longer shares a line with the definition it names;
   ~texi2any~ warned about both.
 
-* 0.6.2 — 2026-11-17
+* 0.6.2 ??? 2026-11-17
 
 ** Changed
 
@@ -575,7 +581,7 @@ original author; their record is the version history in the manual.
   includes them.
 - CONTRIBUTING states the docstring format.
 
-* 0.6.1 — 2026-11-17
+* 0.6.1 ??? 2026-11-17
 
 ** Changed
 
@@ -586,7 +592,7 @@ original author; their record is the version history in the manual.
   fixed the CI gates failing on an unbound ~guile-proba~, and ~maak check~ now
   runs its whole script.
 
-* 0.6.0 — 2026-11-17
+* 0.6.0 ??? 2026-11-17
 
 ** Changed
 
@@ -602,7 +608,7 @@ original author; their record is the version history in the manual.
   the load-path variable is ~DOKGEN_LOAD_PATH~ and the Guix package is
   ~guile-dokgen~.  This breaks every caller of ~documenta~ and ~(documenta ...)~.
 
-* 0.5.0 — 2026-11-17, hard fork
+* 0.5.0 ??? 2026-11-17, hard fork
 
 ** Changed
 
