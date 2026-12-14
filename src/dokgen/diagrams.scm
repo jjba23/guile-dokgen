@@ -78,10 +78,12 @@ readable when the program is missing. |#
 ;; The default renderer for a mermaid diagram.  The renderer gets the
 ;; diagram's source as %i and the path to write as %o, without an
 ;; extension, so that a renderer writing PNG and one writing SVG are
-;; configured by the same option.  Twice the size and no background,
-;; because the image is read on a page of any width and on a page that may
-;; be dark.
-(define DEFAULT_MERMAID_COMMAND "mmdc --input %i --output %o.png --scale 2 --backgroundColor transparent")
+;; configured by the same option.  The size it draws at is the size the
+;; page shows: the page gives an image the pixels it has, so a renderer
+;; asked for twice as many makes every label twice the text around it.
+;; No background, because the page may be dark and the plate under the
+;; image is the page's own card.
+(define DEFAULT_MERMAID_COMMAND "mmdc --input %i --output %o.png --backgroundColor transparent")
 
 ;; Gnuplot reads a script that says where its own output goes, so dokgen
 ;; writes one and hands the renderer that script.  The source a project
@@ -394,11 +396,45 @@ readable when the program is missing. |#
   source} would be false on every page that reads it."
   (if (string=? language "mermaid")
       (list '(para "Mermaid diagram:")
-            `(example ,(format #f "~a~%~a"
-                               (string-trim-right source #\newline)
-                               MERMAID_SOURCE_MARKER)))
+            `(example ,(marked-source source)))
       (list '(para "Gnuplot diagram, as source:")
             `(example ,source))))
+
+(define (marked-source source)
+  "Return SOURCE with the line that tells the script it is a diagram.
+
+  @strong{source} (string):
+    A mermaid diagram's own text.
+
+  @strong{Return value} (string):
+    The diagram, and a line of mermaid comments on the end of it, which is
+    how the page tells a diagram from a sample of one."
+  (format #f "~a~%~a" (string-trim-right source #\newline)
+          MERMAID_SOURCE_MARKER))
+
+(define (diagram-image-stexi image language source)
+  "Return the stexi that shows the image @var{image}, and its source.
+
+  @strong{image} (string):
+    The image's path, relative to the Texinfo file that references it.
+
+  @strong{language} (string):
+    What drew it; only a mermaid diagram has a second way to be drawn.
+
+  @strong{source} (string):
+    The diagram's own text.
+
+  @strong{Return value} (list of stexi):
+    The image in a paragraph of its own, and, for a mermaid diagram, the
+    source in an @@code{@@ifhtml} block.  The image keeps the colours the
+    renderer was given and no theme reaches it; the page draws the source
+    in its own palette instead, and keeps the image for the reader whose
+    browser runs no script.  Info and print cannot draw a diagram, so the
+    block is dropped there and the image stands alone."
+  (if (string=? language "mermaid")
+      (list (list 'para (image-stexi image language))
+            (list 'ifhtml (list 'verbatim (marked-source source))))
+      (list (list 'para (image-stexi image language)))))
 
 (define (diagram-stexi language source owner)
   "Return the stexi nodes that show the diagram @var{source}.
@@ -413,14 +449,14 @@ readable when the program is missing. |#
     What holds the diagram; see @code{diagram-stem}.
 
   @strong{Return value} (list of stexi):
-    One node holding the image, in a paragraph of its own because Texinfo
-    writes an image inline where it stands, or the diagram's source and a
-    line that says what it is when no image could be made."
+    One node holding the image, and for a mermaid diagram the source the
+    page draws in its place, or the diagram's source and a line that says
+    what it is when no image could be made."
   (let* [(destination (*diagram-destination*))
          (image (and destination
                      (diagram-file language source
                                    (diagram-stem owner source)
                                    destination)))]
     (if image
-        (list (list 'para (image-stexi image language)))
+        (diagram-image-stexi image language source)
         (diagram-source language source))))

@@ -41,7 +41,10 @@ graph LR
   #:use-module (dokgen writer)
   #:use-module (ice-9 format)
   #:use-module (ice-9 ftw)
+  #:use-module (ice-9 regex)
+  #:use-module (ice-9 textual-ports)
   #:use-module (srfi srfi-1)
+  #:use-module (srfi srfi-13)
   #:use-module (texinfo serialize)
   #:export (DEFAULT_DOC_PATH
 
@@ -135,6 +138,42 @@ graph LR
         '()
         module-names))
 
+(define (module-file-name module-name)
+  "Return the name of the file MODULE-NAME's section is written to.
+
+  @strong{module-name} (list of symbols):
+    For example: @code{'(dokgen cli)}.
+
+  @strong{Return value} (string):
+    The node the section is written at, and the extension Texinfo reads:
+    @file{dokgen_cli.texi}, so that a diff names the module it changed."
+  (string-append (stexi:module-id module-name) ".texi"))
+
+(define (write-sections! module-names sections destination)
+  "Write the section of every module to a file of its own, and return the
+nodes that include them.
+
+  @strong{module-names} (list of lists of symbols):
+    The modules the chapter documents.
+
+  @strong{sections} (list of stexi):
+    Their sections, in the same order.
+
+  @strong{destination} (string):
+    The directory the chapter is written to; a section is written beside
+    it, where an @@code{@@include} from the chapter finds it.
+
+  @strong{Return value} (list of stexi):
+    One @code{@@include} per module, in the order the chapter documents
+    them, for @code{api-chapter} to end with."
+  (map (lambda (module-name section)
+         (save (stexi->texi section)
+               (string-append destination file-name-separator-string
+                              (module-file-name module-name)))
+         `(include ,(module-file-name module-name)))
+       module-names
+       sections))
+
 (define (report-mentions report)
   "Print the mentions that could not become a reference.
 
@@ -160,7 +199,7 @@ graph LR
               #:optional (destination DEFAULT_DOC_PATH)
               (mermaid-command diagrams:DEFAULT_MERMAID_COMMAND)
               (gnuplot-command diagrams:DEFAULT_GNUPLOT_COMMAND)
-              #:key (repository #false))
+              #:key (repository #false) (split #false))
   "Extract the API documentation of the given set of Guile Scheme
    modules.
 
@@ -201,6 +240,14 @@ graph LR
     link a definition to the file it is written in.  Omitted, the page
     shows the path and the line without a link.
 
+  @strong{split} (boolean):
+    Whether the chapter is one file or an index of the module files
+    beside it.  Split, @file{index.texi} holds the chapter's own node, its
+    introduction, its map and one @@code{@@include} per module, and every
+    module's section is @file{MODULE.texi} in the same directory: a change
+    to one docstring is then a change to one file, which is what a
+    reviewer of a pull request reads.
+
   @strong{Result}:
     The API documentation is saved to the @var{destination} directory,
     with an index of every module, section and name in
@@ -233,12 +280,20 @@ graph LR
          (let [(result
                 (stexi:with-mention-report
                  (lambda ()
-                   (let [(sections (map (lambda (module-name)
-                                          (stexi:module-section module-name
-                                                                module-names))
-                                        module-names))]
-                     (save (stexi->texi (stexi:api-chapter module-names sections))
-                         api-file-path)
+                   (let* [(sections (map (lambda (module-name)
+                                           (stexi:module-section module-name
+                                                                 module-names))
+                                         module-names))
+                          (included (if split
+                                        (write-sections! module-names
+                                                         sections
+                                                         destination)
+                                        '()))]
+                     (save (stexi->texi (stexi:api-chapter
+                                         module-names
+                                         sections
+                                         #:included included))
+                           api-file-path)
                      ;; One index of the whole chapter, because a page of a
                      ;; split manual can only see its own headings.
                      (save (stexi:manual-index-json
@@ -662,35 +717,180 @@ is shared here and only the last step differs. |#
                 file)
               (refuse "dokgen: ~a could not render ~a~%" renderer manual)))]))]))
 
-(define (check sources)
-  "Report the exported names the modules in SOURCES leave undocumented.
+;;; THE REFERENCES A CHAPTER MAKES
+
+#| A docstring may point at a node this run generates, at a node of the
+manual the chapter is included in, at another manual, or at nothing at all.
+The first two are promises somebody keeps, and the last is the one kind of
+disagreement `dokgen check' can see before a reader does: the vision's first
+promise is that the manual cannot disagree with the code, and a reference to
+a node nobody documents is exactly that disagreement.
+
+The nodes are read from the chapter this run would write rather than guessed
+from the naming scheme, so a reference is answered by what a reader would
+find.  A reference that names another manual by its Info file is left alone:
+dokgen cannot read a manual it was not given, and a correct reference to one
+is not an error. |#
+
+(define (attribute node key)
+  "Return the value of KEY in the attribute list of the stexi NODE, or #false.
+
+  @strong{node} (stexi):
+    A node of a documentation string, as @code{texi-fragment->stexi}
+    returns it.
+
+  @strong{key} (symbol):
+    @code{name}, @code{node}, @code{info-file} and @code{manual} are the
+    ones a reference or an anchor is read for."
+  (let* [(head (and (pair? node) (pair? (cdr node)) (cadr node)))
+         (pairs (and (pair? head) (eq? (car head) '%) (cdr head)))]
+    (and=> (and pairs (assq key pairs)) cadr)))
+
+(define (walk-stexi node visit)
+  "Call VISIT on every pair of the stexi NODE, and return what it collected.
+
+  The walk is over the pairs rather than over the nodes alone, because a
+  reference keeps its target in an attribute list, which is itself a list of
+  pairs."
+  (if (not (pair? node))
+      '()
+      (let [(found (visit node))]
+        (append (if found (list found) '())
+                (walk-stexi (car node) visit)
+                (walk-stexi (cdr node) visit)))))
+
+(define (generated-name node)
+  "Return the node or anchor NODE declares, or @code{#false}."
+  (and (memq (car node) '(node anchor))
+       (attribute node 'name)))
+
+(define (reference-target node)
+  "Return the node NODE refers to, or @code{#false}.
+
+  A reference that names another manual -- an Info file or a printed
+  manual -- is not answered here: dokgen can read only the manual it was
+  given, and a reference into a manual it does not have is not a gap in
+  this one."
+  (and (memq (car node) '(ref xref pxref))
+       (not (or (attribute node 'info-file) (attribute node 'manual)))
+       (attribute node 'node)))
+
+(define (chapter-sections module-names)
+  "Return the section of every module of MODULE-NAMES, with nothing drawn.
+
+  A diagram is not drawn here: @code{check} only reads, so the destination
+  a diagram would be written to is left unset and the source stands in its
+  place."
+  (parameterize [(diagrams:*diagram-destination* #false)]
+    (map (lambda (module-name)
+           (stexi:module-section module-name module-names))
+         module-names)))
+
+(define (texinfo-names file)
+  "Return the nodes and anchors the Texinfo FILE names.
+
+  @strong{file} (string or @code{#false}):
+    The manual the chapter is included in, or @code{#false} when the
+    chapter is included in nothing dokgen can read.
+
+  @strong{Return value} (list of strings):
+    Every name @@code{@@node} and @@code{@@anchor} give, read from the file
+    as it is written: the manual is the promise the chapter keeps, and this
+    reads the promise rather than rendering it."
+  (if (not file)
+      '()
+      (let [(text (call-with-input-file file get-string-all))]
+        (append (matches-in "@node +([^,\n]+)" text)
+                (matches-in "@anchor\\{([^}]*)\\}" text)))))
+
+(define (matches-in pattern text)
+  "Return the first group of every match of PATTERN in TEXT, trimmed."
+  (let loop [(at 0) (found '())]
+    (let [(match (string-match pattern text at))]
+      (if (not match)
+          (reverse found)
+          (loop (match:end match)
+                (cons (string-trim-both (match:substring match 1)) found))))))
+
+(define (unresolved-references module-names manual)
+  "Return the references the docstrings of MODULE-NAMES make to nothing.
+
+  @strong{module-names} (list of lists of symbols):
+    The modules the chapter documents.
+
+  @strong{manual} (string or @code{#false}):
+    The Texinfo file the chapter is included in, whose nodes and anchors a
+    docstring may refer to.
+
+  @strong{Return value} (list of pairs):
+    Every reference that points at neither a node this run generates nor a
+    node of @var{manual}, as the module it is written in and the node it
+    names, so that the report says which file to open."
+  (let* [(sections (chapter-sections module-names))
+         (known (append (list stexi:CHAPTER_NODE)
+                        (append-map (lambda (section)
+                                      (remove not (walk-stexi section
+                                                              generated-name)))
+                                    sections)
+                        (texinfo-names manual)))]
+    (append-map
+     (lambda (module-name section)
+       (map (lambda (target) (cons module-name target))
+            (remove (lambda (target) (member target known))
+                    ;; A docstring is read twice -- once in the overview of
+                    ;; the module and once under the definition -- and a
+                    ;; reference is one promise however often it is read.
+                    (delete-duplicates
+                     (remove not (walk-stexi section reference-target))))))
+     module-names
+     sections)))
+
+(define* (check sources #:key (manual #false))
+  "Report the names SOURCES leave undocumented, and the references they
+make to nodes nothing documents.
 
   @strong{sources} (list of strings):
     Absolute or relative paths to Scheme files and directories, as for
     @code{api}.
 
+  @strong{manual} (string or @code{#false}):
+    The Texinfo file the chapter is included in, such as
+    @file{manual/main.texi}, whose nodes and anchors a docstring may refer
+    to.  Omitted, a reference to a node of that manual is reported too: it
+    is a node nothing dokgen was given documents.
+
   @strong{Return value} (integer):
-    The number of names reported, so that the caller decides what an
-    undocumented name means for the exit status."
-  (let [(gap
-         (let* [(module-names (module-names-of sources))
-                (report (append-map
-                         (lambda (module-name)
-                           (map (lambda (symbol)
-                                  (cons module-name symbol))
-                                (data:undocumented-symbols
-                                 (resolve-interface module-name))))
-                         module-names))]
-           (for-each (lambda (entry)
-                       (format #true "undocumented: ~a ~a~%"
-                               (car entry) (cdr entry)))
-                     report)
-           (length report)))]
-    (if (zero? gap)
-        (format #true "dokgen: every exported procedure and macro is documented~%")
-        (format #true "dokgen: ~a undocumented name~a~%"
-                gap (if (= gap 1) "" "s")))
-    gap))
+    The number of names and references reported, so that the caller
+    decides what a gap means for the exit status.  A @var{manual} that
+    cannot be read is reported and counted: a check that answered half its
+    question would be a check nobody could trust."
+  (if (and manual (not (file-exists? manual)))
+      (begin
+        (refuse "dokgen: ~a is not a file, so a reference it would answer is unknown~%"
+                manual)
+        1)
+      (let* [(module-names (module-names-of sources))
+             (gaps (append-map
+                    (lambda (module-name)
+                      (map (lambda (symbol)
+                             (cons module-name symbol))
+                           (data:undocumented-symbols
+                            (resolve-interface module-name))))
+                    module-names))
+             (dangling (unresolved-references module-names manual))]
+        (for-each (lambda (entry)
+                    (format #true "undocumented: ~a ~a~%"
+                            (car entry) (cdr entry)))
+                  gaps)
+        (for-each (lambda (entry)
+                    (format #true "reference: ~a ~a~%"
+                            (car entry) (cdr entry)))
+                  dangling)
+        (let [(gap (+ (length gaps) (length dangling)))]
+          (if (zero? gap)
+              (format #true "dokgen: every exported procedure and macro is documented, and every reference resolves~%")
+              (format #true "dokgen: ~a gap~a~%" gap (if (= gap 1) "" "s")))
+          gap))))
 
 (define (display-name path)
   "Return @var{path} as a reader would write it: relative to where dokgen ran.

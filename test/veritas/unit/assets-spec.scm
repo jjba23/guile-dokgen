@@ -70,6 +70,14 @@ something read off the tree. |#
                (assert-contains #:expect STYLESHEET
                                 #:got ".dk-code-copy"
                                 #:name "the button beside a block of code"))
+         ;; A diagram the build drew an image of carries its source for the
+         ;; page to draw in the page's palette.  The source stands hidden, so
+         ;; the image is what a reader whose browser runs no script sees, and
+         ;; the code a docstring quotes keeps showing.
+         (test "the source a page draws stands hidden beside the image of it"
+               (assert-contains #:expect STYLESHEET
+                                #:got "img.image + pre.verbatim"
+                                #:name "only the source that follows an image"))
          (test "a long page says how far the reader has read"
                (assert-contains #:expect STYLESHEET
                                 #:got ".dk-progress"))))
@@ -225,6 +233,19 @@ something read off the tree. |#
                (assert-contains #:expect STYLESHEET
                                 #:got ".dk-diagram-tools"
                                 #:name "and it carries the same row of tools"))
+         ;; The image is the fallback: the drawing replaces it, and gives it
+         ;; back if the renderer cannot draw, so a reader is never left with
+         ;; an empty plate.
+         (test "the image a page drew over is hidden, and comes back if it cannot draw"
+               (assert-contains #:expect SCRIPT
+                                #:got "fallback.hidden = true"
+                                #:name "the build's image steps back")
+               (assert-contains #:expect SCRIPT
+                                #:got "fallback.hidden = false"
+                                #:name "and returns when the drawing fails")
+               (assert-contains #:expect SCRIPT
+                                #:got "function diagramFallback"
+                                #:name "it is found beside the source it belongs to"))
          (test "the module carries the compiled script, not the source it is written in"
                (assert-contains #:expect SCRIPT
                                 #:got "(function () {"

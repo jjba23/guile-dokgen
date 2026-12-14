@@ -54,7 +54,7 @@ procedure that carries it out. |#
 (define mermaid-command
   (switch (name 'mermaid-command)
           (synopsis "Command that draws a mermaid diagram, with %i standing for the diagram's source and %o for the path its image is written to. An empty command draws nothing; without an image the page draws the diagram itself.")
-          (example "mmdc --input %i --output %o.png --scale 2 --backgroundColor transparent")
+          (example "mmdc --input %i --output %o.png --backgroundColor transparent")
           (default DEFAULT_MERMAID_COMMAND)))
 
 (define repository
@@ -90,6 +90,21 @@ procedure that carries it out. |#
           (default #false)
           (test boolean?)))
 
+(define split
+  (switch (name 'split)
+          ;; `-s' is the sources, so the switch takes a letter of its own.
+          (character #\p)
+          (synopsis "Write the chapter as an index that includes one file per module, so that a change to one docstring is a change to one file a reviewer can read.")
+          (example "--split")
+          (default #false)
+          (test boolean?)))
+
+(define manual
+  (switch (name 'manual)
+          (synopsis "Texinfo file the chapter is included in, whose nodes and anchors a docstring may refer to, so that a reference the manual keeps is told apart from one nothing documents. Omitted, a reference to that manual is reported too.")
+          (example "manual/main.texi")
+          (default "")))
+
 (define document-format
   (switch (name 'format)
           (synopsis "What to write: markdown, org, latex or pdf. The first two are one document per module beside an index that links them; latex and pdf are the chapter rendered by Texinfo.")
@@ -116,7 +131,8 @@ procedure that carries it out. |#
       (name 'api)
       (synopsis "Extract the API documentation of the given Guile Scheme package or module.")
       (arguments (list sources))
-      (keywords (list destination mermaid-command gnuplot-command repository)))
+      (keywords (list destination mermaid-command gnuplot-command repository
+                      split)))
 
      (configuration
       (name 'html)
@@ -134,8 +150,9 @@ procedure that carries it out. |#
 
      (configuration
       (name 'check)
-      (synopsis "Report the exported procedures and macros that have no documentation string.")
-      (arguments (list sources)))
+      (synopsis "Report the exported procedures and macros that have no documentation string, and the references a docstring makes to a node nothing documents.")
+      (arguments (list sources))
+      (keywords (list manual)))
 
      (configuration
       (name 'stats)
@@ -172,13 +189,21 @@ procedure that carries it out. |#
           (let [(value (option-ref options 'repository))]
             (and (string? value)
                  (> (string-length value) 0)
+                 value)))
+         ;; The command line has no absent string either: the empty one is
+         ;; how a run says it was given no manual to read.
+         (manual-file
+          (let [(value (option-ref options 'manual))]
+            (and (string? value)
+                 (> (string-length value) 0)
                  value)))]
 
     (catch 'match-error
       (lambda ()
         (match (full-command options)
           ((_ "api") (api sources destination mermaid-command gnuplot-command
-                          #:repository repository))
+                          #:repository repository
+                          #:split (option-ref options 'split)))
           ;; A site that was asked for and not written is not a success, so
           ;; the command says so with its exit status.
           ((_ "html") (unless (html sources
@@ -202,9 +227,11 @@ procedure that carries it out. |#
                                  #:gnuplot-command gnuplot-command)
                           (exit 1)))
           ((_ "stats") (stats sources destination))
-          ;; A name with no documentation is what `check' exists to find,
-          ;; so it is what its exit status has to say.
-          ((_ "check") (unless (zero? (check sources)) (exit 1)))))
+          ;; A name with no documentation, and a reference to a node nothing
+          ;; documents, are what `check' exists to find, so they are what its
+          ;; exit status has to say.
+          ((_ "check") (unless (zero? (check sources #:manual manual-file))
+                         (exit 1)))))
 
       (lambda (. args)
         (begin (format #true "ERROR: Command not found: ~a~%~%" command)

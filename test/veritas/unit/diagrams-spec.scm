@@ -147,6 +147,27 @@ spawned the way dokgen spawns a real one, so the spawn itself is checked too. |#
                               #:name "the image is written where the reference says")
                  (assert-true (file-exists? (diagram-file stem "mmd"))
                               #:name "the source stays beside the image for a reader who re-renders it")))
+         ;; The image keeps the colours the renderer was given, and no theme
+         ;; reaches it; the source is what the page draws in its own palette.
+         ;; An `@ifhtml' block is the only place a page may hold it, because
+         ;; Info and print cannot draw a diagram and are told nothing here.
+         (test "the source the page draws stands beside the image, for HTML only"
+               (let ((nodes (render "mermaid" EXAMPLE "drawn-and-sourced"
+                                    FAKE_MERMAID)))
+                 (assert-equal
+                  #:name "the source is a verbatim block in an @ifhtml"
+                  #:expect (list 'ifhtml
+                                 (list 'verbatim
+                                       (format #f "~a~%~a"
+                                               EXAMPLE MERMAID_SOURCE_MARKER)))
+                  #:got (second nodes))))
+         ;; A plot is drawn at build time by gnuplot and never by a browser,
+         ;; so an image of one is all there is: no source block for it.
+         (test "a plot the build drew needs no source block in the page"
+               (let ((nodes (render "gnuplot" PLOT "plot-only" FAKE_GNUPLOT)))
+                 (assert-equal #:name "the image is the whole node"
+                               #:expect 1
+                               #:got (length nodes))))
          (test "a mermaid diagram no renderer drew is left as marked source"
                (let ((nodes (render "mermaid" EXAMPLE "unrendered" "")))
                  (assert-equal #:name "the source is shown instead of an image"
@@ -203,7 +224,20 @@ spawned the way dokgen spawns a real one, so the spawn itself is checked too. |#
                   #:got (first (render "mermaid" EXAMPLE "pre-rendered" "")))))))
 
 
+(define default-renderer-suite
+  (suite "The renderer a chapter gets when the command line names none"
+         ;; The page shows a built image at the size the renderer wrote it,
+         ;; so a renderer that draws at twice the size turns every label
+         ;; into twice the text around it.
+         (test "the default mermaid renderer draws the size the page reads"
+               (assert-not-contains
+                #:name "no scale factor, so a label is the size of the text beside it"
+                #:expect DEFAULT_MERMAID_COMMAND
+                #:got "--scale"))))
+
+
 (define (spec)
   (veritas-run diagram-blocks-suite
                diagram-stem-suite
-               diagram-stexi-suite))
+               diagram-stexi-suite
+               default-renderer-suite))

@@ -25,6 +25,10 @@ shell script from test/ instead of installing mermaid-cli or gnuplot. |#
 (define CLEAN_LIBRARY "test/cleanlib")
 (define PLOT_LIBRARY "test/plotlib")
 (define PROSE_LIBRARY "test/proselib")
+;; A library whose docstrings point at nodes, and the manual its chapter is
+;; included in: what a reference check reads.
+(define REFERENCE_LIBRARY "test/reflib")
+(define REFERENCE_MANUAL "test/reflib/manual.texi")
 
 (define FAKE_MERMAID "sh test/fake-mermaid %i %o")
 (define FAKE_GNUPLOT "sh test/fake-gnuplot %i %o")
@@ -125,6 +129,54 @@ here: what these cases are about is the document."
                                 #:got
                                 "undocumented: (examplelib mixed) blank-docstring"))))
 
+(define reference-suite
+  (suite "The check command reads the references a docstring makes"
+         ;; A reference is a promise the manual makes to a reader, and one
+         ;; that points at a node nobody writes is the promise the manual
+         ;; cannot keep.  It is knowable at generation time, so it is what
+         ;; `check' answers for.
+         (test "a reference to a node nothing documents is reported"
+               (assert-contains
+                #:expect (with-output-to-string
+                           (lambda ()
+                             (check (list REFERENCE_LIBRARY)
+                                    #:manual REFERENCE_MANUAL)))
+                #:got "reference: (reflib references) No Where"
+                #:name "the report names the module and the node"))
+         (test "the manual the chapter is included in answers the nodes it documents"
+               (assert-equal
+                #:expect 1
+                #:got (check (list REFERENCE_LIBRARY) #:manual REFERENCE_MANUAL)
+                #:name "only the reference nothing documents is counted"))
+         (test "a node this run generates answers a reference to it"
+               (assert-not-contains
+                #:name "the module's own node is not reported"
+                #:expect (with-output-to-string
+                           (lambda ()
+                             (check (list REFERENCE_LIBRARY)
+                                    #:manual REFERENCE_MANUAL)))
+                #:got "reflib_references"))
+         (test "without the manual, a reference to it is a question as well"
+               (assert-equal #:expect 2
+                             #:got (check (list REFERENCE_LIBRARY))
+                             #:name "two references resolve to nothing it was given"))
+         (test "a reference to a manual dokgen was not given is left alone"
+               (assert-not-contains
+                #:name "another manual's node is not a gap in this one"
+                #:expect (with-output-to-string
+                           (lambda ()
+                             (check (list REFERENCE_LIBRARY)
+                                    #:manual REFERENCE_MANUAL)))
+                #:got "Top"))
+         ;; A manual that cannot be read answers nothing, and a check that
+         ;; answered half its question would be a check nobody could trust.
+         (test "a manual that is not a file is refused, not ignored"
+               (assert-equal
+                #:expect 1
+                #:got (check (list REFERENCE_LIBRARY)
+                             #:manual "no/such/manual.texi")
+                #:name "the run is not answered as if the manual were empty"))))
+
 (define api-suite
   (suite "The api command writes the chapter a manual includes"
          (test "the chapter is written where the command was told"
@@ -166,6 +218,14 @@ here: what these cases are about is the document."
                (assert-contains
                 #:expect (chapter-of (chapter-into "drawn"))
                 #:got "@image{diagrams/examplelib_diagrammed-"))
+         ;; The image is the fallback a reader without the script keeps; the
+         ;; source is what the page draws, in the page's own palette.
+         (test "the page is given the diagram's source, and the image as its fallback"
+               (let ((chapter (chapter-of (chapter-into "drawn-source"))))
+                 (assert-contains #:expect chapter #:got "@ifhtml"
+                                  #:name "the source sits in a block only a page keeps")
+                 (assert-contains #:expect chapter #:got "%% dokgen-mermaid"
+                                  #:name "the script can tell the source from a sample")))
          (test "the image of a diagram is written beside the chapter"
                (assert-true (holds-file-of-type?
                              (format #f "~a/diagrams" (chapter-into "rendered"))
@@ -209,7 +269,31 @@ here: what these cases are about is the document."
                                                    #:library PLOT_LIBRARY
                                                    #:mermaid ""
                                                    #:gnuplot ""))
-                #:got "Gnuplot diagram, as source:"))))
+                #:got "Gnuplot diagram, as source:"))
+         ;; A chapter of forty modules is one file, so a change to one
+         ;; docstring is a change to a file nobody can read a diff of.  Split,
+         ;; the index names the module and the module's file holds its own.
+         (test "a split chapter writes one file per module, and an index that includes them"
+               (let* ((where (format #f "~a/split" TEST_ROOT))
+                      (index (begin (api (list LIBRARY) where "" "" #:split #true)
+                                    (chapter-of where))))
+                 (assert-contains #:expect index
+                                  #:got "@include examplelib_diagrammed.texi"
+                                  #:name "the index names the module's own file")
+                 (assert-contains #:expect index
+                                  #:got "@node API"
+                                  #:name "the chapter's own node stays in the index")
+                 (assert-true (file-exists?
+                               (format #f "~a/examplelib_diagrammed.texi" where))
+                              #:name "the module's file is written beside it")
+                 (assert-contains
+                  #:expect (text-of (format #f "~a/examplelib_mixed.texi" where))
+                  #:got "@node examplelib_mixed"
+                  #:name "and it holds the node a reference points at")
+                 (assert-contains
+                  #:expect (text-of (format #f "~a/examplelib_mixed.texi" where))
+                  #:got "(examplelib mixed)"
+                  #:name "with the heading a reader meets")))))
 
 (define html-suite
   (suite "The html command renders the chapter as a site a reader can open"
@@ -412,6 +496,7 @@ directory has no use for."
           ;; One sweep after the last case, however the cases were ordered.
           #:after-all forget-destinations
           check-suite
+          reference-suite
           api-suite
           html-suite
           export-suite

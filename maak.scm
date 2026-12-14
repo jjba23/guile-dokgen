@@ -530,9 +530,19 @@ The reference is generated, so a committed copy that differs from a fresh one
 is a procedure that was changed without the documentation following.  So is
 the stylesheet and the script the chapter is read with.  The statistics
 chapter is regenerated but not compared: it describes a commit, and any
-commit after it makes it different by design."
+commit after it makes it different by design.
+
+Every name is documented, and every reference a docstring makes points at a
+node the manual or the chapter documents: a promise the manual cannot keep is
+the one disagreement a build can catch before a reader does."
   (assets-check)
   (docs)
+  ;; The manual the chapter is included in is what answers a reference to one
+  ;; of its nodes, so it is what `check' is given.
+  (time-machine-manifest-shell
+   (list "sh" "bin/dokgen" "check"
+         "--manual" "manual/main.texi" "./src/dokgen")
+   #:verbose? #t)
   ;; The stylesheet and the script are constants of the program, so a copy
   ;; that differs from them is a file that was edited by hand.
   (git:git (list "diff" "--exit-code" "--"

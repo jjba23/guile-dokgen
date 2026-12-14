@@ -1814,6 +1814,20 @@
         lines.pop();
         return lines.join("\n");
     }
+    /* The image the build drew of the diagram PRE holds the source of.  It
+       stands just before the source, as a bare image or in the plate the
+       page moved it into, and nothing else does: a diagram the build drew
+       no image of looks at the element before it and finds prose. */
+    function diagramFallback(pre) {
+        var node = pre.previousElementSibling;
+        if (!node) {
+            return null;
+        }
+        if (node.classList.contains("dk-diagram")) {
+            return node;
+        }
+        return node.tagName === "IMG" ? node : null;
+    }
     function loadMermaid(done) {
         if (window.mermaid) {
             done();
@@ -1879,13 +1893,33 @@
             clusterBorder: border
         };
     }
+    /* The source a diagram was read from, and the image the build drew of
+       it, are the two things a drawing replaces: the one the page has is
+       hidden while the drawing stands, and comes back if it cannot. */
+    function hideOriginal(item) {
+        if (item.fallback) {
+            item.fallback.hidden = true;
+        }
+        (item.block || item.pre).hidden = true;
+    }
+    function showOriginal(item) {
+        /* A diagram the build drew an image of keeps the image: the source
+           beside it is the page's own, and showing both would say the same
+           thing twice. */
+        if (item.fallback) {
+            item.fallback.hidden = false;
+        }
+        else {
+            (item.block || item.pre).hidden = false;
+        }
+    }
     function drawDiagrams(pending) {
         var boxes = [];
         var restore = function () {
             each(pending, function (item) {
                 /* The source and the button that copies it come back
                    together: a diagram that could not be drawn is read. */
-                (item.block || item.pre).hidden = false;
+                showOriginal(item);
                 item.box = null;
             });
             each(boxes, function (box) {
@@ -1922,14 +1956,18 @@
             box.textContent = item.source;
             /* The drawing takes the place of the source it was read from,
                and the button that copied that source moves into the
-               drawing's own row of tools rather than being left behind. */
+               drawing's own row of tools rather than being left behind.  A
+               chapter that drew an image of the diagram keeps its source in
+               a block of its own, which carries no button, so one is made
+               here: the reader still wants the source of a drawing. */
             var anchor = item.block || item.pre;
             anchor.parentNode.insertBefore(box, anchor.nextSibling);
             var copy = anchor.querySelector(".dk-code-copy");
-            if (copy) {
-                keptCopies.set(box, copy);
+            if (!copy) {
+                copy = copyButton("Copy this diagram's source", item.source);
             }
-            anchor.hidden = true;
+            keptCopies.set(box, copy);
+            hideOriginal(item);
             item.box = box;
             boxes.push(box);
         });
@@ -1963,6 +2001,10 @@
                 pending.push({
                     pre: pre,
                     block: pre.closest("div.example"),
+                    /* The image the build drew of the same diagram stands
+                       just before its source, in a plate of its own; it is
+                       what a reader whose browser runs no script keeps. */
+                    fallback: diagramFallback(pre),
                     source: source,
                     box: null
                 });
@@ -2032,12 +2074,14 @@
         if (!shown.length) {
             return;
         }
+        /* What the drawing replaced stays hidden: the one that follows
+           stands where it stood, and the image or the source beside it is
+           not shown between the two. */
         each(shown, function (item) {
             if (item.box && item.box.parentNode) {
                 item.box.parentNode.removeChild(item.box);
             }
             item.box = null;
-            (item.block || item.pre).hidden = false;
         });
         drawDiagrams(shown);
     }
@@ -2419,8 +2463,11 @@
     addSourcePanels();
     addExampleCopies();
     buildOutlines();
-    renderDiagrams();
+    /* The images the build drew are plated before the sources are read:
+       each one is what its diagram falls back to, and the plate is what a
+       drawing hides. */
     decorateDiagrams();
+    renderDiagrams();
     var index = buildIndex();
     if (index) {
         body.classList.add("dk-has-index");

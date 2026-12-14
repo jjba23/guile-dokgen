@@ -69,15 +69,18 @@ drawn size:
   name in the manual.
 - *Diagrams.*  A docstring may carry a [[https://mermaid.js.org/][mermaid]] or
   [[http://www.gnuplot.info/][gnuplot]] diagram as a fenced block.  Mermaid is drawn through
-  [[https://github.com/mermaid-js/mermaid-cli][mermaid-cli]] when it is installed; with no image, the page draws the
-  diagram itself from a bundled renderer, so no ~mmdc~ is needed to read
-  the HTML.  Gnuplot is drawn as SVG when ~gnuplot~ is on the ~PATH~.  A
-  diagram with no renderer stays readable as source.
+  [[https://github.com/mermaid-js/mermaid-cli][mermaid-cli]] when it is installed, and the chapter carries the source
+  beside the image so the page draws it in the page's own palette, with the
+  image kept for a reader whose browser runs no script.  With no image, the
+  page draws the diagram itself from a bundled renderer, so no ~mmdc~ is
+  needed to read the HTML.  Gnuplot is drawn as SVG when ~gnuplot~ is on the
+  ~PATH~.  A diagram with no renderer stays readable as source.
 - *Anchors.*  Every definition gets one, built from its module and its name, so
   a chapter written by hand can ~@ref{dokgen_cli_call}~ a single procedure.
 - *A check.*  ~dokgen check src/mylib~ exits non-zero when an exported
-  procedure or macro has no docstring, so a build can hold a library to a
-  documented API.
+  procedure or macro has no docstring, or when a docstring refers to a node
+  nothing documents, so a build can hold a library to a documented API whose
+  references resolve.
 - *A page built to be read.*  Beside the Texinfo, ~dokgen~ writes a stylesheet,
   a script and the bundled Mermaid renderer: one index of the sections and the
   definitions (a drawer on a phone), a card for each definition with its
@@ -315,8 +318,9 @@ dokgen api ./src/mylib --destination doc/api
 |--------+---------+--------------|
 | ~--destination~, ~-d~ | ~doc/api~ | the directory the chapter and its fields are written to |
 | ~--repository~, ~-r~ | none | the base URL a definition's source path hangs from, so a page can link ~src/mylib/greeting.scm:12~ to the repository |
-| ~--mermaid-command~, ~-m~ | ~mmdc --input %i --output %o.png --scale 2 --backgroundColor transparent~ | the renderer, with ~%i~ the diagram's source and ~%o~ the path its image is written to; empty draws nothing |
+| ~--mermaid-command~, ~-m~ | ~mmdc --input %i --output %o.png --backgroundColor transparent~ | the renderer, with ~%i~ the diagram's source and ~%o~ the path its image is written to; empty draws nothing |
 | ~--gnuplot-command~, ~-g~ | ~gnuplot %i~ | the same for plots; empty draws nothing |
+| ~--split~, ~-p~ | off | write one file per module beside an index that includes them, so a diff names the module it changed |
 
 The sources argument takes one path or a space-separated list —
 ~dokgen api "mylib.scm mylib"~ — and a directory is read recursively.
@@ -389,19 +393,24 @@ missing and exits non-zero rather than leaving a file that looks built.
 
 ** ~dokgen check~
 
-Reports the exported procedures and macros that have no docstring, and exits
-non-zero when it finds one:
+Reports the exported procedures and macros that have no docstring, and the
+references a docstring makes to a node nothing documents, and exits non-zero
+when it finds either:
 
 #+begin_src sh
-dokgen check ./src/mylib
+dokgen check ./src/mylib --manual manual/main.texi
 #+end_src
 
 #+begin_src sh
-dokgen: every exported procedure and macro is documented
+dokgen: every exported procedure and macro is documented, and every reference resolves
 #+end_src
+
+A reference to a node of the manual the chapter is included in is answered by
+~--manual~; without it, such a reference is reported too.  A reference into
+another manual, named by its Info file, is left alone.
 
 That is what lets a continuous integration run hold a library to a documented
-API without building the manual at all.
+API whose references resolve, without building the manual at all.
 
 ** ~dokgen stats~
 

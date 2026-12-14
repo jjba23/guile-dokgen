@@ -1488,6 +1488,15 @@ img.image {
     border-radius: var(--dk-radius);
 }
 
+/* A diagram the build drew an image of carries the source the page draws
+   in its own palette, in an @ifhtml block: the image keeps the colours the
+   renderer was given, and no theme reaches it.  The drawing replaces both,
+   so the source stands hidden rather than being read beside the image, and
+   a page whose script never runs keeps the image alone. */
+img.image + pre.verbatim {
+    display: none;
+}
+
 .dk-diagram {
     display: flex;
     flex-direction: column;

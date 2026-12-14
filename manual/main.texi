@@ -485,13 +485,26 @@ The @var{hash} is a digest of the diagram's own text, so a diagram that
 changed gets a file of its own: a manual can never show last week's
 drawing of this week's text.
 
-If a renderer is at hand, it draws the diagram as a @file{.png} and the
-chapter shows it with @code{@@image}.  If none is, the source is written
-into the chapter with a marker, and the bundled renderer in the page draws
-it in the reader's browser: a project shows its mermaid diagrams without
-installing @code{mmdc} or adding a build step.  A reader without
-JavaScript, and every Info and print reader, sees the source instead, and
-so does a reader whose page could not load the bundled renderer.
+If a renderer is at hand, it draws the diagram as a @file{.png}, which the
+chapter shows with @code{@@image}.  The image keeps the colours the renderer
+was given, and neither a page's light nor its dark theme reaches it, so the
+chapter also writes the diagram's source in an @code{@@ifhtml} block beside
+it: the page draws that source in its own palette and hides the image, and
+the image is what a reader whose browser runs no script keeps.  Info and
+print readers cannot draw a diagram, so they are given the image and never
+the block, which Texinfo drops for them.
+
+A renderer draws at the size the page shows an image, which is the size of
+the text around it.  A renderer asked for twice as many pixels -- @code{mmdc
+--scale 2}, say -- writes a diagram whose labels are twice the size of the
+paragraph it sits in, and a page shows an image at the size it was written.
+
+If no renderer is at hand and no image is in the destination, the source is
+written into the chapter with a marker, and the bundled renderer in the page
+draws it in the reader's browser: a project shows its mermaid diagrams
+without installing @code{mmdc} or adding a build step.  A reader without
+JavaScript, and every Info and print reader, sees the source instead, and so
+does a reader whose page could not load the bundled renderer.
 
 An image is worth committing beside its source even in a project that
 relies on the page: a build with no renderer installed points the chapter
@@ -519,7 +532,7 @@ a documentation build should not need it to show a diagram.  Both commands
 can be replaced or turned off.  Mermaid defaults to
 
 @example
-$ dokgen api mylib --mermaid-command "mmdc --input %i --output %o.png --scale 2 --backgroundColor transparent"
+$ dokgen api mylib --mermaid-command "mmdc --input %i --output %o.png --backgroundColor transparent"
 @end example
 
 and gnuplot to @code{gnuplot %i}; @code{%i} is the file @command{dokgen}
@@ -583,7 +596,7 @@ a build:
 $ dokgen check mylib
 undocumented: (mylib client) connect
 undocumented: (mylib client) disconnect
-dokgen: 2 undocumented names
+dokgen: 2 gaps
 $ echo $?
 1
 @end example
@@ -597,6 +610,26 @@ missing or holds nothing but whitespace. A variable, a parameter object
 and a record type carry no documentation string in Guile, so they are
 never reported: a list of names that cannot be fixed is a list a reader
 learns to ignore.
+
+A docstring also points at the manual it is written for, and a reference
+that names a node nobody documents is a promise the manual cannot keep --
+the one disagreement a build can catch before a reader does.  The same
+command answers for that:
+
+@example
+$ dokgen check mylib --manual manual/main.texi
+reference: (mylib client) Setting Up
+dokgen: 1 gap
+$ echo $?
+1
+@end example
+
+The nodes of the manual named with @code{--manual}, and the nodes and
+anchors the run itself generates, are what a reference may point at.  A
+reference into another manual, written as @code{@@ref@{Top,,,(guile)@}},
+is left alone: @command{dokgen} can read only the manual it was given, and
+a correct reference into a manual it does not have is not a gap in this
+one.  @xref{cli-check, the check command}.
 @c END CHAPTER: Checking
 
 
@@ -654,8 +687,11 @@ dokgen api mylib.scm mylib etc
 # Save API documentation to a specific directory:
 dokgen api mylib --destination mydoc/api
 
+# One file per module, so a diff names the module it changed:
+dokgen api mylib --split
+
 # Draw the diagrams the docstrings hold:
-dokgen api mylib --mermaid-command "mmdc --input %i --output %o.png --scale 2 --backgroundColor transparent"
+dokgen api mylib --mermaid-command "mmdc --input %i --output %o.png --backgroundColor transparent"
 
 # Draw the plots too, when gnuplot is installed:
 dokgen api mylib --gnuplot-command "gnuplot %i"
@@ -664,7 +700,7 @@ dokgen api mylib --gnuplot-command "gnuplot %i"
 @subsection Interface specification
 
 @verbatim
-dokgen api sources [--destination] [--mermaid-command] [--gnuplot-command] [--repository]
+dokgen api sources [--destination] [--mermaid-command] [--gnuplot-command] [--repository] [--split]
 @end verbatim
 
 @defblock
@@ -683,7 +719,7 @@ documentation holds are saved to a @file{diagrams} directory inside it.
 Optional command that draws a mermaid diagram, with @code{%i} standing
 for the diagram's source and @code{%o} for the path its image is
 written to, without an extension. It defaults to
-@code{mmdc --input %i --output %o.png --scale 2 --backgroundColor transparent}; an empty value draws nothing
+@code{mmdc --input %i --output %o.png --backgroundColor transparent}; an empty value draws nothing
 and uses the diagrams already in the destination. A diagram with no image
 is still drawn in the page by the bundled renderer (@pxref{Diagrams}).
 
@@ -700,14 +736,37 @@ Optional base URL that the source paths in the chapter hang from, such as
 under a definition's source links to the file and the line the definition
 is written on; without it, the caption names the path and the line and
 links nothing.
+
+@defline {Keyword argument} --split
+Write the chapter as an index that includes one file per module.  Without
+it, a chapter of forty modules is one file, and a change to one docstring
+is a change to a file nobody can read a diff of.  Split, @file{index.texi}
+holds the chapter's own node, its introduction, the map of the library and
+one @code{@@include} per module, and every module's section is
+@file{@var{module}.texi} in the same directory -- @file{dokgen_cli.texi}
+for @code{(dokgen cli)} -- so the reviewer of a pull request reads the file
+that changed.  The manual that includes the index needs nothing more than
+the directory it already puts on its include path.
 @end defblock
 
 
 @section @code{check} command
+@anchor{cli-check}
 
 The @code{check} command reports the exported procedures and macros that
-have no documentation string, and exits with a non-zero status when it
-found one.
+have no documentation string, and the references a docstring makes to a
+node nothing documents, and exits with a non-zero status when it found
+either.
+
+A reference is a promise the manual makes to a reader: @code{@@ref@{API@}}
+says a node named @samp{API} is somewhere in the document the chapter is
+included in.  Whether that node exists is knowable at generation time, so
+it is what @code{check} answers for.  A node the run generates -- a module
+section, a definition, an anchor -- always resolves, and so does a node of
+the manual named with @code{--manual}.  A reference that names another
+manual by its Info file, such as @code{@@ref@{Top,,,(guile)@}}, is left
+alone: @command{dokgen} can read only the manual it was given, and a
+correct reference into a manual it does not have is not a gap in this one.
 
 @subsection Examples
 
@@ -717,18 +776,29 @@ dokgen check mylib
 
 # Hold a build to a documented API:
 dokgen check mylib || exit 1
+
+# Hold it to a manual too: a reference may point at a node of the manual
+# the chapter is included in, and at nothing else.
+dokgen check mylib --manual manual/main.texi
 @end example
 
 @subsection Interface specification
 
 @verbatim
-dokgen check sources
+dokgen check sources [--manual]
 @end verbatim
 
 @defblock
 @defline Argument sources
 Absolute or relative paths to Guile Scheme modules, as for the
 @code{api} command.
+
+@defline {Keyword argument} --manual
+The Texinfo file the chapter is included in, such as
+@file{manual/main.texi}, whose @code{@@node} and @code{@@anchor} names a
+docstring may refer to.  Omitted, a reference to a node of that manual is
+reported as well: it is a node nothing @command{dokgen} was given
+documents.
 @end defblock
 
 
@@ -965,6 +1035,37 @@ provided, @var{DEFAULT_DOC_PATH} is used. The chapter is
 @appendix Version History
 
 @table @dfn
+@item Version 0.29.0, December 14, 2026
+@itemize
+@item
+A mermaid diagram the build drew an image of is drawn in the page's own
+palette as well: the chapter carries the diagram's source in an
+@code{@@ifhtml} block beside the image, the page draws that source with
+the bundled renderer and hides the image, and the image stays as the
+fallback a reader whose browser runs no script keeps.  A diagram the build
+drew and a diagram the page draws no longer look like two manuals -- they
+are one drawing in the colours of the page, and they follow it between
+light and dark.  Info and print readers are given the image, which is
+dropped for no one.
+@item
+A diagram image is shown at the size the renderer meant it: the default
+mermaid command no longer asks for @code{--scale 2}, which made every label
+of a built diagram twice the size of the text around it -- and of the same
+diagram drawn by the page.
+@item
+New @code{--split} switch on @code{dokgen api}: the chapter is written as
+an index that includes one file per module, so a change to one docstring is
+a change to one file, and the reviewer of a pull request reads the module
+that changed instead of a three-megabyte file.
+@item
+@code{dokgen check} reads the references a docstring makes: a
+@code{@@ref} that points at a node nothing documents is reported and stops
+the command, and @code{--manual} names the Texinfo file the chapter is
+included in, whose nodes and anchors answer the references the manual
+keeps.  A reference into another manual, named by its Info file, is left
+alone.  This project's own documentation is held to it in
+@code{maak docs-check}.
+@end itemize
 @item Version 0.28.1, December 14, 2026
 @itemize
 @item

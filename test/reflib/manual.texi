@@ -1,0 +1,24 @@
+\input texinfo
+@c guile-dokgen --- test: reflib/manual
+@c
+@c SPDX-License-Identifier: MIT
+@c Copyright © Josep Bigorra <jjbigorra@gmail.com>
+@c
+@c The manual a chapter of reflib is included in, as far as `dokgen check'
+@c is concerned: the nodes and anchors a docstring may point at, and nothing
+@c else.  It is never rendered.
+@setfilename reflib
+@documentencoding UTF-8
+@settitle Reflib
+
+@node Top
+@top Reflib
+
+@menu
+* Hand Written::
+@end menu
+
+@node Hand Written
+@chapter Hand Written
+
+A node a docstring of reflib refers to, which this file documents.

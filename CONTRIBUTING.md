@@ -92,7 +92,7 @@ the bundled `mermaid.min.js`.  Draw a diagram on its own with
 
 ```shell
 npx --yes @mermaid-js/mermaid-cli@11 --input manual/api/diagrams/NAME.mmd \
-    --output manual/api/diagrams/NAME.png --scale 2 --backgroundColor transparent
+    --output manual/api/diagrams/NAME.png --backgroundColor transparent
 gnuplot -e 'set terminal svg; set output "manual/api/diagrams/NAME.svg"' \
     manual/api/diagrams/NAME.gp
 ```

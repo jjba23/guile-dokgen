@@ -791,7 +791,7 @@ one to read first.")
           ,@(module-map-diagram module-names)
           (example ,table)))))
 
-(define (api-chapter module-names sections)
+(define* (api-chapter module-names sections #:key (included '()))
   "Return a library API as an stexi chapter.
 
   @strong{module-names} (list of lists of symbols):
@@ -799,6 +799,13 @@ one to read first.")
 
   @strong{sections} (list of stexi):
     A list where every item is an stexi section.
+
+  @strong{included} (list of stexi):
+    What the chapter ends with, when the sections are written beside it
+    and read from there: one @@code{@@include} per module.  Empty, the
+    sections themselves are the end of the chapter.  Either way the whole
+    of them is what the map counts, so a chapter split for a reviewer
+    reads the same as one written in a file.
 
   @strong{Return value} (stexi):
     A chapter documenting a library's API, titled after the library and
@@ -833,7 +840,7 @@ in the index filter: a name is found by any of its letters in order, so "
 it.  To correct a definition, change the source or its docstring and rebuild
 the manual; an edit to this page is lost.")
     ,@(module-map module-names sections)
-    ,@sections))
+    ,@(if (null? included) sections included)))
 
 
 ;;; THE INDEX OF THE WHOLE MANUAL

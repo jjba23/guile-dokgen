@@ -144,6 +144,19 @@ arrow points from a module to the one it draws on.
 
 @image{diagrams/dokgen_assets-7150efc9,,,Mermaid diagram}
 
+@ifhtml 
+@verbatim 
+graph LR
+  m0["(dokgen assets)"]
+  m1["(dokgen writer)"]
+  m2["(dokgen commands)"]
+  m0 --> m1
+  m2 -.-> m0
+%% dokgen-mermaid
+@end verbatim
+
+@end ifhtml
+
 Draws on: @ref{dokgen_writer,(dokgen writer)}.
 
 Drawn on by: @ref{dokgen_commands,(dokgen commands)}.
@@ -212,7 +225,7 @@ renderer drew.
       (system* "cp" mermaid (in-vicinity destination "dokgen-mermaid.js")))))
 @end example
 
-Source: src/dokgen/assets.scm:4544
+Source: src/dokgen/assets.scm:4600
 
 @end deffn
 
@@ -229,7 +242,7 @@ Source: src/dokgen/assets.scm:4544
 
 @anchor{dokgen_assets_SCRIPT}
 @defvr Variable SCRIPT
-The value is a string of @code{99351} characters, too long to print
+The value is a string of @code{101562} characters, too long to print
 here.
 
 @anchor{dk_source_dokgen_assets_SCRIPT}
@@ -2051,6 +2064,20 @@ here.
         lines.pop();
         return lines.join(\"\\n\");
     @}
+    /* The image the build drew of the diagram PRE holds the source of.  It
+       stands just before the source, as a bare image or in the plate the
+       page moved it into, and nothing else does: a diagram the build drew
+       no image of looks at the element before it and finds prose. */
+    function diagramFallback(pre) @{
+        var node = pre.previousElementSibling;
+        if (!node) @{
+            return null;
+        @}
+        if (node.classList.contains(\"dk-diagram\")) @{
+            return node;
+        @}
+        return node.tagName === \"IMG\" ? node : null;
+    @}
     function loadMermaid(done) @{
         if (window.mermaid) @{
             done();
@@ -2116,13 +2143,33 @@ here.
             clusterBorder: border
         @};
     @}
+    /* The source a diagram was read from, and the image the build drew of
+       it, are the two things a drawing replaces: the one the page has is
+       hidden while the drawing stands, and comes back if it cannot. */
+    function hideOriginal(item) @{
+        if (item.fallback) @{
+            item.fallback.hidden = true;
+        @}
+        (item.block || item.pre).hidden = true;
+    @}
+    function showOriginal(item) @{
+        /* A diagram the build drew an image of keeps the image: the source
+           beside it is the page's own, and showing both would say the same
+           thing twice. */
+        if (item.fallback) @{
+            item.fallback.hidden = false;
+        @}
+        else @{
+            (item.block || item.pre).hidden = false;
+        @}
+    @}
     function drawDiagrams(pending) @{
         var boxes = [];
         var restore = function () @{
             each(pending, function (item) @{
                 /* The source and the button that copies it come back
                    together: a diagram that could not be drawn is read. */
-                (item.block || item.pre).hidden = false;
+                showOriginal(item);
                 item.box = null;
             @});
             each(boxes, function (box) @{
@@ -2159,14 +2206,18 @@ here.
             box.textContent = item.source;
             /* The drawing takes the place of the source it was read from,
                and the button that copied that source moves into the
-               drawing's own row of tools rather than being left behind. */
+               drawing's own row of tools rather than being left behind.  A
+               chapter that drew an image of the diagram keeps its source in
+               a block of its own, which carries no button, so one is made
+               here: the reader still wants the source of a drawing. */
             var anchor = item.block || item.pre;
             anchor.parentNode.insertBefore(box, anchor.nextSibling);
             var copy = anchor.querySelector(\".dk-code-copy\");
-            if (copy) @{
-                keptCopies.set(box, copy);
+            if (!copy) @{
+                copy = copyButton(\"Copy this diagram's source\", item.source);
             @}
-            anchor.hidden = true;
+            keptCopies.set(box, copy);
+            hideOriginal(item);
             item.box = box;
             boxes.push(box);
         @});
@@ -2200,6 +2251,10 @@ here.
                 pending.push(@{
                     pre: pre,
                     block: pre.closest(\"div.example\"),
+                    /* The image the build drew of the same diagram stands
+                       just before its source, in a plate of its own; it is
+                       what a reader whose browser runs no script keeps. */
+                    fallback: diagramFallback(pre),
                     source: source,
                     box: null
                 @});
@@ -2269,12 +2324,14 @@ here.
         if (!shown.length) @{
             return;
         @}
+        /* What the drawing replaced stays hidden: the one that follows
+           stands where it stood, and the image or the source beside it is
+           not shown between the two. */
         each(shown, function (item) @{
             if (item.box && item.box.parentNode) @{
                 item.box.parentNode.removeChild(item.box);
             @}
             item.box = null;
-            (item.block || item.pre).hidden = false;
         @});
         drawDiagrams(shown);
     @}
@@ -2656,8 +2713,11 @@ here.
     addSourcePanels();
     addExampleCopies();
     buildOutlines();
-    renderDiagrams();
+    /* The images the build drew are plated before the sources are read:
+       each one is what its diagram falls back to, and the plate is what a
+       drawing hides. */
     decorateDiagrams();
+    renderDiagrams();
     var index = buildIndex();
     if (index) @{
         body.classList.add(\"dk-has-index\");
@@ -2697,7 +2757,7 @@ here.
 ")
 @end example
 
-Source: src/dokgen/assets.scm:2079
+Source: src/dokgen/assets.scm:2088
 
 @end defvr
 
@@ -2708,7 +2768,7 @@ Source: src/dokgen/assets.scm:2079
 
 @anchor{dokgen_assets_STYLESHEET}
 @defvr Variable STYLESHEET
-The value is a string of @code{47432} characters, too long to print
+The value is a string of @code{47843} characters, too long to print
 here.
 
 @anchor{dk_source_dokgen_assets_STYLESHEET}
@@ -4204,6 +4264,15 @@ img.image @{
     border-radius: var(--dk-radius);
 @}
 
+/* A diagram the build drew an image of carries the source the page draws
+   in its own palette, in an @@ifhtml block: the image keeps the colours the
+   renderer was given, and no theme reaches it.  The drawing replaces both,
+   so the source stands hidden rather than being read beside the image, and
+   a page whose script never runs keeps the image alone. */
+img.image + pre.verbatim @{
+    display: none;
+@}
+
 .dk-diagram @{
     display: flex;
     flex-direction: column;
@@ -4790,6 +4859,19 @@ This module draws on the modules below.
 
 @image{diagrams/dokgen_cli-f96027dd,,,Mermaid diagram}
 
+@ifhtml 
+@verbatim 
+graph LR
+  m0["(dokgen cli)"]
+  m1["(dokgen commands)"]
+  m2["(dokgen diagrams)"]
+  m0 --> m1
+  m0 --> m2
+%% dokgen-mermaid
+@end verbatim
+
+@end ifhtml
+
 Draws on: @ref{dokgen_commands,(dokgen commands)} and
 @ref{dokgen_diagrams,(dokgen diagrams)}.
 
@@ -4858,13 +4940,21 @@ recognized, display help information.
           (let [(value (option-ref options 'repository))]
             (and (string? value)
                  (> (string-length value) 0)
+                 value)))
+         ;; The command line has no absent string either: the empty one is
+         ;; how a run says it was given no manual to read.
+         (manual-file
+          (let [(value (option-ref options 'manual))]
+            (and (string? value)
+                 (> (string-length value) 0)
                  value)))]
 
     (catch 'match-error
       (lambda ()
         (match (full-command options)
           ((_ "api") (api sources destination mermaid-command gnuplot-command
-                          #:repository repository))
+                          #:repository repository
+                          #:split (option-ref options 'split)))
           ;; A site that was asked for and not written is not a success, so
           ;; the command says so with its exit status.
           ((_ "html") (unless (html sources
@@ -4888,16 +4978,18 @@ recognized, display help information.
                                  #:gnuplot-command gnuplot-command)
                           (exit 1)))
           ((_ "stats") (stats sources destination))
-          ;; A name with no documentation is what `check' exists to find,
-          ;; so it is what its exit status has to say.
-          ((_ "check") (unless (zero? (check sources)) (exit 1)))))
+          ;; A name with no documentation, and a reference to a node nothing
+          ;; documents, are what `check' exists to find, so they are what its
+          ;; exit status has to say.
+          ((_ "check") (unless (zero? (check sources #:manual manual-file))
+                         (exit 1)))))
 
       (lambda (. args)
         (begin (format #true "ERROR: Command not found: ~a~%~%" command)
                (emit-help options))))))
 @end example
 
-Source: src/dokgen/cli.scm:150
+Source: src/dokgen/cli.scm:167
 
 @end deffn
 
@@ -4940,7 +5032,8 @@ This is a record of the type @code{<configuration>}, with 18 fields:
       (name 'api)
       (synopsis "Extract the API documentation of the given Guile Scheme package or module.")
       (arguments (list sources))
-      (keywords (list destination mermaid-command gnuplot-command repository)))
+      (keywords (list destination mermaid-command gnuplot-command repository
+                      split)))
 
      (configuration
       (name 'html)
@@ -4958,8 +5051,9 @@ This is a record of the type @code{<configuration>}, with 18 fields:
 
      (configuration
       (name 'check)
-      (synopsis "Report the exported procedures and macros that have no documentation string.")
-      (arguments (list sources)))
+      (synopsis "Report the exported procedures and macros that have no documentation string, and the references a docstring makes to a node nothing documents.")
+      (arguments (list sources))
+      (keywords (list manual)))
 
      (configuration
       (name 'stats)
@@ -4968,7 +5062,7 @@ This is a record of the type @code{<configuration>}, with 18 fields:
       (keywords (list destination)))))))
 @end example
 
-Source: src/dokgen/cli.scm:103
+Source: src/dokgen/cli.scm:118
 
 @end defvar
 
@@ -5005,6 +5099,18 @@ The procedure @ref{dokgen_commands_api,api} writes that documentation;
 exported names are documented nowhere.
 
 @image{diagrams/dokgen_commands-cec3eac2,,,Mermaid diagram}
+
+@ifhtml 
+@verbatim 
+graph LR
+  sources["Scheme files and directories"] --> modules["module names"]
+  modules --> exports["exported objects"]
+  exports --> stexi["stexi"]
+  stexi --> chapter["index.texi"]
+%% dokgen-mermaid
+@end verbatim
+
+@end ifhtml
 
 
 @c %end of fragment
@@ -5053,7 +5159,7 @@ Drawn on by: @ref{dokgen_cli,(dokgen cli)}.
 
 
 @item
-@ref{dokgen_commands_check,check} — Report the exported names the modules in SOURCES leave undocumented.
+@ref{dokgen_commands_check,check} — Report the names SOURCES leave undocumented, and the references they
 
 
 @item
@@ -5084,7 +5190,7 @@ Drawn on by: @ref{dokgen_cli,(dokgen cli)}.
 @c %start of fragment
 
 @anchor{dokgen_commands_api}
-@deffn Procedure api sources OPT: destination mermaid-command gnuplot-command KEY: #:repository
+@deffn Procedure api sources OPT: destination mermaid-command gnuplot-command KEY: #:repository #:split
 Extract the API documentation of the given set of Guile Scheme modules.
 
 @strong{sources} (list of strings): Absolute or relative paths to Guile
@@ -5124,6 +5230,14 @@ source paths hang from, such as
 link a definition to the file it is written in.  Omitted, the page shows
 the path and the line without a link.
 
+@strong{split} (boolean): Whether the chapter is one file or an index of
+the module files beside it.  Split, @file{index.texi} holds the
+chapter's own node, its introduction, its map and one
+@@code@{@@include@} per module, and every module's section is
+@file{MODULE.texi} in the same directory: a change to one docstring is
+then a change to one file, which is what a reviewer of a pull request
+reads.
+
 @strong{Result}: The API documentation is saved to the @var{destination}
 directory, with an index of every module, section and name in
 @file{dokgen-index.json} beside it, so that a page of a split manual can
@@ -5138,7 +5252,7 @@ reported as it is met.
               #:optional (destination DEFAULT_DOC_PATH)
               (mermaid-command diagrams:DEFAULT_MERMAID_COMMAND)
               (gnuplot-command diagrams:DEFAULT_GNUPLOT_COMMAND)
-              #:key (repository #false))
+              #:key (repository #false) (split #false))
   "Extract the API documentation of the given set of Guile Scheme
    modules.
 
@@ -5179,6 +5293,14 @@ reported as it is met.
     link a definition to the file it is written in.  Omitted, the page
     shows the path and the line without a link.
 
+  @@strong@{split@} (boolean):
+    Whether the chapter is one file or an index of the module files
+    beside it.  Split, @@file@{index.texi@} holds the chapter's own node, its
+    introduction, its map and one @@@@code@{@@@@include@} per module, and every
+    module's section is @@file@{MODULE.texi@} in the same directory: a change
+    to one docstring is then a change to one file, which is what a
+    reviewer of a pull request reads.
+
   @@strong@{Result@}:
     The API documentation is saved to the @@var@{destination@} directory,
     with an index of every module, section and name in
@@ -5211,12 +5333,20 @@ reported as it is met.
          (let [(result
                 (stexi:with-mention-report
                  (lambda ()
-                   (let [(sections (map (lambda (module-name)
-                                          (stexi:module-section module-name
-                                                                module-names))
-                                        module-names))]
-                     (save (stexi->texi (stexi:api-chapter module-names sections))
-                         api-file-path)
+                   (let* [(sections (map (lambda (module-name)
+                                           (stexi:module-section module-name
+                                                                 module-names))
+                                         module-names))
+                          (included (if split
+                                        (write-sections! module-names
+                                                         sections
+                                                         destination)
+                                        '()))]
+                     (save (stexi->texi (stexi:api-chapter
+                                         module-names
+                                         sections
+                                         #:included included))
+                           api-file-path)
                      ;; One index of the whole chapter, because a page of a
                      ;; split manual can only see its own headings.
                      (save (stexi:manual-index-json
@@ -5234,7 +5364,7 @@ reported as it is met.
     (format #true "API documentation saved to ~a~%" destination)))
 @end example
 
-Source: src/dokgen/commands.scm:159
+Source: src/dokgen/commands.scm:198
 
 @end deffn
 
@@ -5244,49 +5374,75 @@ Source: src/dokgen/commands.scm:159
 @c %start of fragment
 
 @anchor{dokgen_commands_check}
-@deffn Procedure check sources
-Report the exported names the modules in SOURCES leave undocumented.
+@deffn Procedure check sources KEY: #:manual
+Report the names SOURCES leave undocumented, and the references they
+make to nodes nothing documents.
 
 @strong{sources} (list of strings): Absolute or relative paths to Scheme
 files and directories, as for @ref{dokgen_commands_api,api}.
 
-@strong{Return value} (integer): The number of names reported, so that
-the caller decides what an undocumented name means for the exit status.
+@strong{manual} (string or @code{#false}): The Texinfo file the chapter
+is included in, such as @file{manual/main.texi}, whose nodes and anchors
+a docstring may refer to.  Omitted, a reference to a node of that manual
+is reported too: it is a node nothing dokgen was given documents.
+
+@strong{Return value} (integer): The number of names and references
+reported, so that the caller decides what a gap means for the exit
+status.  A @var{manual} that cannot be read is reported and counted: a
+check that answered half its question would be a check nobody could
+trust.
 
 @anchor{dk_source_dokgen_commands_check}
 @example 
-(define (check sources)
-  "Report the exported names the modules in SOURCES leave undocumented.
+(define* (check sources #:key (manual #false))
+  "Report the names SOURCES leave undocumented, and the references they
+make to nodes nothing documents.
 
   @@strong@{sources@} (list of strings):
     Absolute or relative paths to Scheme files and directories, as for
     @@code@{api@}.
 
+  @@strong@{manual@} (string or @@code@{#false@}):
+    The Texinfo file the chapter is included in, such as
+    @@file@{manual/main.texi@}, whose nodes and anchors a docstring may refer
+    to.  Omitted, a reference to a node of that manual is reported too: it
+    is a node nothing dokgen was given documents.
+
   @@strong@{Return value@} (integer):
-    The number of names reported, so that the caller decides what an
-    undocumented name means for the exit status."
-  (let [(gap
-         (let* [(module-names (module-names-of sources))
-                (report (append-map
-                         (lambda (module-name)
-                           (map (lambda (symbol)
-                                  (cons module-name symbol))
-                                (data:undocumented-symbols
-                                 (resolve-interface module-name))))
-                         module-names))]
-           (for-each (lambda (entry)
-                       (format #true "undocumented: ~a ~a~%"
-                               (car entry) (cdr entry)))
-                     report)
-           (length report)))]
-    (if (zero? gap)
-        (format #true "dokgen: every exported procedure and macro is documented~%")
-        (format #true "dokgen: ~a undocumented name~a~%"
-                gap (if (= gap 1) "" "s")))
-    gap))
+    The number of names and references reported, so that the caller
+    decides what a gap means for the exit status.  A @@var@{manual@} that
+    cannot be read is reported and counted: a check that answered half its
+    question would be a check nobody could trust."
+  (if (and manual (not (file-exists? manual)))
+      (begin
+        (refuse "dokgen: ~a is not a file, so a reference it would answer is unknown~%"
+                manual)
+        1)
+      (let* [(module-names (module-names-of sources))
+             (gaps (append-map
+                    (lambda (module-name)
+                      (map (lambda (symbol)
+                             (cons module-name symbol))
+                           (data:undocumented-symbols
+                            (resolve-interface module-name))))
+                    module-names))
+             (dangling (unresolved-references module-names manual))]
+        (for-each (lambda (entry)
+                    (format #true "undocumented: ~a ~a~%"
+                            (car entry) (cdr entry)))
+                  gaps)
+        (for-each (lambda (entry)
+                    (format #true "reference: ~a ~a~%"
+                            (car entry) (cdr entry)))
+                  dangling)
+        (let [(gap (+ (length gaps) (length dangling)))]
+          (if (zero? gap)
+              (format #true "dokgen: every exported procedure and macro is documented, and every reference resolves~%")
+              (format #true "dokgen: ~a gap~a~%" gap (if (= gap 1) "" "s")))
+          gap))))
 @end example
 
-Source: src/dokgen/commands.scm:665
+Source: src/dokgen/commands.scm:848
 
 @end deffn
 
@@ -5412,7 +5568,7 @@ is worse than one that says why.
               (refuse "dokgen: ~a could not render ~a~%" renderer manual)))]))]))
 @end example
 
-Source: src/dokgen/commands.scm:585
+Source: src/dokgen/commands.scm:640
 
 @end deffn
 
@@ -5523,7 +5679,7 @@ success.  The chapter is written either way.
               (refuse "dokgen: ~a could not render ~a~%" renderer manual))))))
 @end example
 
-Source: src/dokgen/commands.scm:420
+Source: src/dokgen/commands.scm:475
 
 @end deffn
 
@@ -5605,7 +5761,7 @@ directory, and the numbers a reader of a terminal wants are printed.
     (format #true "Statistics saved to ~a~%" destination)))
 @end example
 
-Source: src/dokgen/commands.scm:786
+Source: src/dokgen/commands.scm:986
 
 @end deffn
 
@@ -5631,7 +5787,7 @@ Source: src/dokgen/commands.scm:786
 (define DEFAULT_DOC_PATH "doc/api")
 @end example
 
-Source: src/dokgen/commands.scm:58
+Source: src/dokgen/commands.scm:61
 
 @end defvr
 
@@ -6375,6 +6531,17 @@ this module:
 
 @image{diagrams/dokgen_diagrams-bc388dc4,,,Mermaid diagram}
 
+@ifhtml 
+@verbatim 
+graph LR
+  source["a docstring"] --> fence["a fenced block"]
+  fence --> diagram["a diagram"]
+  diagram --> image["an image"]
+%% dokgen-mermaid
+@end verbatim
+
+@end ifhtml
+
 The fence is consumed, the diagram is written next to the generated
 Texinfo as @file{diagrams/NAME-HASH.mmd} (or @file{.gp} for gnuplot),
 and a renderer turns it into @file{diagrams/NAME-HASH.png} or
@@ -6498,7 +6665,7 @@ Default value:
 (define *diagram-destination* (make-parameter #f))
 @end example
 
-Source: src/dokgen/diagrams.scm:109
+Source: src/dokgen/diagrams.scm:111
 
 @end defvr
 
@@ -6520,7 +6687,7 @@ Default value:
 (define *gnuplot-command* (make-parameter DEFAULT_GNUPLOT_COMMAND))
 @end example
 
-Source: src/dokgen/diagrams.scm:111
+Source: src/dokgen/diagrams.scm:113
 
 @end defvr
 
@@ -6534,7 +6701,7 @@ Source: src/dokgen/diagrams.scm:111
 Default value:
 
 @verbatim 
-"mmdc --input %i --output %o.png --scale 2 --backgroundColor transparent"
+"mmdc --input %i --output %o.png --backgroundColor transparent"
 @end verbatim
 
 @anchor{dk_source_dokgen_diagrams_*mermaid-command*}
@@ -6542,7 +6709,7 @@ Default value:
 (define *mermaid-command* (make-parameter DEFAULT_MERMAID_COMMAND))
 @end example
 
-Source: src/dokgen/diagrams.scm:110
+Source: src/dokgen/diagrams.scm:112
 
 @end defvr
 
@@ -6613,7 +6780,7 @@ inside a Texinfo block that quotes it.
      [else (loop (cdr lines) (cons (first lines) prose) blocks verbatim)])))
 @end example
 
-Source: src/dokgen/diagrams.scm:167
+Source: src/dokgen/diagrams.scm:169
 
 @end deffn
 
@@ -6661,7 +6828,7 @@ diagram.
           (digest source)))
 @end example
 
-Source: src/dokgen/diagrams.scm:221
+Source: src/dokgen/diagrams.scm:223
 
 @end deffn
 
@@ -6681,10 +6848,10 @@ Return the stexi nodes that show the diagram @var{source}.
 @strong{owner} (string): What holds the diagram; see
 @ref{dokgen_diagrams_diagram-stem,diagram-stem}.
 
-@strong{Return value} (list of stexi): One node holding the image, in a
-paragraph of its own because Texinfo writes an image inline where it
-stands, or the diagram's source and a line that says what it is when no
-image could be made.
+@strong{Return value} (list of stexi): One node holding the image, and
+for a mermaid diagram the source the page draws in its place, or the
+diagram's source and a line that says what it is when no image could be
+made.
 
 @anchor{dk_source_dokgen_diagrams_diagram-stexi}
 @example 
@@ -6701,20 +6868,20 @@ image could be made.
     What holds the diagram; see @@code@{diagram-stem@}.
 
   @@strong@{Return value@} (list of stexi):
-    One node holding the image, in a paragraph of its own because Texinfo
-    writes an image inline where it stands, or the diagram's source and a
-    line that says what it is when no image could be made."
+    One node holding the image, and for a mermaid diagram the source the
+    page draws in its place, or the diagram's source and a line that says
+    what it is when no image could be made."
   (let* [(destination (*diagram-destination*))
          (image (and destination
                      (diagram-file language source
                                    (diagram-stem owner source)
                                    destination)))]
     (if image
-        (list (list 'para (image-stexi image language)))
+        (diagram-image-stexi image language source)
         (diagram-source language source))))
 @end example
 
-Source: src/dokgen/diagrams.scm:403
+Source: src/dokgen/diagrams.scm:439
 
 @end deffn
 
@@ -6748,7 +6915,7 @@ source.  A path is looked at as a path, and a bare name is looked for on
                   (string-split path #\:))))))
 @end example
 
-Source: src/dokgen/diagrams.scm:259
+Source: src/dokgen/diagrams.scm:261
 
 @end deffn
 
@@ -6774,7 +6941,7 @@ Source: src/dokgen/diagrams.scm:259
 (define DEFAULT_GNUPLOT_COMMAND "gnuplot %i")
 @end example
 
-Source: src/dokgen/diagrams.scm:89
+Source: src/dokgen/diagrams.scm:91
 
 @end defvr
 
@@ -6786,15 +6953,15 @@ Source: src/dokgen/diagrams.scm:89
 @anchor{dokgen_diagrams_DEFAULT_MERMAID_COMMAND}
 @defvr Variable DEFAULT_MERMAID_COMMAND
 @verbatim 
-"mmdc --input %i --output %o.png --scale 2 --backgroundColor transparent"
+"mmdc --input %i --output %o.png --backgroundColor transparent"
 @end verbatim
 
 @anchor{dk_source_dokgen_diagrams_DEFAULT_MERMAID_COMMAND}
 @example 
-(define DEFAULT_MERMAID_COMMAND "mmdc --input %i --output %o.png --scale 2 --backgroundColor transparent")
+(define DEFAULT_MERMAID_COMMAND "mmdc --input %i --output %o.png --backgroundColor transparent")
 @end example
 
-Source: src/dokgen/diagrams.scm:84
+Source: src/dokgen/diagrams.scm:86
 
 @end defvr
 
@@ -6814,7 +6981,7 @@ Source: src/dokgen/diagrams.scm:84
 (define MERMAID_SOURCE_MARKER "%% dokgen-mermaid")
 @end example
 
-Source: src/dokgen/diagrams.scm:100
+Source: src/dokgen/diagrams.scm:102
 
 @end defvr
 
@@ -6852,6 +7019,17 @@ exports is a name the manual can document.
 The modules below draw on this one.
 
 @image{diagrams/dokgen_exceptions-8781f781,,,Mermaid diagram}
+
+@ifhtml 
+@verbatim 
+graph LR
+  m0["(dokgen exceptions)"]
+  m1["(dokgen data)"]
+  m1 -.-> m0
+%% dokgen-mermaid
+@end verbatim
+
+@end ifhtml
 
 Drawn on by: @ref{dokgen_data,(dokgen data)}.
 
@@ -7015,6 +7193,17 @@ building a repository.
 The modules below draw on this one.
 
 @image{diagrams/dokgen_stats-a3400a40,,,Mermaid diagram}
+
+@ifhtml 
+@verbatim 
+graph LR
+  m0["(dokgen stats)"]
+  m1["(dokgen commands)"]
+  m1 -.-> m0
+%% dokgen-mermaid
+@end verbatim
+
+@end ifhtml
 
 Drawn on by: @ref{dokgen_commands,(dokgen commands)}.
 
@@ -7767,7 +7956,7 @@ Source: src/dokgen/templates/stexi.scm:384
 @c %start of fragment
 
 @anchor{dokgen_templates_stexi_api-chapter}
-@deffn Procedure api-chapter module-names sections
+@deffn Procedure api-chapter module-names sections KEY: #:included
 Return a library API as an stexi chapter.
 
 @strong{module-names} (list of lists of symbols): The modules the
@@ -7776,6 +7965,13 @@ chapter documents, in the order they are documented.
 @strong{sections} (list of stexi): A list where every item is an stexi
 section.
 
+@strong{included} (list of stexi): What the chapter ends with, when the
+sections are written beside it and read from there: one
+@@code@{@@include@} per module.  Empty, the sections themselves are the
+end of the chapter.  Either way the whole of them is what the map
+counts, so a chapter split for a reviewer reads the same as one written
+in a file.
+
 @strong{Return value} (stexi): A chapter documenting a library's API,
 titled after the library and opening with a sentence about what it
 documents so that a reader knows what the page is before meeting its
@@ -7783,7 +7979,7 @@ first definition.
 
 @anchor{dk_source_dokgen_templates_stexi_api-chapter}
 @example 
-(define (api-chapter module-names sections)
+(define* (api-chapter module-names sections #:key (included '()))
   "Return a library API as an stexi chapter.
 
   @@strong@{module-names@} (list of lists of symbols):
@@ -7791,6 +7987,13 @@ first definition.
 
   @@strong@{sections@} (list of stexi):
     A list where every item is an stexi section.
+
+  @@strong@{included@} (list of stexi):
+    What the chapter ends with, when the sections are written beside it
+    and read from there: one @@@@code@{@@@@include@} per module.  Empty, the
+    sections themselves are the end of the chapter.  Either way the whole
+    of them is what the map counts, so a chapter split for a reviewer
+    reads the same as one written in a file.
 
   @@strong@{Return value@} (stexi):
     A chapter documenting a library's API, titled after the library and
@@ -7825,7 +8028,7 @@ in the index filter: a name is found by any of its letters in order, so "
 it.  To correct a definition, change the source or its docstring and rebuild
 the manual; an edit to this page is lost.")
     ,@@(module-map module-names sections)
-    ,@@sections))
+    ,@@(if (null? included) sections included)))
 @end example
 
 Source: src/dokgen/templates/stexi.scm:794
@@ -7987,7 +8190,7 @@ previous and next meaningful.
                sections)))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:883
+Source: src/dokgen/templates/stexi.scm:890
 
 @end deffn
 
@@ -8051,7 +8254,7 @@ split manual.
      "\n  ]\n@}\n")))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:948
+Source: src/dokgen/templates/stexi.scm:955
 
 @end deffn
 
@@ -8117,7 +8320,7 @@ from and to the modules that are built from it.
     (string-join (append (list "graph LR") definitions uses used) "\n")))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:991
+Source: src/dokgen/templates/stexi.scm:998
 
 @end deffn
 
@@ -8160,7 +8363,7 @@ amodule)}.
      (lambda () `(*fragment* ,@@(docstring->stexi text (module-id module-name)))))))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:1093
+Source: src/dokgen/templates/stexi.scm:1100
 
 @end deffn
 
@@ -8444,7 +8647,7 @@ exports and their definitions.
          grouped-api-objects))))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:1151
+Source: src/dokgen/templates/stexi.scm:1158
 
 @end deffn
 
@@ -8509,7 +8712,7 @@ Default values for optional and keyword parameters are not included.
      " ")))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:1285
+Source: src/dokgen/templates/stexi.scm:1292
 
 @end deffn
 
@@ -8617,7 +8820,7 @@ it grades nothing: a file with many of them is a file that branches
 often."))))
 @end example
 
-Source: src/dokgen/templates/stexi.scm:1534
+Source: src/dokgen/templates/stexi.scm:1541
 
 @end deffn
 
@@ -8799,6 +9002,17 @@ its value is 2.
 The modules below draw on this one.
 
 @image{diagrams/dokgen_utils-4661c640,,,Mermaid diagram}
+
+@ifhtml 
+@verbatim 
+graph LR
+  m0["(dokgen utils)"]
+  m1["(dokgen templates stexi)"]
+  m1 -.-> m0
+%% dokgen-mermaid
+@end verbatim
+
+@end ifhtml
 
 Drawn on by: @ref{dokgen_templates_stexi,(dokgen templates stexi)}.
 
@@ -9067,6 +9281,21 @@ Procedures for writing data to disk.
 The modules below draw on this one.
 
 @image{diagrams/dokgen_writer-63ee4dc5,,,Mermaid diagram}
+
+@ifhtml 
+@verbatim 
+graph LR
+  m0["(dokgen writer)"]
+  m1["(dokgen assets)"]
+  m2["(dokgen commands)"]
+  m3["(dokgen diagrams)"]
+  m1 -.-> m0
+  m2 -.-> m0
+  m3 -.-> m0
+%% dokgen-mermaid
+@end verbatim
+
+@end ifhtml
 
 Drawn on by: @ref{dokgen_assets,(dokgen assets)},
 @ref{dokgen_commands,(dokgen commands)} and @ref{dokgen_diagrams,(dokgen
