@@ -7,7 +7,7 @@
 This chapter is written by @command{dokgen stats} from the tree itself,
 so it says what the code is rather than what someone remembers it to be.
 
-It describes the tree at commit @code{33aa3d7}, on 2026-12-11.
+It describes the tree at commit @code{e4a012b}, on 2026-12-14.
 
 @section Size
 @example 
@@ -70,7 +70,7 @@ removed.
 
 @example 
 name                added  removed  changed
-Josep Bigorra       41530  9783     51313
+Josep Bigorra       44286  9962     54248
 Luis Felipe         7038   1266     8304
 Christopher Baines  3      19       22
 @end example
@@ -81,18 +81,19 @@ where a change costs the most to review.
 
 @example 
 name                            added  removed  changed
-src/dokgen/assets.scm           5395   862      6257
-src/dokgen/templates/stexi.scm  1473   230      1703
-src/dokgen/diagrams.scm         525    104      629
-src/dokgen/commands.scm         431    106      537
+src/dokgen/assets.scm           5444   873      6317
+src/dokgen/templates/stexi.scm  1491   238      1729
+src/dokgen/commands.scm         841    106      947
+src/dokgen/diagrams.scm         533    107      640
 src/dokgen/data.scm             424    59       483
+src/dokgen/templates/prose.scm  425    0        425
 src/dokgen/stats.scm            395    21       416
-src/dokgen/cli.scm              104    51       155
+src/dokgen/cli.scm              171    55       226
 src/dokgen/exceptions.scm       76     26       102
 src/dokgen/utils.scm            5      1        6
 @end example
 
-The repository holds 162 commits, the first on 2023-02-16.
+The repository holds 163 commits, the first on 2023-02-16.
 
 A decision point is an @code{if}, @code{cond}, @code{case}, @code{when},
 @code{unless} or @code{do} in the code.  It counts shapes and not paths,
