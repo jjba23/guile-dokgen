@@ -6,6 +6,52 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.28.0 (2026-12-14)
+
+** Added
+
+- New `dokgen export` command: the same extraction, written as the format
+  the reader has.  `--format markdown` and `--format org` write one
+  document per module beside an index that links them: headings by kind,
+  the signature of every name, and the docstring rendered as the format
+  spells it -- inline code, emphasis, lists, quotations, links, and a
+  diagram as a fenced block that a forge draws.  A docstring that carries
+  a backtick, or a `~`, still reads as one code span.
+- `--format latex` writes the chapter as the LaTeX document `texi2any`
+  produces, and `--format pdf` renders it with the TeX the machine has.
+  Without a TeX, or without `texi2any`, the command says which one is
+  missing and exits non-zero instead of leaving a file that looks built.
+- `dokgen html` and `dokgen export` share the chapter and the manual they
+  generate, so the Texinfo a manual includes, the pages a browser reads
+  and the documents a forge reads come from the same run of `api`.
+- New `dokgen export` subcommand in the manual's CLI chapter, with its
+  examples and its interface.
+
+- New `dokgen html` command: the API documentation as pages a browser
+  reads, in one command.  It is `dokgen api` and a renderer in one -- the
+  chapter, the manual that includes it, and the pages `texi2any` makes of
+  them, with the stylesheet, the script and the diagrams beside them, which
+  `texi2any` copies none of.  `--one-page` renders the whole reference as a
+  single page, `--title` names the manual, and `--css` keeps the colours of
+  the site the pages belong to.  Without `texi2any` on the `PATH` it says so
+  and exits non-zero instead of leaving a site that looks built.
+- The page a split site opens on lists its modules.  The top node of the
+  generated manual holds what the reference documents, one link per module,
+  where before it held a title and a link to the chapter.
+
+** Changed
+
+- `api-binding` takes `#:source?`, so a rendering that is not a page -- a
+  Markdown file, an Org file -- leaves out the anchor and the panel that
+  holds the code a definition is written with.
+- New module `(dokgen templates prose)`: one walk over the stexi the
+  chapter is built from, and the few ways Markdown and Org disagree, so a
+  shape of docstring added to the chapter reaches every format at once.
+- A drawing the build made follows the page: the plate under an image was
+  white whatever the theme, so a reader at night met a lit rectangle for
+  every diagram.  It is the card's own surface now, which is also what a
+  renderer writing on a transparent canvas expects.
+
 * 0.26.0 (2026-12-11)
 
 ** Changed

@@ -60,7 +60,8 @@ readable when the program is missing. |#
             *gnuplot-command*
             diagram-blocks
             diagram-stem
-            diagram-stexi))
+            diagram-stexi
+            executable?))
 
 
 ;;; CONSTANTS
@@ -386,9 +387,13 @@ readable when the program is missing. |#
   A mermaid diagram is marked for the script, which draws it in the page;
   a reader without JavaScript, and every Info or print reader, sees the
   source.  A gnuplot diagram is left as source: the picture is made by
-  gnuplot, not by a browser."
+  gnuplot, not by a browser.
+
+  The line above a mermaid diagram names it and does not promise an image:
+  the page draws it where the script runs, so a label that said @samp{as
+  source} would be false on every page that reads it."
   (if (string=? language "mermaid")
-      (list '(para "Mermaid diagram, as source:")
+      (list '(para "Mermaid diagram:")
             `(example ,(format #f "~a~%~a"
                                (string-trim-right source #\newline)
                                MERMAID_SOURCE_MARKER)))

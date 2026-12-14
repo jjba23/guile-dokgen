@@ -283,7 +283,7 @@ into the @code{@@anchor} of the chapter."
                       (name "diagrammed-procedure")
                       (arguments ""))
                    (para "This procedure is drawn.")
-                   (para "Mermaid diagram, as source:")
+                   (para "Mermaid diagram:")
                    (example "graph TD\n  a --> b\n%% dokgen-mermaid")))
                 #:got (api-binding 'diagrammed-procedure
                                    diagrammed-procedure

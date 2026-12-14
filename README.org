@@ -86,6 +86,16 @@ drawn size:
   that fit the column.  Include the chapter and point the HTML build at the
   files; a manual that ignores them still reads, and a page without
   JavaScript keeps its own table of contents.
+- *The pages, in one command.*  ~dokgen html src/mylib~ writes the chapter,
+  the manual that includes it and the rendered site, one page per node or one
+  page in all, with the stylesheet, the script and the diagrams where the
+  pages look for them.  Publishing needs no recipe of its own: the site is a
+  directory, and the entry page lists the modules the reference documents.
+- *The same reference in other formats.*  ~dokgen export src/mylib~ writes it
+  as ~--format markdown~ or ~org~ (one document per module beside an index
+  that links them, docstrings rendered as that format spells them, diagrams
+  as fences a forge draws), as ~latex~, or as ~pdf~ when a TeX is installed.
+  One extraction, several products.
 - *A measurement.*  ~dokgen stats src/mylib~ writes a chapter of numbers about
   the tree: lines of code and of comment, the decision points it branches
   through, how much of its API is documented, and the authors and churn
@@ -235,9 +245,27 @@ The manual of @code{mylib}.
 
 ** 4. Build the HTML
 
-~texi2any~ copies neither the stylesheet nor the script, so point the build at
-the stylesheet, ask for the script in the page's head, and copy the files
-beside the pages:
+One command renders the chapter as a site: `dokgen html` generates the
+chapter, writes the four lines of manual that make it a document, renders it
+with `texi2any`, and puts the stylesheet, the script and the diagrams beside
+the pages, because `texi2any` copies neither.
+
+#+begin_src sh
+dokgen html ./mylib --destination doc/api
+#+end_src
+
+#+begin_src sh
+API documentation saved to doc/api
+HTML documentation saved to doc/api/html/index.html
+#+end_src
+
+Open `doc/api/html/index.html`.  Every module has a page of its own, the
+entry page lists them, and the index down the side searches the lot.  Add
+`--one-page` when you would rather have the whole reference in one page, for
+a reader who searches it with the browser or prints it.
+
+If you already have a hand-written manual, point `texi2any` at it yourself
+and copy the files beside the pages:
 
 #+begin_src sh
 makeinfo --html -I doc/api \
@@ -249,16 +277,18 @@ cp doc/api/dokgen.css doc/api/dokgen.js doc/api/dokgen-mermaid.js html/
 cp -r doc/api/diagrams html/
 #+end_src
 
-Open ~html/index.html~.  A manual split into one page per node gets the index
-on every page; add ~--no-split~ for one page holding all of it.
+A manual split into one page per node gets the index on every page; add
+`--no-split` for one page holding all of it.
 
-That is the whole loop.  Change a docstring, run ~dokgen api~ again, rebuild.
+That is the whole loop.  Change a docstring, run `dokgen html` again, reload.
 
 * Commands
 
 #+begin_src sh
-dokgen --help              # the three subcommands
+dokgen --help              # the five subcommands
 dokgen api --help          # the switches of `api', with their defaults
+dokgen html --help         # the same for the page renderer
+dokgen export --help       # and for the other formats
 #+end_src
 
 ** ~dokgen api~
@@ -278,6 +308,72 @@ dokgen api ./src/mylib --destination doc/api
 
 The sources argument takes one path or a space-separated list —
 ~dokgen api "mylib.scm mylib"~ — and a directory is read recursively.
+
+** ~dokgen html~
+
+Renders the API of the given sources as pages a browser reads: the chapter,
+the manual that includes it, and the pages `texi2any` writes from them, with
+the stylesheet, the script and the diagrams beside them.
+
+#+begin_src sh
+dokgen html ./src/mylib --destination doc/api
+#+end_src
+
+#+begin_src sh
+API documentation saved to doc/api
+HTML documentation saved to doc/api/html/index.html
+#+end_src
+
+| Switch | Default | What it does |
+|--------+---------+--------------|
+| ~--destination~, ~-d~ | ~doc/api~ | the directory the chapter is written to; the pages go in an ~html~ directory inside it |
+| ~--one-page~, ~-o~ | off | one page holding the whole reference instead of one page per node |
+| ~--title~, ~-t~ | the library's name and ~API~ | what the manual is called |
+| ~--css~, ~-c~ | none | a stylesheet the site already carries, named in every page before the chapter's own |
+| ~--repository~, ~-r~ | none | as for ~dokgen api~ |
+| ~--mermaid-command~, ~-m~ | as for ~dokgen api~ | the renderer of the diagrams |
+| ~--gnuplot-command~, ~-g~ | as for ~dokgen api~ | the renderer of the plots |
+
+It is ~dokgen api~ plus one renderer, so the chapter it writes is the chapter
+you would have included by hand, and the pages are a reading of it.  Without
+`texi2any` on the ~PATH~ the command says so and exits non-zero, rather than
+leaving a site that looks built.
+
+** ~dokgen export~
+
+Writes the same reference in a format that is not a page: Markdown, Org,
+LaTeX, or a PDF when the machine has a TeX.
+
+#+begin_src sh
+dokgen export ./src/mylib --format markdown --destination doc/api
+dokgen export ./src/mylib --format org      --destination doc/api
+dokgen export ./src/mylib --format latex    --destination doc/api
+dokgen export ./src/mylib --format pdf      --destination doc/api
+#+end_src
+
+#+begin_src sh
+Markdown documentation saved to doc/api/markdown/index.md
+#+end_src
+
+| Switch | Default | What it does |
+|--------+---------+--------------|
+| ~--format~, ~-f~ | ~markdown~ | what to write: ~markdown~, ~org~, ~latex~ or ~pdf~ |
+| ~--destination~, ~-d~ | ~doc/api~ | the directory the documents are written to; each format gets a directory of its own inside it |
+| ~--title~, ~-t~ | the library's name and ~API~ | what the manual is called, for the formats Texinfo renders |
+| ~--repository~, ~-r~ | none | as for ~dokgen api~ |
+| ~--mermaid-command~, ~-m~ | as for ~dokgen api~ | the renderer of the diagrams, read by ~latex~ and ~pdf~ |
+| ~--gnuplot-command~, ~-g~ | as for ~dokgen api~ | the renderer of the plots |
+
+Markdown and Org are written by Dokgen from the same extraction the chapter
+is built from: one document per module -- its description, its names grouped
+by kind, the signature of each, and the docstring rendered as that format
+spells it, with a diagram as a fenced block a forge draws -- beside an
+~index.md~ or ~index.org~ that links them all.
+
+LaTeX and PDF are the chapter rendered by ~texi2any~, so they are the same
+document the manual holds, down to the diagrams a renderer drew.  Without
+~texi2any~, or without a TeX for a PDF, the command says which one is
+missing and exits non-zero rather than leaving a file that looks built.
 
 ** ~dokgen check~
 
@@ -404,9 +500,11 @@ features:
 - *It documents Guile only.*  The extraction runs your module in Guile and asks
   it what it exports.  A Scheme without that reflection — or a library in
   another language — is out of reach.
-- *It writes Texinfo only.*  That is the product, because ~texi2any~ turns it
-  into Info, HTML and PDF.  Any other format is a rendering of the same data,
-  not a second extractor, and none is built yet.
+- *It is one extractor, and every format is a rendering of it.*  The chapter
+  is Texinfo, and ~texi2any~ turns it into Info, HTML, LaTeX and PDF;
+  Markdown and Org are written from the same extraction, by the same walk
+  over the same docstrings.  There is no second syntax to learn and no
+  second place where a name is described.
 - *It does not invent a manual.*  The chapter documents the names you export
   and the docstrings you wrote.  A narrative chapter, the command line of a
   program, a tutorial: those are still written by hand, and

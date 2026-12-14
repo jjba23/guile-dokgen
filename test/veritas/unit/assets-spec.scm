@@ -378,7 +378,13 @@ something read off the tree. |#
          (test "the page names itself after the manual, when it holds one"
                (assert-contains #:expect SCRIPT
                                 #:got "function manualTitle"
-                                #:name "the manual's title is read before a chapter's"))
+                                #:name "the manual's title is read before a chapter's")
+               ;; A manual of one chapter is one page in practice, and the
+               ;; name the site was given is the top node's heading: read the
+               ;; chapter instead and `--title' is silently replaced.
+               (assert-contains #:expect SCRIPT
+                                #:got "h1.top"
+                                #:name "a manual of one chapter is named by its top node"))
          (test "a group with nothing under it shows no count"
                (assert-contains #:expect SCRIPT
                                 #:got "if (!total)"
@@ -396,7 +402,14 @@ something read off the tree. |#
                                 #:name "one button is the whole picture")
                (assert-contains #:expect STYLESHEET
                                 #:got ".dk-zoom-fit"
-                                #:name "and it sits with the zoom"))))
+                                #:name "and it sits with the zoom"))
+         (test "a drawing keeps the button that copies its source"
+               (assert-contains #:expect SCRIPT
+                                #:got "keptCopies"
+                                #:name "the button the source carried moves with the drawing")
+               (assert-contains #:expect STYLESHEET
+                                #:got ".dk-diagram-tools .dk-code-copy"
+                                #:name "and the tools row lays it out"))))
 
 
 (define write-assets-suite

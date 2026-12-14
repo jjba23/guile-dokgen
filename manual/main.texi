@@ -8,7 +8,7 @@
 
 
 @c HEADER
-@set VERSION 0.26.0
+@set VERSION 0.27.0
 @settitle Guile Dokgen
 @documentlanguage en
 @documentencoding UTF-8
@@ -155,6 +155,20 @@ command. For example:
 @end verbatim
 
 @section In a browser
+
+The shortest route from a library to a page a reader can open is one
+command:
+
+@example
+dokgen html ./src/mylib --destination doc/api
+@end example
+
+It writes the chapter, the manual that includes it, and the pages
+@command{texi2any} renders from them, under @file{doc/api/html}, with the
+stylesheet, the script and the diagrams beside them (@pxref{cli-html}).
+Add @code{--one-page} for a single page holding the whole reference.  A
+manual you have written by hand is rendered the usual way, with
+@command{texi2any} pointed at it.
 
 The chapter is complete Texinfo, and Info and print readers need nothing
 else.  For the HTML a reader arrives at, @command{dokgen} also writes four
@@ -414,6 +428,30 @@ top-level form defines -- one a macro invents, or one whose module was
 compiled without its source at hand -- has no panel, and a reader whose
 browser runs no script reads the same code as an example under the
 docstring.
+
+@section In other formats
+
+The same extraction is written as other documents on request, so a project
+does not keep a second description of its API for a forge, a wiki or a
+printed manual:
+
+@example
+dokgen export ./src/mylib --format markdown
+dokgen export ./src/mylib --format org
+dokgen export ./src/mylib --format latex
+dokgen export ./src/mylib --format pdf
+@end example
+
+Markdown and Org are written by @command{dokgen} itself, from the stexi the
+chapter is built out of: one document per module -- its description, its
+names grouped by kind, the signature of each and the docstring rendered as
+that format spells it -- beside an index that links them, and a diagram as
+a fenced block a forge draws.  LaTeX and PDF are the chapter rendered by
+@command{texi2any}, so they hold what the manual holds, down to the
+diagrams a renderer drew.  A machine with no @command{texi2any}, or no TeX
+for a PDF, is told what is missing and writes nothing
+(@pxref{cli-export}).
+
 @c END CHAPTER: Usage
 
 
@@ -584,8 +622,8 @@ hand (sadly).
 @end quotation
 
 
-@anchor{cli-api}
 @section @code{api} command
+@anchor{cli-api}
 
 The @code{api} command extracts @abbr{API, Application Programming
 Interface} documentation from one or more Guile Scheme modules.
@@ -694,8 +732,148 @@ Absolute or relative paths to Guile Scheme modules, as for the
 @end defblock
 
 
-@anchor{cli-stats}
+@section @code{export} command
+@anchor{cli-export}
+
+The @code{export} command writes the API documentation in a format that is
+not a page of a manual: Markdown, Org, LaTeX, or a PDF when the machine has
+a TeX installed.  It is the same extraction as the @code{api} command, so
+the reference a forge reads and the manual a reader opens cannot drift
+apart.
+
+@subsection Examples
+
+@example
+# One Markdown file per module, beside an index that links them:
+dokgen export mylib --format markdown
+
+# The same documents as Org:
+dokgen export mylib --format org
+
+# The chapter as the LaTeX document Texinfo writes:
+dokgen export mylib --format latex
+
+# And as paper, where a TeX is installed:
+dokgen export mylib --format pdf
+@end example
+
+@subsection What each format holds
+
+Markdown and Org carry one document per module: the module's description,
+the names it documents grouped by kind, the signature of each, and the
+docstring rendered as the format spells it -- inline code, emphasis, lists,
+quotations, links, and a diagram as a fenced block.  An @code{index.md} or
+@code{index.org} links them all.  What the chapter keeps for the web page --
+the anchor of a definition and the panel holding the code it is written
+with -- is left out: a reader of prose did not ask for it.
+
+LaTeX and PDF are the chapter rendered by @command{texi2any}, so they are
+the document a manual would include, with the diagrams a renderer drew.  A
+machine with no @command{texi2any}, or no TeX for a PDF, is told which one
+is missing and writes nothing.
+
+@subsection Interface specification
+
+@verbatim
+dokgen export sources [--format] [--destination] [--title]
+                      [--mermaid-command] [--gnuplot-command] [--repository]
+@end verbatim
+
+@defblock
+@defline Argument sources
+Absolute or relative paths to Guile Scheme modules, as for the
+@code{api} command.
+
+@defline {Keyword argument} --format
+@samp{markdown}, @samp{org}, @samp{latex} or @samp{pdf}; @samp{markdown} by
+default.  A format this program does not write is reported with the ones it
+does.
+
+@defline {Keyword argument} --destination
+The directory the documents are written to, @var{DEFAULT_DOC_PATH} by
+default.  Each format gets a directory of its own inside it, so the chapter,
+the pages and the documents sit beside each other.
+
+@defline {Keyword argument} --title
+@defline {Keyword argument} --mermaid-command
+@defline {Keyword argument} --gnuplot-command
+@defline {Keyword argument} --repository
+As for the @code{html} command.
+@end defblock
+
+
+@section @code{html} command
+@anchor{cli-html}
+
+The @code{html} command renders the API documentation as pages a browser
+reads.  It is the @code{api} command and a renderer in one: it writes the
+chapter, the manual that includes it, and the pages @command{texi2any}
+makes of them, with the stylesheet, the script and the diagrams beside
+them, which @command{texi2any} copies none of.
+
+@subsection Examples
+
+@example
+# Render a library as a site, one page per node:
+dokgen html mylib
+
+# Write it where the manual is written, and one page in all:
+dokgen html mylib --destination doc/api --one-page
+
+# Keep the name and the colours of the site the pages belong to:
+dokgen html mylib --title "Mylib" --css https://example.org/site.css
+@end example
+
+@subsection Interface specification
+
+@verbatim
+dokgen html sources [--destination] [--one-page] [--title] [--css]
+                    [--mermaid-command] [--gnuplot-command] [--repository]
+@end verbatim
+
+@defblock
+@defline Argument sources
+Absolute or relative paths to Guile Scheme modules, as for the
+@code{api} command.
+
+@defline {Keyword argument} --destination
+The directory the chapter and its files are written to, @var{DEFAULT_DOC_PATH}
+by default.  The pages go in an @file{html} directory inside it, so one
+command leaves the Texinfo a manual can include and the site a reader can
+open in the same place.
+
+@defline {Keyword argument} --one-page
+Render the whole manual as one page rather than one page per node.  A
+reference of a thousand definitions is then a page a reader searches with
+the browser, prints, or saves as one file.
+
+@defline {Keyword argument} --title
+What the manual is called.  An empty title takes the name the chapter gives
+the library, such as @samp{Sift API}; whatever it is, the title is written
+into the manual as text, so a title carrying @code{@@} or a brace reads as
+it was typed.
+
+@defline {Keyword argument} --css
+URL of a stylesheet the site already carries.  It is named in every page
+before the chapter's own, so a project's pages keep the colours of the site
+they belong to and @command{dokgen} still draws them.
+
+@defline {Keyword argument} --mermaid-command
+@defline {Keyword argument} --gnuplot-command
+@defline {Keyword argument} --repository
+As for the @code{api} command.
+@end defblock
+
+@quotation Note
+The pages are @command{texi2any}'s: this command drives the renderer a
+Texinfo manual already has, and adds nothing to the markup.  Without
+@command{texi2any} or @command{makeinfo} on the @code{PATH} it says so and
+exits non-zero, rather than leaving a site that looks built.
+@end quotation
+
+
 @section @code{stats} command
+@anchor{cli-stats}
 
 The @code{stats} command measures the sources and writes the result as the
 Statistics chapter of a manual: how much code there is, how much of it
@@ -787,6 +965,45 @@ provided, @var{DEFAULT_DOC_PATH} is used. The chapter is
 @appendix Version History
 
 @table @dfn
+@item Version 0.28.0, December 14, 2026
+@itemize
+@item
+New @code{dokgen export} command: the same extraction in a format that is
+not a page of a manual.  @code{--format markdown} and @code{--format org}
+write one document per module -- its description, its names grouped by
+kind, the signature of each and the docstring rendered as that format
+spells it -- beside an index that links them, with a diagram as a fenced
+block a forge draws.  @code{--format latex} writes the chapter as the LaTeX
+document @command{texi2any} produces, and @code{--format pdf} renders it
+with the TeX the machine has; a machine without one is told so and nothing
+is written.
+@item
+A new module, @code{(dokgen templates prose)}, walks the stexi the chapter
+is built from through one table of the few ways Markdown and Org disagree,
+so a shape of docstring added to the chapter reaches every format at once.
+@code{api-binding} takes @code{#:source?}, which is what leaves the code a
+definition is written with out of a document that is not a page.
+@item
+New @code{dokgen html} command: it renders the API documentation as pages
+a browser reads, in one command.  It is the @code{api} command and a
+renderer in one, so it writes the chapter, the manual that includes it,
+and the pages @command{texi2any} makes of them, with the stylesheet, the
+script and the diagrams beside them, which @command{texi2any} copies none
+of.  @code{--one-page} renders the whole reference as a single page, for a
+reader who searches it with the browser or prints it; @code{--title} names
+the manual and @code{--css} keeps the colours of the site the pages belong
+to.
+@item
+A page a site opens on lists its modules.  A split site gave the front
+page nothing but a title and a link to the chapter, which is a page a
+reader leaves; the top node now carries what the manual holds, one link
+per module.
+@item
+A drawing the build made follows the page: the plate under an image was
+white whatever the theme, so a reader at night met a lit rectangle for
+every diagram.  It is the card's own surface now, which is also what a
+render on a transparent canvas was written for.
+@end itemize
 @item Version 0.25.0, December 3, 2026
 @itemize
 @item

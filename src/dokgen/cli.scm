@@ -12,9 +12,11 @@ information.
 The variable @code{spec} is the specification of the interface, a
 @code{<configuration>} record as defined by the guile-config library.
 It names the program, states its version, license and author, and
-declares the @code{api} subcommand with its @code{sources} argument and
-its @code{destination} keyword. The procedure @code{call} dispatches a
-command line to the procedure that carries it out. |#
+declares the four subcommands: @code{api} with its @code{sources}
+argument and its @code{destination} keyword, @code{html} with the
+keywords that render the chapter as pages, @code{check}, and
+@code{stats}. The procedure @code{call} dispatches a command line to the
+procedure that carries it out. |#
 
 ;;; Code:
 
@@ -69,6 +71,31 @@ command line to the procedure that carries it out. |#
           (example "gnuplot %i")
           (default DEFAULT_GNUPLOT_COMMAND)))
 
+(define title
+  (switch (name 'title)
+          (synopsis "What the rendered manual is called. An empty title takes the name the chapter gives the library, such as Sift API.")
+          (example "Sift API")
+          (default "")))
+
+(define css
+  (switch (name 'css)
+          (synopsis "URL of a stylesheet the site already carries, named in every page before the chapter's own, so that a project's pages keep the colours of the site they belong to.")
+          (example "https://example.org/site.css")
+          (default "")))
+
+(define one-page
+  (switch (name 'one-page)
+          (synopsis "Render the whole manual as one page instead of one page per node, which is what a reader who searches or prints the lot wants.")
+          (example "--one-page")
+          (default #false)
+          (test boolean?)))
+
+(define document-format
+  (switch (name 'format)
+          (synopsis "What to write: markdown, org, latex or pdf. The first two are one document per module beside an index that links them; latex and pdf are the chapter rendered by Texinfo.")
+          (example "markdown")
+          (default "markdown")))
+
 
 
 ;;; CLI SPECIFICATION
@@ -79,7 +106,7 @@ command line to the procedure that carries it out. |#
    (synopsis "Generate API documentation.")
    (description
     "This is the command-line interface of Guile Dokgen, a software to generate API documentation for GNU Guile Scheme projects.")
-   (version "0.26.0")
+   (version "0.27.0")
    (license expat)
    (author "Josep Bigorra")
 
@@ -90,6 +117,20 @@ command line to the procedure that carries it out. |#
       (synopsis "Extract the API documentation of the given Guile Scheme package or module.")
       (arguments (list sources))
       (keywords (list destination mermaid-command gnuplot-command repository)))
+
+     (configuration
+      (name 'html)
+      (synopsis "Render the API documentation of the given Guile Scheme package or module as pages a browser reads, one page per node or one page in all.")
+      (arguments (list sources))
+      (keywords (list destination mermaid-command gnuplot-command repository
+                      title css one-page)))
+
+     (configuration
+      (name 'export)
+      (synopsis "Write the API documentation of the given Guile Scheme package or module as Markdown, Org, LaTeX or PDF.")
+      (arguments (list sources))
+      (keywords (list document-format destination title repository
+                      mermaid-command gnuplot-command)))
 
      (configuration
       (name 'check)
@@ -138,6 +179,28 @@ command line to the procedure that carries it out. |#
         (match (full-command options)
           ((_ "api") (api sources destination mermaid-command gnuplot-command
                           #:repository repository))
+          ;; A site that was asked for and not written is not a success, so
+          ;; the command says so with its exit status.
+          ((_ "html") (unless (html sources
+                                    #:destination destination
+                                    #:title (or (option-ref options 'title) "")
+                                    #:css (or (option-ref options 'css) "")
+                                    #:one-page (option-ref options 'one-page)
+                                    #:mermaid-command mermaid-command
+                                    #:gnuplot-command gnuplot-command
+                                    #:repository repository)
+                        (exit 1)))
+          ;; A document that was asked for and not written is not a success.
+          ((_ "export") (unless (export-documentation
+                                 sources
+                                 #:format-name (or (option-ref options 'format)
+                                                   "markdown")
+                                 #:destination destination
+                                 #:title (or (option-ref options 'title) "")
+                                 #:repository repository
+                                 #:mermaid-command mermaid-command
+                                 #:gnuplot-command gnuplot-command)
+                          (exit 1)))
           ((_ "stats") (stats sources destination))
           ;; A name with no documentation is what `check' exists to find,
           ;; so it is what its exit status has to say.

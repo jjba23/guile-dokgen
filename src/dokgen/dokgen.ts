@@ -29,6 +29,9 @@
    plate the renderer drew it into. */
 interface Diagram {
     pre: HTMLPreElement;
+    /* The block that holds the source and the button that copies it: it is
+       what is hidden once the diagram is drawn, so neither is left over. */
+    block: HTMLElement | null;
     source: string;
     box: HTMLDivElement | null;
 }
@@ -1791,11 +1794,16 @@ interface Chrome {
        after whichever chapter happens to come first: in one page, "Usage"
        as a title is the first of six chapters and says nothing. */
     function manualTitle(): string {
-        var manual = document.querySelector("h1.settitle");
-        if (!manual || document.querySelectorAll("h2.chapter").length < 2) {
-            return "";
+        var chapters = document.querySelectorAll("h2.chapter").length;
+        var titled = document.querySelector("h1.settitle");
+        if (titled && chapters >= 2) {
+            return tidy(titled.textContent);
         }
-        return tidy(manual.textContent);
+        /* A manual of one chapter reads as one page, and the name it was
+           given is the top node's heading: read the chapter instead and a
+           site titled by hand is called after the chapter every time. */
+        var top = chapters === 1 ? document.querySelector("h1.top") : null;
+        return top ? tidy(top.textContent) : "";
     }
 
     function titleOfPage(): string {
@@ -2069,6 +2077,10 @@ interface Chrome {
        them rather than leave a white plate at night. */
     var drawnDiagrams: Diagram[] = [];
 
+    /* The button that copies a diagram's source, kept from the block the
+       drawing replaced so that it can sit with the drawing's own tools. */
+    var keptCopies = new WeakMap<HTMLElement, HTMLElement>();
+
     function diagramTheme(): Record<string, string | boolean> {
         var style = window.getComputedStyle(document.documentElement);
         var colour = function (name: string, fallback: string): string {
@@ -2111,7 +2123,9 @@ interface Chrome {
         var boxes: HTMLDivElement[] = [];
         var restore = function () {
             each(pending, function (item) {
-                item.pre.hidden = false;
+                /* The source and the button that copies it come back
+                   together: a diagram that could not be drawn is read. */
+                (item.block || item.pre).hidden = false;
                 item.box = null;
             });
             each(boxes, function (box) {
@@ -2145,8 +2159,16 @@ interface Chrome {
                 box.className += " dk-map";
             }
             box.textContent = item.source;
-            item.pre.parentNode!.insertBefore(box, item.pre.nextSibling);
-            item.pre.hidden = true;
+            /* The drawing takes the place of the source it was read from,
+               and the button that copied that source moves into the
+               drawing's own row of tools rather than being left behind. */
+            var anchor = item.block || item.pre;
+            anchor.parentNode!.insertBefore(box, anchor.nextSibling);
+            var copy = anchor.querySelector(".dk-code-copy");
+            if (copy) {
+                keptCopies.set(box, copy as HTMLElement);
+            }
+            anchor.hidden = true;
             item.box = box;
             boxes.push(box);
         });
@@ -2176,7 +2198,12 @@ interface Chrome {
         each(document.querySelectorAll("pre"), function (pre) {
             var source = diagramSource(pre);
             if (source) {
-                pending.push({ pre: pre, source: source, box: null });
+                pending.push({
+                    pre: pre,
+                    block: pre.closest("div.example") as HTMLElement | null,
+                    source: source,
+                    box: null
+                });
             }
         });
         if (!pending.length) {
@@ -2251,7 +2278,7 @@ interface Chrome {
                 item.box.parentNode.removeChild(item.box);
             }
             item.box = null;
-            item.pre.hidden = false;
+            (item.block || item.pre).hidden = false;
         });
         drawDiagrams(shown);
     }
@@ -2628,7 +2655,12 @@ interface Chrome {
                 layers.appendChild(chip);
             });
         }
-        box.appendChild(toolsRow(layers, pan.group));
+        var tools = toolsRow(layers, pan.group);
+        var kept = keptCopies.get(box);
+        if (kept) {
+            tools.insertBefore(kept, tools.firstChild);
+        }
+        box.appendChild(tools);
     }
 
     /* An image the build drew has no nodes to light and no layers to

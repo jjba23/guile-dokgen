@@ -1384,6 +1384,13 @@ details.dk-source:focus-within > .dk-code-copy,
     border-color: var(--dk-accent);
 }
 
+/* A drawing keeps the button that copies the source it was read from, in
+   the row of tools under it rather than in the corner the source had. */
+.dk-diagram-tools .dk-code-copy {
+    position: static;
+    opacity: 1;
+}
+
 .dk-code-copy[data-dk-copied=\"yes\"] {
     color: var(--dk-accent-strong);
     border-color: var(--dk-accent);
@@ -1516,7 +1523,10 @@ img.image {
     height: auto;
     margin: 0 auto;
     padding: 0.5rem;
-    background: #ffffff;
+    /* The plate is the card's own surface, not white: a renderer writes a
+       diagram on a transparent canvas, and a page at night would otherwise
+       hold a lit rectangle for every picture. */
+    background: var(--dk-card);
     border: 1px solid var(--dk-border);
     border-radius: var(--dk-radius);
 }
@@ -3653,11 +3663,16 @@ img.image {
        after whichever chapter happens to come first: in one page, \"Usage\"
        as a title is the first of six chapters and says nothing. */
     function manualTitle() {
-        var manual = document.querySelector(\"h1.settitle\");
-        if (!manual || document.querySelectorAll(\"h2.chapter\").length < 2) {
-            return \"\";
+        var chapters = document.querySelectorAll(\"h2.chapter\").length;
+        var titled = document.querySelector(\"h1.settitle\");
+        if (titled && chapters >= 2) {
+            return tidy(titled.textContent);
         }
-        return tidy(manual.textContent);
+        /* A manual of one chapter reads as one page, and the name it was
+           given is the top node's heading: read the chapter instead and a
+           site titled by hand is called after the chapter every time. */
+        var top = chapters === 1 ? document.querySelector(\"h1.top\") : null;
+        return top ? tidy(top.textContent) : \"\";
     }
     function titleOfPage() {
         return manualTitle() || pageTitle();
@@ -3903,6 +3918,9 @@ img.image {
        is what keeps the two in step, and what lets a theme change redraw
        them rather than leave a white plate at night. */
     var drawnDiagrams = [];
+    /* The button that copies a diagram's source, kept from the block the
+       drawing replaced so that it can sit with the drawing's own tools. */
+    var keptCopies = new WeakMap();
     function diagramTheme() {
         var style = window.getComputedStyle(document.documentElement);
         var colour = function (name, fallback) {
@@ -3944,7 +3962,9 @@ img.image {
         var boxes = [];
         var restore = function () {
             each(pending, function (item) {
-                item.pre.hidden = false;
+                /* The source and the button that copies it come back
+                   together: a diagram that could not be drawn is read. */
+                (item.block || item.pre).hidden = false;
                 item.box = null;
             });
             each(boxes, function (box) {
@@ -3979,8 +3999,16 @@ img.image {
                 box.className += \" dk-map\";
             }
             box.textContent = item.source;
-            item.pre.parentNode.insertBefore(box, item.pre.nextSibling);
-            item.pre.hidden = true;
+            /* The drawing takes the place of the source it was read from,
+               and the button that copied that source moves into the
+               drawing's own row of tools rather than being left behind. */
+            var anchor = item.block || item.pre;
+            anchor.parentNode.insertBefore(box, anchor.nextSibling);
+            var copy = anchor.querySelector(\".dk-code-copy\");
+            if (copy) {
+                keptCopies.set(box, copy);
+            }
+            anchor.hidden = true;
             item.box = box;
             boxes.push(box);
         });
@@ -4011,7 +4039,12 @@ img.image {
         each(document.querySelectorAll(\"pre\"), function (pre) {
             var source = diagramSource(pre);
             if (source) {
-                pending.push({ pre: pre, source: source, box: null });
+                pending.push({
+                    pre: pre,
+                    block: pre.closest(\"div.example\"),
+                    source: source,
+                    box: null
+                });
             }
         });
         if (!pending.length) {
@@ -4083,7 +4116,7 @@ img.image {
                 item.box.parentNode.removeChild(item.box);
             }
             item.box = null;
-            item.pre.hidden = false;
+            (item.block || item.pre).hidden = false;
         });
         drawDiagrams(shown);
     }
@@ -4426,7 +4459,12 @@ img.image {
                 layers.appendChild(chip);
             });
         }
-        box.appendChild(toolsRow(layers, pan.group));
+        var tools = toolsRow(layers, pan.group);
+        var kept = keptCopies.get(box);
+        if (kept) {
+            tools.insertBefore(kept, tools.firstChild);
+        }
+        box.appendChild(tools);
     }
     /* An image the build drew has no nodes to light and no layers to
        choose: it gets the stage and the zoom, which is what a map too wide

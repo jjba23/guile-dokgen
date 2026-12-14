@@ -26,11 +26,13 @@ of the Texinfo documentation of a given software project. |#
   #:use-module (texinfo reflection)
   #:export (api-binding
             api-chapter
+            CHAPTER_NODE
             docstring->stexi
             library-title
             manual-index
             manual-index-json
             module-dependency-graph
+            module-id
             module-map-graph
             module-map-source
             module-description
@@ -379,7 +381,7 @@ of the Texinfo documentation of a given software project. |#
         (substring file (string-length prefix))
         file)))
 
-(define (api-binding name value module-name)
+(define* (api-binding name value module-name #:key (source? #true))
   "Return the API binding name-value as an stexi fragment.
 
   @strong{name} (symbol):
@@ -393,6 +395,12 @@ of the Texinfo documentation of a given software project. |#
   @strong{module-name} (list of symbols):
     The name of the module where the binding is defined. For example:
     @code{'(mylib amodule)}.
+
+  @strong{source?} (boolean):
+    Whether the fragment carries the anchor the page hangs the source on,
+    and the source itself.  A rendering that is not a page of a manual --
+    a Markdown file, an Org file -- leaves both out, because a reader of
+    prose did not ask for the form a procedure is written with.
 
   @strong{Return value} (stexi):
     An stexi fragment that documents the @var{value}."
@@ -417,13 +425,15 @@ of the Texinfo documentation of a given software project. |#
               [else
                (variable name value)]))]
 
-       `(*fragment*
-         (anchor (% (name ,anchor-id)))
-         ;; Texinfo wants an anchor on a line of its own.
-         "\n"
-         ;; The source goes inside the definition, where the page keeps it
-         ;; with the docstring rather than after the card.
-         ,(append definition (source-stexi name module-name)))))))
+       (if source?
+           `(*fragment*
+             (anchor (% (name ,anchor-id)))
+             ;; Texinfo wants an anchor on a line of its own.
+             "\n"
+             ;; The source goes inside the definition, where the page keeps it
+             ;; with the docstring rather than after the card.
+             ,(append definition (source-stexi name module-name)))
+           `(*fragment* ,definition))))))
 
 
 (define (definition-node? node)

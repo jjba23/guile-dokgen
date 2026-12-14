@@ -36,6 +36,7 @@ graph LR
   #:use-module ((dokgen data) #:prefix data:)
   #:use-module ((dokgen diagrams) #:prefix diagrams:)
   #:use-module ((dokgen stats) #:prefix stats:)
+  #:use-module ((dokgen templates prose) #:prefix prose:)
   #:use-module ((dokgen templates stexi) #:prefix stexi:)
   #:use-module (dokgen writer)
   #:use-module (ice-9 format)
@@ -46,6 +47,8 @@ graph LR
 
              api
              check
+             export-documentation
+             html
              stats))
 
 
@@ -251,6 +254,413 @@ graph LR
       (assets:write-assets! destination))
 
     (format #true "API documentation saved to ~a~%" destination)))
+
+;;; THE PAGES A BROWSER READS
+
+#| The chapter is the product, and a browser is one of the readers it has.
+Texinfo brings its own renderer for that reader, so `html' is the wrapper a
+project should not have to write twice: it generates the chapter, writes the
+handful of lines of manual that make it a document, runs the renderer, and
+puts the stylesheet, the script and the diagrams beside the pages, because
+texi2any copies neither. |#
+
+;; The directory the pages are written to, inside the destination the chapter
+;; is written to: one command, one place a reader opens.
+(define DEFAULT_SITE_DIRECTORY "html")
+;; The manual the chapter is included in.  `dokgen html' writes it, so that a
+;; project needs nothing hand-written before it has a page to read.
+(define DEFAULT_MANUAL_FILE "manual.texi")
+;; What a page reads that texi2any does not write beside it.
+(define SITE_ASSETS '("dokgen.css" "dokgen.js" "dokgen-mermaid.js"
+                      "dokgen-index.json"))
+
+(define (texinfo-text text)
+  "Return @var{text} as one line of Texinfo that says itself, not markup.
+
+  @strong{text} (string):
+    A title, from the command line or from a module name.
+
+  @strong{Return value} (string):
+    The same text with the three characters that open or close Texinfo
+    markup doubled, and every line break turned into a space: a title is
+    one line, and a name carrying an at sign is a name and not a command."
+  (apply string-append
+         (map (lambda (character)
+                (case character
+                  ((#\@) "@@")
+                  ((#\{) "@{")
+                  ((#\}) "@}")
+                  ((#\newline #\return #\tab) " ")
+                  (else (string character))))
+              (string->list text))))
+
+(define (manual-source title module-names)
+  "Return a Texinfo manual of the API chapter of @var{module-names}.
+
+  @strong{title} (string):
+    What the manual is called, already escaped by @code{texinfo-text}.
+
+  @strong{module-names} (list of lists of symbols):
+    The modules the chapter documents, in the order it documents them.
+
+  @strong{Return value} (string):
+    The smallest document Texinfo accepts, and the one page a split site
+    opens on: a name, an encoding, a top node with the chapter in its menu,
+    the module of each section as a link, and the chapter.  A site's entry
+    page that holds nothing but a title is a page a reader leaves, which is
+    why the top node carries the contents rather than an empty shell.
+    Node validation is off where it is rendered, because a docstring may
+    refer to a node of the manual this chapter normally sits in."
+  (format #f "\\input texinfo
+@setfilename index
+@documentencoding UTF-8
+@settitle ~a
+
+@node Top
+@top ~a
+
+@menu
+* ~a::
+@end menu
+
+@heading The modules
+The chapter this manual holds documents the modules below, in the order it
+documents them, each with the names it exports and the docstrings they
+carry.
+
+@itemize
+~a
+@end itemize
+
+@include ~a
+
+@bye
+"
+          title title stexi:CHAPTER_NODE
+          (apply string-append
+                 (map (lambda (module-name)
+                        (format #f "@item @ref{~a,~a}~%"
+                                (stexi:module-id module-name)
+                                (texinfo-text (format #f "~a" module-name))))
+                      module-names))
+          DEFAULT_API_FILE_INDEX))
+
+(define (texinfo-renderer)
+  "Return the program that renders Texinfo to HTML, or @code{#false}.
+
+  @strong{Return value} (string or @code{#false}):
+    @command{texi2any}, or @command{makeinfo}, whichever is on the
+    @code{PATH}: the two names are one program, and a machine that installs
+    one of them has a renderer."
+  (find diagrams:executable? '("texi2any" "makeinfo")))
+
+(define (manual-head)
+  "Return what a page needs in its head to be read the way the chapter is.
+
+  @strong{Return value} (string):
+    The chapter's own stylesheet, then the script that gives it an index,
+    a filter and a light and a dark page.  They are named relative to the
+    page, because that is where @code{copy-site-assets!} puts them."
+  (string-append
+   "<link rel=\"stylesheet\" href=\"dokgen.css\">"
+   "<script src=\"dokgen.js\" defer></script>"))
+
+(define* (manual-arguments manual site #:key (css "") (one-page #false))
+  "Return the arguments that render @var{manual} into @var{site}.
+
+  @strong{manual} (string):
+    The Texinfo file the chapter was included in.
+
+  @strong{site} (string):
+    The directory the pages are written to.
+
+  @strong{css} (string):
+    A stylesheet the site already carries, such as the one every page of a
+    parent site has; empty for none.  It is named before the chapter's own,
+    so that dokgen draws the pages and the site names the colours.
+
+  @strong{one-page} (boolean):
+    Whether the whole manual is one page rather than one page per node.
+
+  @strong{Return value} (list of strings):
+    An argument list, so that no shell reads a path or a title.  Validation
+    is off: a chapter documents modules whose docstrings refer to the manual
+    they were written for."
+  (append (list "--html" "--no-validate")
+          (if one-page (list "--no-split") '())
+          (list "-I" (dirname manual))
+          (if (string-null? css) '() (list (string-append "--css-ref=" css)))
+          (list "-c" (string-append "EXTRA_HEAD=" (manual-head))
+                "-o" site
+                manual)))
+
+(define (copy-site-assets! destination site)
+  "Put the files a page reads beside the pages in @var{site}.
+
+  @strong{destination} (string):
+    The directory the chapter and its assets were written to.
+
+  @strong{site} (string):
+    The directory the pages were rendered into.
+
+  @strong{Result}:
+    The stylesheet, the two scripts, the index of the whole manual and the
+    diagrams are copied where the page names them.  texi2any copies none of
+    them, and a page whose stylesheet is a directory away is a page read
+    without one."
+  (for-each (lambda (name)
+              (let [(from (in-vicinity destination name))]
+                (when (file-exists? from)
+                  (system* "cp" from site))))
+            SITE_ASSETS)
+  (let [(diagrams (in-vicinity destination "diagrams"))]
+    (when (file-exists? diagrams)
+      (system* "cp" "-r" diagrams site))))
+
+(define* (html sources
+               #:key
+               (destination DEFAULT_DOC_PATH)
+               (title "")
+               (css "")
+               (one-page #false)
+               (mermaid-command diagrams:DEFAULT_MERMAID_COMMAND)
+               (gnuplot-command diagrams:DEFAULT_GNUPLOT_COMMAND)
+               (repository #false))
+  "Render the API documentation of @var{sources} as pages a browser reads.
+
+  @strong{sources} (list of strings):
+    Absolute or relative paths to Guile Scheme files and directories, as
+    for @code{api}.
+
+  @strong{destination} (string):
+    The directory the chapter and its assets are written to, as for
+    @code{api}.  The pages go in a @file{html} directory inside it, so that
+    one command leaves the Texinfo a manual can include and the site a
+    reader can open in the same place.
+
+  @strong{title} (string):
+    What the manual is called.  Empty takes the name the chapter gives the
+    library, such as @samp{Sift API}.
+
+  @strong{css} (string):
+    A stylesheet the site already carries, named in every page before the
+    chapter's own; empty for none.
+
+  @strong{one-page} (boolean):
+    Whether the whole manual is one page or one page per node.
+
+  @strong{mermaid-command} (string):
+    The renderer of the diagrams, as for @code{api}.
+
+  @strong{gnuplot-command} (string):
+    The renderer of the plots, as for @code{api}.
+
+  @strong{repository} (string or @code{#false}):
+    The base URL a definition's source links to, as for @code{api}.
+
+  @strong{Return value} (string or @code{#false}):
+    The page to open, or @code{#false} when no renderer is installed, which
+    is what makes the caller exit non-zero: a site that was asked for and
+    not written is not a success.  The chapter is written either way."
+  (let [(renderer (texinfo-renderer))]
+    (if (not renderer)
+        (refuse "dokgen: no texi2any on the PATH, so no page was made; the chapter is still written by `dokgen api'~%")
+        (let* [(manual (chapter! sources destination title mermaid-command
+                                 gnuplot-command repository))
+               (site (in-vicinity destination DEFAULT_SITE_DIRECTORY))
+               (page (in-vicinity site "index.html"))]
+          (unless (file-exists? site)
+            (system* "mkdir" "-p" site))
+          (if (zero? (apply system* renderer
+                            (manual-arguments manual site
+                                              #:css css
+                                              #:one-page one-page)))
+              (begin
+                (copy-site-assets! destination site)
+                (format #true "HTML documentation saved to ~a~%" page)
+                page)
+              (refuse "dokgen: ~a could not render ~a~%" renderer manual))))))
+
+;;; THE FORMATS A DOCUMENT IS READ IN
+
+#| The chapter is one extraction and several products: a page a browser
+reads, a file a forge reads as Markdown or Org, a LaTeX document that
+becomes paper.  Every one of them starts from the same chapter, so the work
+is shared here and only the last step differs. |#
+
+;; The directory a format's document is written to, inside the destination
+;; the chapter is written to, and the file a reader opens first.
+(define DOCUMENT_FORMATS
+  '(("markdown" . "markdown")
+    ("org" . "org")
+    ("latex" . "latex")
+    ("pdf" . "pdf")))
+
+;; The programs that turn a LaTeX document into a PDF: whichever the machine
+;; installed is the one `texi2any --pdf' will call.
+(define TEX_PROGRAMS '("latex" "pdflatex" "xelatex" "lualatex"))
+
+(define (refuse message . arguments)
+  "Print MESSAGE to the error stream and return @code{#false}.
+
+  A command that could not do what it was asked says so where a build
+  reads it, and returns the answer the caller turns into an exit status."
+  (apply format (current-error-port) message arguments)
+  #false)
+
+(define* (chapter! sources destination title mermaid-command gnuplot-command
+                   repository)
+  "Write the chapter of SOURCES and the manual that includes it.
+
+  @strong{sources} (list of strings):
+    The Scheme files and directories to document.
+
+  @strong{destination} (string):
+    The directory the chapter and the manual are written to.
+
+  @strong{title} (string):
+    What the manual is called; empty takes the name of the library.
+
+  @strong{mermaid-command}, @strong{gnuplot-command} (strings):
+    The renderers of the diagrams, as for @code{api}.
+
+  @strong{repository} (string or @code{#false}):
+    The base URL a definition's source links to, as for @code{api}.
+
+  @strong{Return value} (string):
+    The path of the manual, which is what a program that reads Texinfo is
+    pointed at."
+  (let* [(modules (module-names-of sources))
+         (manual (in-vicinity destination DEFAULT_MANUAL_FILE))]
+    (api sources destination mermaid-command gnuplot-command
+         #:repository repository)
+    (save (manual-source
+           (texinfo-text (if (string-null? title)
+                             (stexi:library-title modules)
+                             title))
+           modules)
+          manual)
+    manual))
+
+(define (export-prose! sources destination format-name)
+  "Write one document per module of SOURCES, and the index that links them.
+
+  @strong{sources} (list of strings):
+    The Scheme files and directories to document.
+
+  @strong{destination} (string):
+    The directory the documents are written to; they go in a directory of
+    their own, named after the format, inside it.
+
+  @strong{format-name} (string):
+    @samp{markdown} or @samp{org}.
+
+  @strong{Return value} (string):
+    The index a reader opens first."
+  (let* [(modules (module-names-of sources))
+         (markdown? (string=? format-name "markdown"))
+         (directory (in-vicinity destination
+                                 (or (assoc-ref DOCUMENT_FORMATS format-name)
+                                     format-name)))
+         (index (in-vicinity directory
+                             (format #f "index.~a"
+                                     (if markdown? "md" "org"))))]
+    (for-each (lambda (module-name)
+                (save (if markdown?
+                          (prose:module-markdown module-name)
+                          (prose:module-org module-name))
+                      (in-vicinity directory
+                                   (prose:document-name module-name
+                                                        format-name))))
+              modules)
+    (save (if markdown?
+              (prose:index-markdown modules)
+              (prose:index-org modules))
+          index)
+    (format #true "~a documentation saved to ~a~%"
+            (if markdown? "Markdown" "Org")
+            index)
+    index))
+
+(define* (export-documentation sources
+                               #:key
+                               (format-name "markdown")
+                               (destination DEFAULT_DOC_PATH)
+                               (title "")
+                               (repository #false)
+                               (mermaid-command diagrams:DEFAULT_MERMAID_COMMAND)
+                               (gnuplot-command diagrams:DEFAULT_GNUPLOT_COMMAND))
+  "Write the API documentation of @var{sources} in another format.
+
+  @strong{sources} (list of strings):
+    Absolute or relative paths to Guile Scheme files and directories, as
+    for @code{api}.
+
+  @strong{format-name} (string):
+    @samp{markdown} and @samp{org} write one document per module beside an
+    index that links them; @samp{latex} writes the chapter as the LaTeX
+    document @command{texi2any} reads; @samp{pdf} renders that document
+    with the TeX the machine has installed.
+
+  @strong{destination} (string):
+    The directory the documents are written to, @var{DEFAULT_DOC_PATH} by
+    default.  Each format gets a directory of its own inside it, so the
+    Texinfo a manual includes, the pages of @code{html} and the documents
+    here can sit beside each other.
+
+  @strong{title} (string):
+    What the manual is called, as for @code{html}.
+
+  @strong{repository} (string or @code{#false}):
+    The base URL a definition's source links to, as for @code{api}.
+
+  @strong{mermaid-command}, @strong{gnuplot-command} (strings):
+    The renderers of the diagrams, which @samp{latex} and @samp{pdf} read
+    from the chapter they render.
+
+  @strong{Return value} (string or @code{#false}):
+    The file a reader opens first, or @code{#false} when the format is not
+    one this program writes, or when the program that would write it is not
+    installed -- in which case nothing is written, because a document that
+    looks built and is not is worse than one that says why."
+  (cond
+   [(not (assoc-ref DOCUMENT_FORMATS format-name))
+    (refuse "dokgen: ~a is not a format; write one of ~{~a~^, ~}~%"
+            format-name (map car DOCUMENT_FORMATS))]
+   [(member format-name '("markdown" "org"))
+    (export-prose! sources destination format-name)]
+   [else
+    (let [(renderer (texinfo-renderer))]
+      (cond
+       [(not renderer)
+        (refuse "dokgen: no texi2any on the PATH, so no ~a document was made~%"
+                format-name)]
+       [(and (string=? format-name "pdf")
+             (not (any diagrams:executable? TEX_PROGRAMS)))
+        (refuse "dokgen: no TeX on the PATH, so no PDF was made; export the LaTeX document and run it where a TeX is installed~%")]
+       [else
+        (let* [(manual (chapter! sources destination title mermaid-command
+                                 gnuplot-command repository))
+               (directory (in-vicinity destination
+                                       (assoc-ref DOCUMENT_FORMATS format-name)))
+               (file (in-vicinity directory
+                                  (if (string=? format-name "latex")
+                                      "index.tex"
+                                      "index.pdf")))]
+          (system* "mkdir" "-p" directory)
+          (if (zero? (apply system*
+                            renderer
+                            (append (if (string=? format-name "latex")
+                                        (list "--latex")
+                                        (list "--pdf"))
+                                    (list "--no-validate" "-I" destination
+                                          "-o" file manual))))
+              (begin
+                (format #true "~a documentation saved to ~a~%"
+                        (if (string=? format-name "latex") "LaTeX" "PDF")
+                        file)
+                file)
+              (refuse "dokgen: ~a could not render ~a~%" renderer manual)))]))]))
 
 (define (check sources)
   "Report the exported names the modules in SOURCES leave undocumented.

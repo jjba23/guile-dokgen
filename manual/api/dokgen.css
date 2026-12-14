@@ -1341,6 +1341,13 @@ details.dk-source:focus-within > .dk-code-copy,
     border-color: var(--dk-accent);
 }
 
+/* A drawing keeps the button that copies the source it was read from, in
+   the row of tools under it rather than in the corner the source had. */
+.dk-diagram-tools .dk-code-copy {
+    position: static;
+    opacity: 1;
+}
+
 .dk-code-copy[data-dk-copied="yes"] {
     color: var(--dk-accent-strong);
     border-color: var(--dk-accent);
@@ -1473,7 +1480,10 @@ img.image {
     height: auto;
     margin: 0 auto;
     padding: 0.5rem;
-    background: #ffffff;
+    /* The plate is the card's own surface, not white: a renderer writes a
+       diagram on a transparent canvas, and a page at night would otherwise
+       hold a lit rectangle for every picture. */
+    background: var(--dk-card);
     border: 1px solid var(--dk-border);
     border-radius: var(--dk-radius);
 }

@@ -3,10 +3,10 @@
 ;; SPDX-License-Identifier: MIT
 ;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
-#| What the three commands write: the API chapter, the report a `check' makes,
-and the statistics chapter.  Every case runs the command it names into a
-destination of its own under /tmp, so a case that fails leaves the others
-untouched and the tree never holds a build artefact.
+#| What the four commands write: the API chapter, the pages rendered from it,
+the report a `check' makes, and the statistics chapter.  Every case runs the
+command it names into a destination of its own under /tmp, so a case that
+fails leaves the others untouched and the tree never holds a build artefact.
 
 A renderer is a command line, so a case that wants a diagram drawn passes a
 shell script from test/ instead of installing mermaid-cli or gnuplot. |#
@@ -67,6 +67,48 @@ returned."
   "Return @code{#t} when DIRECTORY holds a file whose name ends in SUFFIX."
   (pair? (scandir directory
                   (lambda (name) (string-suffix? suffix name)))))
+
+(define* (site-into name
+                    #:key (library LIBRARY) (title "") (css "")
+                    (one-page #false))
+  "Render LIBRARY's API chapter as a site, one page or many, into a
+destination of its own, and return the destination.
+
+@var{name} tells this site apart from the ones the other cases write, so no
+case depends on the order the suite runs in.  Nothing draws a diagram here: a
+renderer is a program the machine may not have, and what these cases are
+about is the pages."
+  (let ((where (format #f "~a/~a" TEST_ROOT name)))
+    (html (list library)
+          #:destination where
+          #:title title
+          #:css css
+          #:one-page one-page
+          #:mermaid-command ""
+          #:gnuplot-command "")
+    where))
+
+(define (site-dir destination)
+  "Return the directory DESTINATION's pages are written to."
+  (format #f "~a/html" destination))
+
+(define* (export-into name #:key (format-name "markdown") (library LIBRARY))
+  "Export LIBRARY in FORMAT into a destination of its own, and return it.
+
+@var{name} tells this destination apart from the ones the other cases write,
+so no case depends on the order the suite runs in.  Nothing draws a diagram
+here: what these cases are about is the document."
+  (let ((where (format #f "~a/~a" TEST_ROOT name)))
+    (export-documentation (list library)
+                          #:format-name format-name
+                          #:destination where
+                          #:mermaid-command ""
+                          #:gnuplot-command "")
+    where))
+
+(define (page-of destination name)
+  "Return the page NAME of the site DESTINATION was rendered into."
+  (text-of (format #f "~a/~a" (site-dir destination) name)))
 
 (define check-suite
   (suite "The check command counts the gaps in a documented API"
@@ -169,6 +211,127 @@ returned."
                                                    #:gnuplot ""))
                 #:got "Gnuplot diagram, as source:"))))
 
+(define html-suite
+  (suite "The html command renders the chapter as a site a reader can open"
+         (test "the manual the pages are made from includes the chapter"
+               (let* ((where (site-into "html-manual"))
+                      (manual (text-of (format #f "~a/manual.texi" where))))
+                 (assert-contains #:expect manual #:got "@include index.texi"
+                                  #:name "the chapter is included by the manual")
+                 (assert-contains #:expect manual #:got "@settitle Examplelib API"
+                                  #:name "a library names its own manual")
+                 (assert-contains #:expect manual
+                                  #:got "@item @ref{examplelib_mixed,(examplelib mixed)}"
+                                  #:name "the page a site opens on lists its modules")))
+         (test "a title a reader typed is escaped, and stays one line"
+               (let* ((where (site-into "html-title"
+                                        #:title "A @code{x}\nsecond line"))
+                      (manual (text-of (format #f "~a/manual.texi" where))))
+                 (assert-contains #:expect manual #:got "@@code@{x@}"
+                                  #:name "the markup in the title is text")
+                 (assert-contains #:expect manual #:got "@settitle A @@code@{x@} second line"
+                                  #:name "the title is one line, whatever was typed")))
+         (test "a split build gives every node a page of its own"
+               (let* ((where (site-into "html-split"))
+                      (site (site-dir where)))
+                 (assert-true (file-exists? (format #f "~a/index.html" site))
+                              #:name "the manual has an entry page")
+                 (assert-true (file-exists? (format #f "~a/API.html" site))
+                              #:name "the chapter is a page, not a fragment")))
+         (test "a one-page build puts the whole chapter in one page"
+               (let* ((where (site-into "html-one-page" #:one-page #true))
+                      (site (site-dir where)))
+                 (assert-true (file-exists? (format #f "~a/index.html" site))
+                              #:name "the page is the manual")
+                 (assert-true (not (file-exists? (format #f "~a/API.html" site)))
+                              #:name "no node has a page of its own")
+                 (assert-contains #:expect (page-of where "index.html")
+                                  #:got "(examplelib mixed)"
+                                  #:name "the module is read in the one page")))
+         (test "the stylesheet, the script and the diagrams are beside the pages"
+               (let* ((where (site-into "html-assets"))
+                      (site (site-dir where)))
+                 (assert-true (file-exists? (format #f "~a/dokgen.css" site))
+                              #:name "the stylesheet")
+                 (assert-true (file-exists? (format #f "~a/dokgen.js" site))
+                              #:name "the script")
+                 (assert-true (file-exists?
+                               (format #f "~a/dokgen-index.json" site))
+                              #:name "the index of the whole manual")
+                 (assert-true (file-exists? (format #f "~a/diagrams" site))
+                              #:name "the directory a page's diagrams are in")))
+         (test "a stylesheet the site already has is linked before the page's own"
+               (let* ((where (site-into "html-css"
+                                        #:css "https://example.org/site.css"))
+                      (page (page-of where "index.html"))
+                      (site (string-contains page "https://example.org/site.css"))
+                      (own (string-contains page "href=\"dokgen.css\"")))
+                 (assert-true (and site own (< site own))
+                              #:name "the site names the colours, the chapter draws the page")
+                 (assert-contains #:expect page #:got "src=\"dokgen.js\""
+                                  #:name "with the script the page is read with")))))
+
+(define export-suite
+  (suite "The export command writes the reference in another format"
+         (test "markdown is one file per module, and an index that links them"
+               (let* ((where (export-into "export-markdown"))
+                      (dir (format #f "~a/markdown" where)))
+                 (assert-true (file-exists? (format #f "~a/index.md" dir))
+                              #:name "the index")
+                 (assert-true
+                  (file-exists? (format #f "~a/examplelib_mixed.md" dir))
+                  #:name "the module's own file")
+                 (assert-contains
+                  #:expect (text-of (format #f "~a/index.md" dir))
+                  #:got "(examplelib_mixed.md)"
+                  #:name "and the index links it")))
+         (test "a module's Markdown holds the names it documents"
+               (let ((where (export-into "export-markdown-names")))
+                 (assert-contains
+                  #:expect (text-of (format #f "~a/markdown/examplelib_mixed.md"
+                                             where))
+                  #:got "### documented"
+                  #:name "every name reaches the file")))
+         (test "org is the same document as Org"
+               (let* ((where (export-into "export-org" #:format-name "org"))
+                      (dir (format #f "~a/org" where)))
+                 (assert-true (file-exists? (format #f "~a/index.org" dir))
+                              #:name "the index")
+                 (assert-contains
+                  #:expect (text-of (format #f "~a/examplelib_mixed.org" dir))
+                  #:got "** documented"
+                  #:name "every name reaches the file")))
+         (test "latex is the chapter rendered by Texinfo"
+               (let* ((where (export-into "export-latex" #:format-name "latex"))
+                      (file (format #f "~a/latex/index.tex" where)))
+                 (assert-true (file-exists? file) #:name "the document")
+                 (assert-contains #:expect (text-of file)
+                                  #:got "Examplelib API"
+                                  #:name "the library names it")))
+         (test "a format nobody knows writes nothing and says so"
+               (let ((where (format #f "~a/export-unknown" TEST_ROOT)))
+                 (assert-true (not (export-documentation
+                                    (list LIBRARY)
+                                    #:format-name "rtf"
+                                    #:destination where))
+                              #:name "the caller is told")
+                 (assert-true (not (file-exists? where))
+                              #:name "and nothing is written")))
+         (test "a PDF with no TeX on the PATH is refused, not half-built"
+               (let ((where (format #f "~a/export-pdf" TEST_ROOT))
+                     (path (getenv "PATH")))
+                 (dynamic-wind
+                  (lambda () (setenv "PATH" "/nonexistent"))
+                  (lambda ()
+                    (assert-true (not (export-documentation
+                                       (list LIBRARY)
+                                       #:format-name "pdf"
+                                       #:destination where))
+                                 #:name "the caller is told")
+                    (assert-true (not (file-exists? where))
+                                 #:name "and nothing is written"))
+                  (lambda () (setenv "PATH" path)))))))
+
 (define stats-suite
   (suite "The stats command measures the tree it was pointed at"
          (test "the chapter is written beside the API chapter"
@@ -222,4 +385,6 @@ directory has no use for."
           #:after-all forget-destinations
           check-suite
           api-suite
+          html-suite
+          export-suite
           stats-suite)))
