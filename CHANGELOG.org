@@ -6,6 +6,18 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.29.1 (2026-12-14)
+
+** Changed
+
+- A diagram the build drew an image of was drawn twice on a page that ran the
+  script: once by the page, in the page's palette, and once as the image beside
+  it, in the renderer's own near-black and white.  The plate the image is moved
+  into sets a `display` of its own, which beats the rule the browser gives the
+  `hidden` attribute the script sets, so the picture the drawing replaced stayed
+  on the page.  The plate carries that rule now, and the drawing is the only
+  picture.  An image is still what a page without the script shows.
+
 * 0.29.0 (2026-12-14)
 
 ** Changed
