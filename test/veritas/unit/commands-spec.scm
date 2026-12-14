@@ -330,6 +330,34 @@ here: what these cases are about is the document."
                                  #:name "the caller is told")
                     (assert-true (not (file-exists? where))
                                  #:name "and nothing is written"))
+                  (lambda () (setenv "PATH" path)))))
+         (test "a document Texinfo renders is refused without texi2any"
+               (let ((where (format #f "~a/export-latex-no-renderer" TEST_ROOT))
+                     (path (getenv "PATH")))
+                 (dynamic-wind
+                  (lambda () (setenv "PATH" "/nonexistent"))
+                  (lambda ()
+                    (assert-true (not (export-documentation
+                                       (list LIBRARY)
+                                       #:format-name "latex"
+                                       #:destination where))
+                                 #:name "the caller is told")
+                    (assert-true (not (file-exists? where))
+                                 #:name "and nothing is written"))
+                  (lambda () (setenv "PATH" path)))))
+         (test "a site is refused without texi2any"
+               (let ((where (format #f "~a/html-no-renderer" TEST_ROOT))
+                     (path (getenv "PATH")))
+                 (dynamic-wind
+                  (lambda () (setenv "PATH" "/nonexistent"))
+                  (lambda ()
+                    (assert-true (not (html (list LIBRARY)
+                                            #:destination where
+                                            #:mermaid-command ""
+                                            #:gnuplot-command ""))
+                                 #:name "the caller is told")
+                    (assert-true (not (file-exists? where))
+                                 #:name "and nothing is written"))
                   (lambda () (setenv "PATH" path)))))))
 
 (define stats-suite

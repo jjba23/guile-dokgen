@@ -142,8 +142,20 @@ The recommended way, from the
 guix install guile-dokgen
 #+end_src
 
-That puts ~dokgen~ on your ~PATH~, with Guile, ~guile-config~ and ~guile-lib~
-it depends on.
+That puts ~dokgen~ on your ~PATH~, with Guile, ~guile-config~, ~guile-lib~ and
+Texinfo installed beside it: ~dokgen api~ needs the first three, and
+~dokgen html~ and ~dokgen export --format latex~ need ~texi2any~, which the
+launcher finds for itself.
+
+** With Nix
+
+~default.nix~ packages the checkout and any released tag, and the launcher it
+installs carries ~gnuplot~ and ~texi2any~ on its own ~PATH~:
+
+#+begin_src sh
+nix-build -E 'with import <nixpkgs> {}; callPackage ./default.nix { }'
+./result/bin/dokgen --help
+#+end_src
 
 ** From a checkout
 

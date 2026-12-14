@@ -965,6 +965,26 @@ provided, @var{DEFAULT_DOC_PATH} is used. The chapter is
 @appendix Version History
 
 @table @dfn
+@item Version 0.28.1, December 14, 2026
+@itemize
+@item
+The program a chapter is rendered with travels with the package.  The Nix
+derivation and the Guix package both put @command{texi2any} on the
+launcher's @code{PATH}, so @code{dokgen html}, @code{dokgen export
+--format latex} and @code{export --format pdf} work from an install
+without a second package to add.  The Nix derivation's own check now runs
+every command, from the chapter to the pages, the prose documents and the
+LaTeX file.
+@item
+A @code{@@table} in a docstring reached a prose export as its last row
+only: the rows were read as one node.  Every row is a row now, and a list
+inside a list is indented under the item that holds it.
+@item
+The stylesheet's own tests cover the tools row a drawn diagram carries,
+and the suite covers the three ways a renderer can be missing -- none for
+a site, none for a LaTeX document, no TeX for a PDF -- each of which is
+told apart, reported, and leaves nothing written.
+@end itemize
 @item Version 0.28.0, December 14, 2026
 @itemize
 @item

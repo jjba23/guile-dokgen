@@ -62,10 +62,15 @@
                      (call-with-output-file (string-append bin "/dokgen")
                        (lambda (port)
                          ;; The launcher names the modules it was installed
-                         ;; with and the two libraries it needs, so it
-                         ;; answers outside a profile as well as inside one.
+                         ;; with and the libraries it needs, so it answers
+                         ;; outside a profile as well as inside one.  It also
+                         ;; puts Texinfo's programs on the PATH, because
+                         ;; rendering a chapter as pages or as LaTeX is a
+                         ;; command of this program, not something the reader
+                         ;; should install to run it.
                          (format port
-                                 "#!/bin/sh~%exec guile ~a -c '(begin (use-modules (dokgen cli)) (call (command-line) spec))' \"$@\"~%"
+                                 "#!/bin/sh~%PATH=~a/bin${PATH:+:$PATH} exec guile ~a -c '(begin (use-modules (dokgen cli)) (call (command-line) spec))' \"$@\"~%"
+                                 (assoc-ref inputs "texinfo")
                                  (string-join
                                   (map (lambda (directory)
                                          (format #f "-L ~a/share/guile/site/3.0"
@@ -76,9 +81,9 @@
                                   " ")))
                        #:encoding "UTF-8")
                      (chmod (string-append bin "/dokgen") #o755)))))))
-    (inputs (list guile-3.0))
+    (inputs (list guile-3.0 texinfo))
     (propagated-inputs (list guile-config guile-lib))
-    (native-inputs (list texinfo))
+    (native-inputs '())
     (home-page "https://github.com/jjba23/guile-dokgen")
     (synopsis "Generate API documentation for GNU Guile projects")
     (description

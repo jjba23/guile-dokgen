@@ -29,6 +29,7 @@
 , guile-config
 , guile-lib
 , gnuplot
+, texinfo
 , source ? ./.
 }:
 
@@ -49,16 +50,21 @@ stdenv.mkDerivation {
   src = source;
 
   nativeBuildInputs = [ guile ];
-  buildInputs = [ guile gnuplot ];
+  # gnuplot draws a plot and texi2any renders the chapter as pages, LaTeX or
+  # a PDF: both are programs a documentation build runs, and neither should
+  # be something a project has to install for itself.
+  buildInputs = [ guile gnuplot texinfo ];
 
   # There is nothing to compile in the build phase: what is worth checking is
-  # that the tool runs, that it documents its own sources, and that `check'
-  # agrees the docstrings are all there.  That is the cheapest end-to-end test
-  # that exists, and it fails for the same reasons a user would notice.
+  # that every command runs, that the tool documents its own sources, and that
+  # `check' agrees the docstrings are all there.  That is the cheapest
+  # end-to-end test that exists, and it fails for the same reasons a user
+  # would notice.
   doCheck = true;
   checkPhase = ''
     runHook preCheck
     export GUILE_LOAD_PATH="${dependencySite}''${GUILE_LOAD_PATH:+:$GUILE_LOAD_PATH}"
+    export PATH="${texinfo}/bin:$PATH"
     ./bin/dokgen --help > /dev/null
     ./bin/dokgen api --destination check-api ./src/dokgen
     test -s check-api/index.texi
@@ -68,6 +74,21 @@ stdenv.mkDerivation {
     ./bin/dokgen stats --destination check-api ./src/dokgen
     test -s check-api/stats.texi
     grep -q 'no git history' check-api/stats.texi
+    # The pages a browser reads, from the same chapter.
+    ./bin/dokgen html ./src/dokgen --destination check-api
+    test -s check-api/html/index.html
+    test -s check-api/html/dokgen.css
+    # And the same reference as prose, which needs no renderer at all.
+    ./bin/dokgen export ./src/dokgen --format markdown --destination check-api
+    test -s check-api/markdown/index.md
+    test -s check-api/markdown/dokgen_cli.md
+    ./bin/dokgen export ./src/dokgen --format org --destination check-api
+    test -s check-api/org/index.org
+    # A document Texinfo renders, which is where texi2any is needed.
+    ./bin/dokgen export ./src/dokgen --format latex --destination check-api
+    test -s check-api/latex/index.tex
+    # There is no TeX in the build sandbox: a PDF is refused, not faked.
+    ! ./bin/dokgen export ./src/dokgen --format pdf --destination check-api
     runHook postCheck
   '';
 
@@ -79,11 +100,12 @@ stdenv.mkDerivation {
     cp -r src/dokgen "$site/dokgen"
 
     install -m 755 bin/dokgen "$out/bin/dokgen"
-    # A plot is drawn during a documentation build; a project that uses
-    # dokgen should not have to install gnuplot itself.
+    # A plot is drawn and a chapter is rendered during a documentation
+    # build; a project that uses dokgen should not have to install gnuplot
+    # or Texinfo itself.
     substituteInPlace "$out/bin/dokgen" \
       --replace-fail '$here/../src' "$site" \
-      --replace-fail 'exec guile' "PATH=${gnuplot}/bin:\$PATH exec ${guile}/bin/guile -C $out/lib/guile/3.0/site-ccache${dependencyFlags}"
+      --replace-fail 'exec guile' "PATH=${texinfo}/bin:${gnuplot}/bin:\$PATH exec ${guile}/bin/guile -C $out/lib/guile/3.0/site-ccache${dependencyFlags}"
 
     runHook postInstall
   '';
