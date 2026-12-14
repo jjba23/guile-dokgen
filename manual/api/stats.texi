@@ -7,17 +7,17 @@
 This chapter is written by @command{dokgen stats} from the tree itself,
 so it says what the code is rather than what someone remembers it to be.
 
-It describes the tree at commit @code{e4a012b}, on 2026-12-14.
+It describes the tree at commit @code{61b88e4}, on 2026-12-14.
 
 @section Size
 @example 
 size
 files             11
 modules           11
-lines of code     2274
+lines of code     2277
 lines of comment  391
-blank lines       1065
-bytes             340202
+blank lines       1066
+bytes             340534
 decision points   193
 @end example
 
@@ -29,7 +29,7 @@ decision points that sit beside it.
 file                            code  comment  decisions
 src/dokgen/templates/stexi.scm  792   51       64
 src/dokgen/commands.scm         368   67       32
-src/dokgen/templates/prose.scm  277   36       39
+src/dokgen/templates/prose.scm  280   36       39
 src/dokgen/data.scm             262   32       16
 src/dokgen/diagrams.scm         178   65       20
 src/dokgen/stats.scm            162   34       14
@@ -70,7 +70,7 @@ removed.
 
 @example 
 name                added  removed  changed
-Josep Bigorra       44286  9962     54248
+Josep Bigorra       44300  9975     54275
 Luis Felipe         7038   1266     8304
 Christopher Baines  3      19       22
 @end example
@@ -88,12 +88,12 @@ src/dokgen/diagrams.scm         533    107      640
 src/dokgen/data.scm             424    59       483
 src/dokgen/templates/prose.scm  425    0        425
 src/dokgen/stats.scm            395    21       416
-src/dokgen/cli.scm              171    55       226
+src/dokgen/cli.scm              172    56       228
 src/dokgen/exceptions.scm       76     26       102
 src/dokgen/utils.scm            5      1        6
 @end example
 
-The repository holds 163 commits, the first on 2023-02-16.
+The repository holds 164 commits, the first on 2023-02-16.
 
 A decision point is an @code{if}, @code{cond}, @code{case}, @code{when},
 @code{unless} or @code{do} in the code.  It counts shapes and not paths,

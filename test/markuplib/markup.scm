@@ -14,7 +14,7 @@
 ;;; Code:
 
 (define-module (markuplib markup)
-  #:export (backticked greet describe))
+  #:export (backticked greet describe nested tabulated))
 
 
 (define (greet name)
@@ -44,4 +44,27 @@ graph LR
 
 (define (backticked)
   "The name @code{odd`name} carries a backtick, and @code{a`b`c} carries two."
+  #true)
+
+
+(define (tabulated thing)
+  "What @var{thing} is made of:
+@table @code
+@item first
+The part a reader reads first.
+@item second
+The part that follows it.
+@end table"
+  thing)
+
+
+(define (nested)
+  "A list of two, the first of which holds another:
+@itemize
+@item the outer first,
+@itemize
+@item which holds this one;
+@end itemize
+@item the outer last.
+@end itemize"
   #true)

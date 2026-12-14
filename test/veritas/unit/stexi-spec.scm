@@ -199,6 +199,22 @@ into the @code{@@anchor} of the chapter."
                          (code "name") ", " (code "binomial") ".")))
                 #:got (api-binding '<being> <being> '(somelib amodule))))
 
+         (test "a binding can be asked for without the code it is written with"
+               ;; A rendering that is not a page -- Markdown, Org -- has no
+               ;; panel to open, so it asks for the definition alone.
+               (assert-equal
+                #:expect
+                `(*fragment*
+                  (deffn
+                   (% (category "Procedure")
+                      (name "undocumented-procedure")
+                      (arguments ""))
+                   (para "Undocumented procedure.")))
+                #:got (api-binding 'undocumented-procedure
+                                   undocumented-procedure
+                                   '(somelib amodule)
+                                   #:source? #false)))
+
          (test "a record names its type and its fields"
                (assert-equal
                 #:expect

@@ -7451,7 +7451,7 @@ file the command writes cannot disagree.
           (or (assoc-ref DOCUMENT_EXTENSIONS format-name) format-name)))
 @end example
 
-Source: src/dokgen/templates/prose.scm:315
+Source: src/dokgen/templates/prose.scm:322
 
 @end deffn
 
@@ -7471,7 +7471,7 @@ Return an index of MODULE-NAMES as a Markdown document.
   (index-document module-names 'markdown))
 @end example
 
-Source: src/dokgen/templates/prose.scm:419
+Source: src/dokgen/templates/prose.scm:426
 
 @end deffn
 
@@ -7491,7 +7491,7 @@ Return an index of MODULE-NAMES as an Org document.
   (index-document module-names 'org))
 @end example
 
-Source: src/dokgen/templates/prose.scm:423
+Source: src/dokgen/templates/prose.scm:430
 
 @end deffn
 
@@ -7511,7 +7511,7 @@ Return the documentation of MODULE-NAME as a Markdown document.
   (module-document module-name 'markdown))
 @end example
 
-Source: src/dokgen/templates/prose.scm:376
+Source: src/dokgen/templates/prose.scm:383
 
 @end deffn
 
@@ -7531,7 +7531,7 @@ Return the documentation of MODULE-NAME as an Org document.
   (module-document module-name 'org))
 @end example
 
-Source: src/dokgen/templates/prose.scm:380
+Source: src/dokgen/templates/prose.scm:387
 
 @end deffn
 

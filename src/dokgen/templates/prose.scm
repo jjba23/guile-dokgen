@@ -203,8 +203,8 @@ so a rule for a node reads as what the node says. |#
         ;; walk has not met yet still reaches the reader.
         [else (inline syntax body)])))
 
-(define (blocks syntax nodes)
-  "Return NODES read as the blocks of a SYNTAX document.
+(define* (blocks syntax nodes #:optional (depth 0))
+  "Return NODES read as the blocks of a SYNTAX document at DEPTH.
 
   A diagram is written by dokgen as a line that names it and the source
   under it; here the two become one fence, so a reader of the Markdown on
@@ -225,11 +225,15 @@ so a rule for a node reads as what the node says. |#
             (loop (cdr rest) out "gnuplot")]
            [else
             (loop (cdr rest)
-                  (cons (block syntax node language) out)
+                  (cons (block syntax node language depth) out)
                   #false)])))))
 
-(define (block syntax node language)
-  "Return NODE read as one block of SYNTAX, and closed by a blank line."
+(define* (block syntax node language #:optional (depth 0))
+  "Return NODE read as one block of SYNTAX, and closed by a blank line.
+
+  DEPTH is how deep the block sits in the list that holds it: a list inside
+  an item is indented under it, which is what makes it read as a list of
+  its own in both formats."
   (cond
    [(string? node) (format #f "~a~%" node)]
    [(not (pair? node)) ""]
@@ -249,28 +253,30 @@ so a rule for a node reads as what the node says. |#
                (code-block syntax "mermaid"
                            (string-join (drop-right lines 1) "\n"))
                (format #f "~a~%" (code-block syntax language source))))]
-        [(itemize) (items syntax body #false)]
-        [(enumerate) (items syntax body #true)]
-        [(table) (entries syntax body)]
-        [(quotation) (format #f "~a~%~%" (quoted syntax (blocks syntax body)))]
+        [(itemize) (items syntax body #false depth)]
+        [(enumerate) (items syntax body #true depth)]
+        [(table) (entries syntax node depth)]
+        [(quotation)
+         (format #f "~a~%~%" (quoted syntax (blocks syntax body depth)))]
         [(heading) (heading syntax 2 (inline syntax body))]
         [(subheading) (heading syntax 3 (inline syntax body))]
         [(subsubheading) (heading syntax 4 (inline syntax body))]
         [(anchor c comment menu contents shortcontents printindex)
          ""]
         [(image) (format #f "~a~%~%" (image syntax node))]
-        [(*fragment*) (blocks syntax body)]
+        [(*fragment*) (blocks syntax body depth)]
         [else (format #f "~a~%~%" (inline syntax node))]))]))
 
-(define (items syntax entries numbered?)
-  "Return ENTRIES, the items of a list, as a list of SYNTAX."
+(define (items syntax entries numbered? depth)
+  "Return ENTRIES, the items of a list at DEPTH, as a list of SYNTAX."
   (let loop [(rest (filter pair? entries)) (index 1) (out '())]
     (if (null? rest)
         (string-join (reverse out) "")
         (let* [(item (car rest))
-               (text (string-trim-right (blocks syntax (contents item))
-                                        #\newline))
-               (marker (bullet syntax 0 numbered? index))
+               (text (string-trim-right
+                      (blocks syntax (contents item) (+ 1 depth))
+                      #\newline))
+               (marker (bullet syntax depth numbered? index))
                (indent (make-string (string-length marker) #\space))
                (lines (string-split text #\newline))
                (body (string-join
@@ -280,8 +286,8 @@ so a rule for a node reads as what the node says. |#
                       "\n"))]
           (loop (cdr rest) (+ 1 index) (cons (format #f "~a~%" body) out))))))
 
-(define (entries syntax node)
-  "Return the table NODE as a list of SYNTAX, one bullet per entry."
+(define (entries syntax node depth)
+  "Return the table NODE, which sits at DEPTH, as a list of SYNTAX."
   (let loop [(rest (filter (lambda (child)
                              (and (pair? child) (eq? (car child) 'entry)))
                            (contents node)))
@@ -290,8 +296,9 @@ so a rule for a node reads as what the node says. |#
         (string-join (reverse out) "")
         (let* [(entry (car rest))
                (term (or (attribute entry 'heading) ""))
-               (text (string-trim-right (blocks syntax (contents entry))
-                                        #\newline))]
+               (text (string-trim-right
+                      (blocks syntax (contents entry) (+ 1 depth))
+                      #\newline))]
           (loop (cdr rest)
                 (cons (if (eq? syntax 'markdown)
                           (format #f "- **~a** — ~a~%" term text)

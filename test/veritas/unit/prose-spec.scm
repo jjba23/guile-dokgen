@@ -69,6 +69,16 @@ dragged into a file a reader will read as prose. |#
                 #:expect (module-markdown MODULE)
                 #:got "``odd`name``"
                 #:name "the fence is longer than the run inside it"))
+         (test "a table becomes a list a reader can scan"
+               (assert-contains
+                #:expect (module-markdown MODULE)
+                #:got "- **first** — The part a reader reads first."
+                #:name "the term and what it means are one row"))
+         (test "a list inside a list keeps its depth"
+               (assert-contains
+                #:expect (module-markdown MODULE)
+                #:got "  - which holds this one;"
+                #:name "the inner item is indented under the outer one"))
          (test "the source a web page keeps out of the prose is left out"
                (let ((document (module-markdown MODULE)))
                  (assert-not-contains #:expect document
