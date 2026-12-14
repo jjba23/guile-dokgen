@@ -6,6 +6,29 @@
 Notable changes, newest first.  Releases before 0.5.0 were made by the
 original author; their record is the version history in the manual.
 
+* 0.29.0 (2026-12-14)
+
+** Changed
+
+- A mermaid diagram the build drew an image of is drawn in the page's own
+  palette as well: the chapter carries the diagram's source in an `@ifhtml`
+  block beside the image, the page draws that source with the bundled renderer
+  and hides the image, and the image stays as the fallback a reader whose
+  browser runs no script keeps.  A diagram the build drew and one the page
+  draws are one drawing now, in the colours of the page, and they follow it
+  between light and dark.  Info and print readers are given the image.
+  The default mermaid command no longer asks for `--scale 2`, which made every
+  label of a built diagram twice the text around it; the images the chapter
+  carries were drawn again at the size the page reads them.
+  New `--split` switch on `dokgen api`: the chapter is written as an index that
+  includes one file per module, so a change to one docstring is a change to one
+  file and the reviewer of a pull request reads the module that changed.
+  `dokgen check` reads the references a docstring makes: a `@ref` to a node
+  nothing documents is reported and stops the command, and `--manual` names the
+  Texinfo file the chapter is included in, whose nodes answer the references
+  the manual keeps.  This project's own documentation is held to it in
+  `maak docs-check`.
+
 * 0.28.1 (2026-12-14)
 
 ** Changed
